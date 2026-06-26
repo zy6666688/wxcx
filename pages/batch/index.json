@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "批量开票",
+  "enablePullDownRefresh": false,
+  "usingComponents": {
+    "invoice-preview": "/components/invoice-preview/index"
+  }
+}

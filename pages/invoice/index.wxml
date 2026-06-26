@@ -1,0 +1,997 @@
+<view class="page">
+  <view wx:if="{{!backendConnected}}" class="backend-warning">
+    <view class="backend-warning-copy">
+      <view class="backend-warning-title">本地后端未连接</view>
+      <view class="backend-warning-text">{{backendError}}</view>
+    </view>
+    <button
+      class="backend-retry-button"
+      loading="{{reconnecting}}"
+      disabled="{{reconnecting}}"
+      bindtap="retryBackendConnection"
+    >{{reconnecting ? '连接中' : '重新连接'}}</button>
+  </view>
+  <view wx:if="{{lastInvoiceRequest}}" class="request-status-card" bindtap="openRequestDetail">
+    <view>
+      <view class="request-status-title">最近开票申请</view>
+      <view class="request-status-number">{{lastInvoiceRequest.requestNo}}</view>
+    </view>
+    <view class="request-status-badge">{{lastInvoiceRequest.statusLabel}}</view>
+    <view class="request-status-detail">{{lastInvoiceRequest.nextActionLabel}}</view>
+    <view class="request-status-detail subtle">{{lastInvoiceRequest.nextActionDetail}}</view>
+  </view>
+  <view class="quick-hero">
+    <view class="brand-row compact">
+      <view class="brand-logo" bindtap="openProfile">
+        <image wx:if="{{tenantPreferences.avatarUrl}}" src="{{tenantPreferences.avatarUrl}}" mode="aspectFill"></image>
+        <text wx:else>票</text>
+      </view>
+      <view class="brand-copy">
+        <view class="brand-name">提交开票需求</view>
+        <view class="verified">选业务、填购买方、核对样票</view>
+      </view>
+      <view class="header-actions">
+        <view class="message-entry" bindtap="openMessageCenter">
+          消息
+          <text wx:if="{{unreadMessageCount}}" class="message-count">
+            {{unreadMessageCount > 99 ? '99+' : unreadMessageCount}}
+          </text>
+        </view>
+      </view>
+    </view>
+    <view class="quick-status-row">
+      <view class="quick-status-card" bindtap="openProfile">
+        <text>销售方</text>
+        <view>{{hasSellerProfile ? sellerProfile.companyName : '后台维护身份证'}}</view>
+      </view>
+      <view class="quick-status-card" bindtap="openLazyDraft">
+        <text>一句话</text>
+        <view>粘贴需求</view>
+      </view>
+      <view class="quick-status-card" bindtap="openBatchInvoice">
+        <text>批量</text>
+        <view>导入多张票</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{invoiceMemory && invoiceMemory.requestCount}}" class="quick-card memory-card">
+    <view class="quick-section-head">
+      <view>
+        <view class="quick-section-title">上次这样开</view>
+        <view class="quick-section-desc">只显示当前账号和当前客户的历史记录，税率仍由系统重新锁定</view>
+      </view>
+      <view class="mini-action">{{invoiceMemory.requestCount}} 次</view>
+    </view>
+    <view wx:if="{{invoiceMemory.lastRequest}}" class="memory-last" bindtap="useLastMemory">
+      <view>
+        <view class="memory-main">{{invoiceMemory.lastRequest.buyerName || '历史购买方'}}</view>
+        <view class="memory-sub">{{invoiceMemory.lastRequest.invoiceType}} · ¥{{invoiceMemory.lastRequest.totalAmount}}</view>
+      </view>
+      <text>一键复用</text>
+    </view>
+    <view wx:if="{{invoiceMemory.commonItems.length}}" class="memory-block">
+      <view class="memory-label">常用项目</view>
+      <scroll-view scroll-x class="memory-scroll">
+        <view class="memory-chip-row">
+          <view
+            wx:for="{{invoiceMemory.commonItems}}"
+            wx:key="key"
+            class="memory-chip"
+            data-index="{{index}}"
+            bindtap="useMemoryItem"
+          >
+            <view>{{item.title || item.itemName}}</view>
+            <text>{{item.businessScenarioLabel}} · {{item.taxRate || item.defaultTaxRate || '系统锁定'}}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+    <view wx:if="{{invoiceMemory.commonBuyers.length}}" class="memory-block">
+      <view class="memory-label">历史购买方</view>
+      <view class="buyer-memory-list">
+        <view
+          wx:for="{{invoiceMemory.commonBuyers}}"
+          wx:key="key"
+          class="buyer-memory-item"
+          data-index="{{index}}"
+          bindtap="useMemoryBuyer"
+        >
+          <text>{{item.companyName}}</text>
+          <view>{{item.taxNumber || '税号待补'}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="quick-card entry-card">
+    <view class="quick-section-head">
+      <view>
+        <view class="quick-section-title">客户入口码</view>
+        <view class="quick-section-desc">{{entryLocked ? '已锁定客户固定档案，购买方资料无需二次填写' : '没有正式小程序码时，先用短码/普通二维码进入'}}</view>
+      </view>
+      <view wx:if="{{entryLocked}}" class="entry-locked-badge">已识别</view>
+    </view>
+    <view class="entry-code-row">
+      <input
+        class="entry-code-input"
+        value="{{entryCodeInput}}"
+        placeholder="输入客户短码，如 BFLQ123456"
+        bindinput="updateEntryCodeInput"
+      />
+      <button
+        class="entry-code-button"
+        loading="{{entryLoading}}"
+        disabled="{{entryLoading}}"
+        bindtap="loadEntryCode"
+      >识别</button>
+    </view>
+  </view>
+
+  <view class="quick-card novice-guide-card">
+    <view class="guide-steps">
+      <view
+        wx:for="{{quickGuide.steps}}"
+        wx:key="key"
+        class="guide-step {{item.done ? 'done' : ''}} {{item.active ? 'active' : ''}}"
+      >
+        <view class="guide-dot">{{index + 1}}</view>
+        <text>{{item.label}}</text>
+      </view>
+    </view>
+    <view class="guide-main">
+      <view>
+        <view class="guide-title">{{quickGuide.title}}</view>
+        <view class="guide-desc">{{quickGuide.desc}}</view>
+      </view>
+      <button class="guide-action" bindtap="handleQuickGuideAction">{{quickGuide.action}}</button>
+    </view>
+    <view class="novice-note-grid">
+      <view>样票只是核对，不是正式发票</view>
+      <view>提交后由会计处理</view>
+      <view>正式发票会在申请详情中下载</view>
+    </view>
+  </view>
+
+  <view class="quick-card quick-menu-card">
+    <view class="quick-section-head">
+      <view>
+        <view class="quick-section-title">1. 选项目</view>
+        <view class="quick-section-desc">
+          {{quickMenuLoading ? '正在加载项目库...' : (quickMenuFallbackUsed ? '项目库暂不可用，仍可手动填写项目名称' : '输入服务费、运费、施工、房租等关键词自动匹配科目和税率')}}
+        </view>
+      </view>
+      <view class="mini-action">{{form.invoiceType}}</view>
+    </view>
+    <view class="mode-row-title">票据介质</view>
+    <view class="invoice-mode-grid two">
+      <view
+        wx:for="{{invoiceMediumOptions}}"
+        wx:key="key"
+        class="invoice-mode-option {{form.invoiceMedium === item.key ? 'active' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="selectInvoiceMedium"
+      >{{item.label}}</view>
+    </view>
+    <view class="mode-row-title">专普票</view>
+    <view class="invoice-mode-grid two">
+      <view
+        wx:for="{{invoiceKindOptions}}"
+        wx:key="key"
+        class="invoice-mode-option {{form.invoiceKind === item.key ? 'active' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="selectInvoiceKind"
+      >{{item.label}}</view>
+    </view>
+    <scroll-view scroll-x class="scenario-scroll">
+      <view class="scenario-list">
+        <view
+          wx:for="{{businessScenarioOptions}}"
+          wx:key="key"
+          class="scenario-chip {{form.businessScenario === item.key ? 'active' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="selectBusinessScenario"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+    <view class="tax-lock-strip">
+      <view>系统锁定税率：{{form.taxRate}}</view>
+      <text>{{taxPolicySummary}}</text>
+    </view>
+    <view class="item-search-box">
+      <input
+        value="{{itemSearchQuery}}"
+        placeholder="输入项目关键词，例如 服务费 / 运费 / 施工 / 房租"
+        bindinput="updateItemSearchQuery"
+        confirm-type="search"
+        bindconfirm="searchInvoiceItems"
+      />
+      <button loading="{{itemSearchLoading}}" disabled="{{itemSearchLoading}}" bindtap="searchInvoiceItems">搜索</button>
+    </view>
+    <view wx:if="{{itemSearchError}}" class="item-search-error">{{itemSearchError}}</view>
+    <view wx:if="{{itemSearchResults.length}}" class="item-search-results">
+      <view
+        wx:for="{{itemSearchResults}}"
+        wx:key="id"
+        class="item-search-result"
+        data-index="{{index}}"
+        bindtap="useInvoiceItemSuggestion"
+      >
+        <view class="item-search-title">{{item.title}}</view>
+        <view class="item-search-sub">{{item.itemName}}</view>
+        <view class="item-search-meta">
+          <text>{{item.businessScenarioLabel}}</text>
+          <text>{{item.defaultTaxRate}}</text>
+          <text>{{item.accountSubjectName || '科目待确认'}}</text>
+          <text>{{item.sourceLabel || (item.source === 'history' ? '历史' : (item.source === 'mapping' ? '编码库' : '项目库'))}}</text>
+        </view>
+        <view wx:if="{{item.riskNote}}" class="item-search-risk">{{item.riskNote}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="quick-card buyer-quick-card">
+    <view class="quick-section-head">
+      <view>
+        <view class="quick-section-title">2. 购买方是谁</view>
+        <view class="quick-section-desc">企业抬头需要点“查询企业”确认全称和税号</view>
+      </view>
+      <view class="header-type-switch">
+        <text class="{{form.headerType === 'company' ? 'active' : ''}}" data-value="company" bindtap="changeHeaderType">企业</text>
+        <text class="{{form.headerType === 'personal' ? 'active' : ''}}" data-value="personal" bindtap="changeHeaderType">个人</text>
+      </view>
+    </view>
+    <view class="buyer-search-row">
+      <input
+        class="buyer-input"
+        value="{{form.companyName}}"
+        placeholder="{{form.headerType === 'company' ? '输入简称，如蓝鲸财税' : '请输入购买方姓名'}}"
+        bindinput="onCompanyInput"
+      />
+      <button
+        wx:if="{{form.headerType === 'company'}}"
+        class="company-search-button"
+        loading="{{searchLoading}}"
+        disabled="{{searchLoading}}"
+        bindtap="openCompanySearch"
+      >{{searchLoading ? '查询中' : '查询企业'}}</button>
+    </view>
+    <view wx:if="{{companyMatchStatus}}" class="company-match-status quick-match">
+      <text>{{companyMatchStatus}}</text>
+      <text>{{searchSourceLabel}}</text>
+    </view>
+    <view wx:if="{{searchVisible && form.headerType === 'company'}}" class="company-suggestions quick-suggestions">
+      <view class="suggestion-header">
+        <text>企业模糊搜索结果</text>
+        <text wx:if="{{quota}}">{{quota.unlimited ? 'API 不限额' : '今日剩余 ' + quota.remaining + ' 次'}}</text>
+      </view>
+      <view wx:if="{{searchLoading}}" class="suggestion-status">正在查询...</view>
+      <view wx:elif="{{searchError}}" class="suggestion-status suggestion-error">{{searchError}}</view>
+      <block wx:else>
+        <view
+          class="company-result"
+          wx:for="{{searchResults}}"
+          wx:key="id"
+          data-index="{{index}}"
+          bindtap="selectCompany"
+        >
+          <view class="company-name">{{item.name}}</view>
+          <view class="company-tax">税号：{{item.taxNumber}}</view>
+          <view class="company-address">{{item.address || '注册地址暂无数据'}}</view>
+        </view>
+      </block>
+      <view wx:if="{{searchSourceLabel}}" class="suggestion-source">数据来源：{{searchSourceLabel}}</view>
+    </view>
+    <view wx:if="{{form.headerType === 'company'}}" class="more-toggle compact-more" bindtap="toggleMore">
+      <text>{{showMore ? '收起更多信息' : '查看/补充税号、地址电话'}}</text>
+      <text class="arrow">›</text>
+    </view>
+    <view wx:if="{{showMore && form.headerType === 'company'}}" class="more-fields quick-more-fields">
+      <view class="stack-field">
+        <text><text class="required">*</text> 购买方税号</text>
+        <input value="{{form.taxNumber}}" placeholder="选择企业后自动填写" data-field="taxNumber" bindinput="updateFormField" />
+      </view>
+      <view class="stack-field">
+        <text>注册地址</text>
+        <input value="{{form.address}}" placeholder="企业搜索后可自动填写" data-field="address" bindinput="updateFormField" />
+      </view>
+      <view class="stack-field">
+        <text>注册电话</text>
+        <input value="{{form.phone}}" placeholder="企业搜索后可自动填写" data-field="phone" bindinput="updateFormField" />
+      </view>
+    </view>
+    <view wx:if="{{form.headerType === 'company'}}" class="buyer-bank-fields">
+      <view class="buyer-bank-title">银行信息</view>
+      <view class="stack-field">
+        <text>开户银行</text>
+        <input value="{{form.bankName}}" placeholder="请输入开户银行" data-field="bankName" bindinput="updateFormField" />
+      </view>
+      <view class="stack-field">
+        <text>银行账号</text>
+        <input value="{{form.bankAccount}}" placeholder="请输入银行账号" data-field="bankAccount" bindinput="updateFormField" />
+      </view>
+    </view>
+  </view>
+
+  <view class="quick-card cart-card">
+    <view class="quick-section-head" bindtap="toggleCart">
+      <view>
+        <view class="quick-section-title">3. 已选开票项目</view>
+        <view class="quick-section-desc">{{items.length}} 项，价税合计 ¥{{totalAmount}}</view>
+      </view>
+      <view class="mini-action">{{cartCollapsed ? '展开编辑' : '收起'}} ›</view>
+    </view>
+    <view wx:if="{{!cartCollapsed}}" class="quick-cart-list">
+      <view class="quick-cart-item" wx:for="{{items}}" wx:key="id">
+        <view class="cart-item-head">
+          <view class="cart-item-index">{{index + 1}}</view>
+          <input
+            class="cart-name-input"
+            value="{{item.name}}"
+            placeholder="商品/服务名称，如 *现代服务*咨询服务费"
+            data-index="{{index}}"
+            data-field="name"
+            bindinput="updateItem"
+          />
+          <view class="remove-button" data-index="{{index}}" bindtap="removeItem">删除</view>
+        </view>
+        <view class="subject-picker">
+          <view class="subject-current">
+            <text>会计科目</text>
+            <text>{{item.accountSubjectName || ''}}</text>
+          </view>
+          <view class="subject-search-box">
+            <input
+              value="{{subjectSearchIndex === index ? subjectSearchQuery : ''}}"
+              placeholder="输入科目代号/名称/关键词"
+              data-index="{{index}}"
+              confirm-type="search"
+              bindinput="updateSubjectSearchQuery"
+              bindconfirm="searchSubjectMappings"
+            />
+            <button
+              loading="{{subjectSearchLoading && subjectSearchIndex === index}}"
+              disabled="{{subjectSearchLoading && subjectSearchIndex === index}}"
+              data-index="{{index}}"
+              bindtap="searchSubjectMappings"
+            >搜索</button>
+          </view>
+          <view wx:if="{{subjectSearchIndex === index && subjectSearchError}}" class="subject-search-error">{{subjectSearchError}}</view>
+          <view wx:if="{{subjectSearchIndex === index && subjectSearchResults.length}}" class="subject-search-results">
+            <view
+              wx:for="{{subjectSearchResults}}"
+              wx:for-index="subjectIndex"
+              wx:key="id"
+              class="subject-search-result"
+              data-item-index="{{subjectSearchIndex}}"
+              data-subject-index="{{subjectIndex}}"
+              bindtap="useSubjectSuggestion"
+            >
+              <view class="subject-search-title">{{item.accountSubjectCode || '科目编码待确认'}} {{item.accountSubjectName || '科目名称待确认'}}</view>
+              <view class="subject-search-sub">{{item.subjectCategory || item.taxClassificationName || item.itemName}}</view>
+              <view class="subject-search-meta">
+                <text>{{item.defaultTaxRate}}</text>
+                <text>{{item.sourceLabel || (item.source === 'history' ? '历史' : (item.source === 'mapping' ? '编码库' : '项目库'))}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view class="cart-edit-grid">
+          <view class="cart-edit-field">
+            <text>单位</text>
+            <input value="{{item.unit}}" placeholder="项" data-index="{{index}}" data-field="unit" bindinput="updateItem" />
+          </view>
+          <view class="cart-edit-field">
+            <text>数量</text>
+            <input type="digit" value="{{item.quantity}}" placeholder="1" data-index="{{index}}" data-field="quantity" bindinput="updateItem" />
+          </view>
+          <view class="cart-edit-field">
+            <text>{{form.priceMode === 'tax_excluded' ? '不含税单价' : '含税单价'}}</text>
+            <input type="digit" value="{{item.unitPrice}}" placeholder="0.00" data-index="{{index}}" data-field="unitPrice" bindinput="updateItem" />
+          </view>
+          <view class="cart-edit-field">
+            <text>系统锁定税率</text>
+            <view class="locked-rate-value">{{item.taxRate}}</view>
+          </view>
+        </view>
+        <view wx:if="{{index === 0 && currentScenarioFields.length}}" class="cart-scenario-fields">
+          <view class="cart-scenario-title">业务信息</view>
+          <view class="stack-field" wx:for="{{currentScenarioFields}}" wx:for-item="field" wx:key="key">
+            <text><text wx:if="{{field.required}}" class="required">*</text> {{field.label}}</text>
+            <picker
+              wx:if="{{field.inputType === 'select'}}"
+              mode="selector"
+              range="{{field.options}}"
+              value="{{field.optionIndex}}"
+              data-field="{{field.key}}"
+              bindchange="updateScenarioPickerField"
+            >
+              <view class="picker-value">{{field.value || field.placeholder}}</view>
+            </picker>
+            <picker
+              wx:elif="{{field.inputType === 'date'}}"
+              mode="date"
+              value="{{field.value}}"
+              data-field="{{field.key}}"
+              bindchange="updateScenarioPickerField"
+            >
+              <view class="picker-value">{{field.value || field.placeholder}}</view>
+            </picker>
+            <input
+              wx:else
+              type="{{field.inputType === 'amount' || field.inputType === 'number' ? 'digit' : 'text'}}"
+              value="{{field.value}}"
+              placeholder="{{field.placeholder}}"
+              data-field="{{field.key}}"
+              bindinput="updateScenarioField"
+            />
+          </view>
+        </view>
+        <view class="cart-item-total">
+          <text>本项合计</text>
+          <text>¥{{item.amount}}</text>
+        </view>
+      </view>
+      <button class="add-button quick-add-button" bindtap="addItem">＋ 新增自定义项目</button>
+    </view>
+  </view>
+
+  <view class="quick-card assist-card">
+    <view class="quick-section-head">
+      <view>
+        <view class="quick-section-title">辅助资料与高级设置</view>
+        <view class="quick-section-desc">{{attachmentHint}}</view>
+      </view>
+    </view>
+    <view class="assist-action-grid">
+      <view class="assist-action {{attachmentUploading ? 'disabled' : ''}}" bindtap="chooseAttachment">
+        {{attachmentUploading ? '上传中' : '上传资料'}}
+      </view>
+      <view class="assist-action {{voiceRecording ? 'recording' : ''}}" bindtap="startVoiceNote">
+        {{voiceRecording ? '停止录音' : '语音备注'}}
+      </view>
+      <view class="assist-action {{ocrLoading ? 'disabled' : ''}}" bindtap="recognizeLicense">执照OCR</view>
+      <view class="assist-action {{ocrLoading ? 'disabled' : ''}}" bindtap="recognizeInvoiceOcr">发票OCR</view>
+      <view class="assist-action" bindtap="openQrCode">小程序码</view>
+    </view>
+    <view wx:if="{{attachments.length}}" class="material-list quick-material-list">
+      <view wx:for="{{attachments}}" wx:key="id" class="material-item">
+        <view>
+          <view class="material-name">{{item.fileName}}</view>
+          <view class="material-meta">{{item.mimeType}} · {{item.size}} 字节</view>
+        </view>
+        <text class="material-remove" data-id="{{item.id}}" bindtap="removeAttachment">移除</text>
+      </view>
+    </view>
+    <view wx:if="{{!attachments.length}}" class="material-empty">暂未上传资料；{{attachmentHint}}</view>
+    <view class="advanced-grid">
+      <view class="advanced-cell">
+        <text>系统锁定税率</text>
+        <view>{{form.taxRate}}</view>
+      </view>
+      <view class="advanced-cell price-mode-cell">
+        <text>单价口径</text>
+        <view class="price-mode-toggle">
+          <text class="price-mode-option {{form.priceMode !== 'tax_excluded' ? 'active' : ''}}" data-mode="tax_included" bindtap="changePriceMode">含税单价</text>
+          <text class="price-mode-option {{form.priceMode === 'tax_excluded' ? 'active' : ''}}" data-mode="tax_excluded" bindtap="changePriceMode">不含税单价</text>
+        </view>
+      </view>
+      <view wx:if="{{businessTagOptions.length}}" class="advanced-cell selectable" bindtap="chooseBusinessTag">
+        <text>特定业务标签</text>
+        <view>{{businessTagLabel || '不使用'}} ›</view>
+      </view>
+    </view>
+    <view class="textarea-row quick-remark">
+      <view class="label">备注</view>
+      <textarea
+        class="remark-input"
+        value="{{form.remark}}"
+        placeholder="选填，可写合同号、订单号或特殊要求"
+        maxlength="200"
+        data-field="remark"
+        bindinput="updateFormField"
+      />
+    </view>
+  </view>
+
+  <view class="quick-card standard-adjust-card">
+    <view class="quick-section-head">
+      <view>
+        <view class="quick-section-title">样票前标准检查</view>
+        <view class="quick-section-desc">特殊业务字段、折扣和税务来源在生成样票前统一确认</view>
+      </view>
+      <view class="mini-action">{{taxStandardInfo.scenarioLabel}}</view>
+    </view>
+    <view class="standard-source-grid">
+      <view class="standard-source-cell">
+        <text>标准来源</text>
+        <view>{{taxStandardInfo.sourceCount || 0}} 项</view>
+      </view>
+      <view class="standard-source-cell">
+        <text>字段目录</text>
+        <view>{{taxStandardInfo.fieldCount || 0}} 项</view>
+      </view>
+      <view class="standard-source-cell">
+        <text>场景字段</text>
+        <view>{{taxStandardInfo.requiredCountText}}</view>
+      </view>
+      <view class="standard-source-cell {{taxStandardInfo.missingLabels.length ? 'warning' : 'passed'}}">
+        <text>缺失提示</text>
+        <view>{{taxStandardInfo.missingCountText}}</view>
+      </view>
+    </view>
+    <view wx:if="{{taxStandardInfo.requiredLabels.length}}" class="standard-note">
+      {{taxStandardInfo.requiredText}}
+    </view>
+    <view wx:if="{{taxStandardInfo.missingLabels.length}}" class="standard-warning">
+      待确认：{{taxStandardInfo.missingText}}
+    </view>
+    <view wx:if="{{taxStandardInfo.evidenceChecklist.length}}" class="standard-note">
+      建议保存并上传：{{taxStandardInfo.evidenceText}}
+    </view>
+    <view wx:if="{{taxStandardInfo.riskPrompts.length}}" class="standard-warning">
+      {{taxStandardInfo.riskPromptText}}
+    </view>
+    <view class="discount-adjust-row">
+      <view>
+        <view class="discount-title">商业折扣</view>
+        <view class="discount-desc">折扣需体现在同一张发票金额栏，不能只写备注抵减。</view>
+      </view>
+      <switch checked="{{discountAdjustment.enabled}}" bindchange="toggleDiscountAdjustment" />
+    </view>
+    <view wx:if="{{discountAdjustment.enabled}}" class="discount-adjust-box">
+      <view class="discount-input-row">
+        <input
+          type="digit"
+          value="{{discountAdjustment.amount}}"
+          placeholder="折扣金额"
+          bindinput="updateDiscountAmount"
+        />
+        <button
+          loading="{{discountAdjustment.loading}}"
+          disabled="{{discountAdjustment.loading}}"
+          bindtap="previewDiscountAdjustment"
+        >预览折扣</button>
+      </view>
+      <checkbox-group class="discount-check" bindchange="toggleDiscountRemarkOnly">
+        <label>
+          <checkbox value="remarkOnly" checked="{{discountAdjustment.remarkOnly}}" />
+          <text>仅备注折扣</text>
+        </label>
+      </checkbox-group>
+      <view wx:if="{{discountAdjustment.preview}}" class="discount-preview {{discountAdjustment.preview.canApply ? 'passed' : 'blocked'}}">
+        <text>原金额 ¥{{discountAdjustment.preview.grossAmount}}</text>
+        <text>折扣 ¥{{discountAdjustment.preview.discountAmount}}</text>
+        <text>折后 ¥{{discountAdjustment.preview.netAmount}}</text>
+      </view>
+      <view wx:if="{{discountAdjustment.preview && discountAdjustment.preview.discountLines.length}}" class="discount-line-list">
+        <view wx:for="{{discountAdjustment.preview.discountLines}}" wx:key="itemId" class="discount-line-item">
+          {{item.itemName || item.itemId}}｜{{item.taxRate}}｜折扣 {{item.discountAmount}}｜折后 {{item.netAmount}}
+        </view>
+      </view>
+      <view wx:if="{{discountAdjustment.error}}" class="standard-warning">{{discountAdjustment.error}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{currentSpecialFields.length}}" id="special-section">
+    <view class="items-header">
+      <text class="section-title no-margin">{{form.invoiceType}}专属信息</text>
+      <text class="items-tip">带 * 的字段会进入样票校验</text>
+    </view>
+    <view class="form-card special-fields-card">
+      <view class="stack-field" wx:for="{{currentSpecialFields}}" wx:key="key">
+        <text><text wx:if="{{item.required}}" class="required">*</text> {{item.label}}</text>
+        <input
+          value="{{form.special[item.key]}}"
+          placeholder="{{item.placeholder}}"
+          data-field="{{item.key}}"
+          bindinput="updateSpecialField"
+        />
+      </view>
+    </view>
+  </view>
+
+  <view class="secondary-batch-card" bindtap="openBatchInvoice">
+    <view>
+      <view class="secondary-batch-title">需要一次开很多张？</view>
+      <view class="secondary-batch-desc">进入批量开票中心，导入表格后逐张校验</view>
+    </view>
+    <text>去批量 ›</text>
+  </view>
+
+  <view class="bottom-placeholder"></view>
+  <view class="bottom-bar quick-bottom safe-bottom">
+    <view class="total">
+      <text>{{items.length}} 项合计</text>
+      <text class="total-price">¥{{totalAmount}}</text>
+    </view>
+    <button class="confirm-button" bindtap="submitInvoice">生成样票</button>
+  </view>
+
+  <view wx:if="{{ocrEditorVisible}}" class="mask seller-mask">
+    <view class="seller-editor">
+      <view class="panel-handle"></view>
+      <view class="panel-title">
+        <text>核对营业执照识别结果</text>
+        <text class="panel-close" bindtap="closeOcrEditor">×</text>
+      </view>
+      <view class="seller-help">OCR 可能识别错误，请核对后再保存到历史企业资料库。</view>
+      <view class="editor-field">
+        <text><text class="required">*</text> 企业全称</text>
+        <input value="{{ocrDraft.companyName}}" data-field="companyName" bindinput="updateOcrField" />
+      </view>
+      <view class="editor-field">
+        <text><text class="required">*</text> 统一社会信用代码</text>
+        <input value="{{ocrDraft.taxNumber}}" data-field="taxNumber" bindinput="updateOcrField" />
+      </view>
+      <view class="editor-field">
+        <text>注册地址</text>
+        <input value="{{ocrDraft.address}}" data-field="address" bindinput="updateOcrField" />
+      </view>
+      <button class="seller-save-button" bindtap="confirmOcrCompany">确认并保存为购买方</button>
+    </view>
+  </view>
+
+  <view wx:if="{{ocrMissingModalVisible}}" class="mask seller-mask">
+    <view class="ocr-missing-panel" catchtap="preventClose">
+      <view class="panel-handle"></view>
+      <view class="panel-title">
+        <text>{{invoiceOcrResult && invoiceOcrResult.success ? '✓ 识别成功' : invoiceOcrResult ? '⚠️ 识别结果' : '发票识别'}}</text>
+        <text class="panel-close" bindtap="closeOcrMissing">×</text>
+      </view>
+      <view wx:if="{{invoiceOcrResult && invoiceOcrResult.success}}" class="ocr-confidence-high">
+        识别完整，信息已回填表单
+      </view>
+      <view wx:if="{{invoiceOcrResult && !invoiceOcrResult.success}}" class="ocr-confidence-medium">
+        识别结果部分完整，请核对并补充
+      </view>
+      <view wx:if="{{invoiceOcrResult}}" class="ocr-summary">
+        <text wx:if="{{invoiceOcrResult.data}}">发票类型：{{invoiceOcrResult.data.invoiceType || '-'}}</text>
+        <text wx:if="{{invoiceOcrResult.data}}">购买方：{{invoiceOcrResult.data.buyer ? invoiceOcrResult.data.buyer.companyName : '-'}}</text>
+        <text wx:if="{{invoiceOcrResult.data}}">商品明细：{{invoiceOcrResult.data.items ? invoiceOcrResult.data.items.length : 0}} 条</text>
+        <text wx:if="{{invoiceOcrResult.data}}">价税合计：¥{{invoiceOcrResult.data.totalAmount || '-'}}</text>
+      </view>
+      <view wx:if="{{missingFields.blocking.length}}" class="missing-section blocking">
+        <view class="missing-header">
+          <text class="missing-dot blocking-dot"></text>
+          <text class="missing-title">以下必填项缺失，无法生成票样</text>
+        </view>
+        <view class="missing-list">
+          <text wx:for="{{missingFields.blocking}}" wx:key="*this">· {{item}}</text>
+        </view>
+      </view>
+      <view wx:if="{{missingFields.warnings.length}}" class="missing-section warning">
+        <view class="missing-header">
+          <text class="missing-dot warning-dot"></text>
+          <text class="missing-title">以下信息不完整，提交后可能影响发票</text>
+        </view>
+        <view class="missing-list">
+          <text wx:for="{{missingFields.warnings}}" wx:key="*this">· {{item}}</text>
+        </view>
+      </view>
+      <view class="missing-tip">
+        点击"前往补充"跳转至对应区域，或返回手动填写
+      </view>
+      <view class="ocr-modal-actions">
+        <button class="ocr-back" bindtap="closeOcrMissing">稍后处理</button>
+        <button class="ocr-go-fill {{missingFields.blocking.length ? 'blocking' : ''}}" bindtap="goToFillMissing">
+          {{missingFields.blocking.length ? '前往补充' : '确认并继续'}}
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{previewVisible}}" class="preview-mask">
+    <view class="preview-page">
+      <view class="preview-toolbar">
+        <text class="preview-toolbar-title">发票样票预览</text>
+        <view wx:if="{{preview}}" class="type-badge type-{{preview.layout.template}}">
+          {{preview.invoiceType}}
+        </view>
+        <text class="panel-close" bindtap="closePreview">×</text>
+      </view>
+      <view class="preview-surface-tabs">
+        <text class="preview-surface-tab {{previewSurface === 'entry' ? 'active' : ''}}" data-surface="entry" bindtap="changePreviewSurface">录入核对票面</text>
+        <text class="preview-surface-tab {{previewSurface !== 'entry' ? 'active' : ''}}" data-surface="standard" bindtap="changePreviewSurface">税局标准票面</text>
+      </view>
+      <scroll-view scroll-y class="preview-scroll">
+        <view class="preview-stage" style="height: {{previewStageHeight}}px;" bindtap="openPreviewZoom">
+          <view class="invoice-sample" style="transform: scale({{previewScale}});">
+            <invoice-preview preview="{{preview}}" mode="{{previewSurface}}" />
+          </view>
+        </view>
+        <view class="precheck-panel {{preSubmitBlockingCount ? 'precheck-panel-blocked' : (preSubmitWarningCount ? 'precheck-panel-warning' : 'precheck-panel-passed')}}">
+          <view class="precheck-head">
+            <view>
+              <view class="precheck-title">提交前总检查</view>
+              <view class="precheck-summary">
+                {{preSubmitBlockingCount ? preSubmitBlockingCount + ' 项必须处理' : (preSubmitWarningCount ? preSubmitWarningCount + ' 项需要确认' : '全部关键检查已通过')}}
+              </view>
+            </view>
+            <view class="precheck-badge">
+              {{preSubmitBlockingCount ? '不可提交' : '可提交'}}
+            </view>
+          </view>
+          <view
+            wx:for="{{preSubmitChecks}}"
+            wx:key="key"
+            class="precheck-item precheck-{{item.status}}"
+          >
+            <view class="precheck-icon">{{item.status === 'passed' ? '✓' : (item.status === 'warning' ? '!' : '×')}}</view>
+            <view class="precheck-copy">
+              <view class="precheck-item-title">{{item.title}}</view>
+              <view class="precheck-detail">{{item.detail}}</view>
+            </view>
+          </view>
+        </view>
+        <view class="quality-panel quality-{{previewQuality.warnings.length ? 'warning' : 'passed'}}">
+          <view class="quality-title">样票质量检查：{{previewQuality.summary}}</view>
+          <view wx:if="{{!previewQuality.warnings.length}}" class="quality-result-passed">
+            已核对购买方、销售方、明细、税率及价税合计。
+          </view>
+          <view wx:if="{{previewQuality.warnings.length}}" class="quality-list">
+            <text wx:for="{{previewQuality.warnings}}" wx:key="*this">· {{item}}</text>
+          </view>
+          <checkbox-group
+            wx:if="{{previewQuality.warnings.length}}"
+            class="quality-acknowledgement"
+            bindchange="toggleWarningAcknowledgement"
+          >
+            <label>
+              <checkbox value="acknowledged" checked="{{warningAcknowledged}}" />
+              <text>我已逐项核对上述风险，确认继续提交</text>
+            </label>
+          </checkbox-group>
+        </view>
+      </scroll-view>
+      <view class="preview-actions">
+        <button class="preview-back" bindtap="closePreview">返回修改</button>
+        <button
+          class="preview-confirm"
+          disabled="{{preSubmitBlockingCount || (previewQuality.warnings.length && !warningAcknowledged)}}"
+          bindtap="confirmIssue"
+        >二次确认提交</button>
+      </view>
+      <view wx:if="{{previewZoomVisible}}" class="preview-zoom-mask">
+        <view class="preview-zoom-head">
+          <text>{{preview.invoiceDisplayTitle}}</text>
+          <text class="panel-close" bindtap="closePreviewZoom">×</text>
+        </view>
+        <scroll-view scroll-y scroll-top="{{previewZoomScrollTop}}" class="preview-zoom-scroll">
+          <view class="preview-zoom-stage" style="height: {{previewZoomStageHeight}}px;">
+            <view class="preview-zoom-inner" style="transform: translate(-50%, -50%) scale({{previewZoomScale}});">
+            <invoice-preview preview="{{preview}}" mode="{{previewSurface}}" />
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{typeSelectorVisible}}" class="mask" bindtap="closeTypeSelector">
+    <view class="type-selector-panel" catchtap="preventClose">
+      <view class="panel-title">
+        <text>选择票据类型</text>
+        <text class="panel-close" bindtap="closeTypeSelector">×</text>
+      </view>
+      <scroll-view scroll-y class="type-selector-scroll">
+        <view class="type-category" wx:for="{{typeSelectorData}}" wx:key="category">
+          <view class="type-category-title">{{item.category}}</view>
+          <view
+            class="type-option {{form.invoiceType === type.name ? 'active' : ''}}"
+            wx:for="{{item.types}}"
+            wx:for-item="type"
+            wx:key="*this"
+            data-type="{{type.name}}"
+            bindtap="selectInvoiceType"
+          >
+            <view>
+              <text>{{type.name}}</text>
+              <text class="type-option-note">{{type.label}}</text>
+            </view>
+            <text>{{form.invoiceType === type.name ? '已选' : '›'}}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <view wx:if="{{qrVisible}}" class="mask" bindtap="closeQrCode">
+    <view class="qr-panel" catchtap="preventClose">
+      <view class="panel-title">
+        <text>扫码进入小程序</text>
+        <text class="panel-close" bindtap="closeQrCode">×</text>
+      </view>
+      <view wx:if="{{qrLoading}}" class="search-status">正在生成小程序码...</view>
+      <image wx:if="{{qrImageUrl}}" class="qr-image" src="{{qrImageUrl}}" mode="aspectFit"></image>
+      <view wx:if="{{!qrLoading && !qrImageUrl}}" class="qr-placeholder">
+        <view class="qr-placeholder-icon">码</view>
+        <text>配置正式 AppID 和后端接口后，此处显示可扫码进入的小程序码</text>
+      </view>
+      <view class="storage-tip">扫码进入后由微信完成身份识别；业务账号登录仍需后端建立用户绑定。</view>
+    </view>
+  </view>
+
+  <view wx:if="{{lazyDraftVisible}}" class="mask seller-mask" bindtap="closeLazyDraft">
+    <view class="lazy-panel" catchtap="preventClose">
+      <view class="panel-handle"></view>
+      <view class="panel-title">
+        <text>智能填票</text>
+        <text class="panel-close" bindtap="closeLazyDraft">×</text>
+      </view>
+      <view class="lazy-help">
+        把交易事项、付款截图里的文字或开票需求粘贴进来，系统先生成草稿；提交前仍需查询企业并核对样票。
+      </view>
+      <textarea
+        class="lazy-textarea"
+        maxlength="1000"
+        value="{{lazyDraftText}}"
+        placeholder="例如：给蓝鲸财税开 1060 元咨询服务费发票，普通票，税率 6%"
+        bindinput="updateLazyDraftText"
+      />
+      <view class="lazy-actions">
+        <button class="lazy-secondary" bindtap="useLazyExample">填入示例</button>
+        <button
+          class="lazy-primary"
+          loading="{{lazyDraftLoading}}"
+          disabled="{{lazyDraftLoading}}"
+          bindtap="parseLazyDraft"
+        >{{lazyDraftLoading ? '生成中' : '生成草稿'}}</button>
+      </view>
+      <view wx:if="{{lazyDraftResult}}" class="lazy-result">
+        <view class="lazy-result-title">
+          识别结果
+          <text>置信度 {{lazyDraftResult.confidence}}</text>
+        </view>
+        <view class="lazy-field">
+          <text>购买方关键词</text>
+          <text>{{lazyDraftResult.extracted.buyerKeyword || '待补充'}}</text>
+        </view>
+        <view class="lazy-field">
+          <text>发票类型</text>
+          <text>{{lazyDraftResult.extracted.invoiceType}}</text>
+        </view>
+        <view class="lazy-field">
+          <text>商品服务</text>
+          <text>{{lazyDraftResult.extracted.itemName}}</text>
+        </view>
+        <view class="lazy-field">
+          <text>含税金额</text>
+          <text>¥{{lazyDraftResult.extracted.amount || '待补充'}}</text>
+        </view>
+        <view class="lazy-field">
+          <text>税率</text>
+          <text>{{lazyDraftResult.extracted.taxRate}}</text>
+        </view>
+        <view wx:if="{{lazyDraftResult.missingFields.length}}" class="lazy-missing">
+          还缺：
+          <text wx:for="{{lazyDraftResult.missingFields}}" wx:key="*this"> {{item}}</text>
+        </view>
+        <view class="lazy-tips">
+          <text wx:for="{{lazyDraftResult.tips}}" wx:key="*this">· {{item}}</text>
+        </view>
+        <button class="lazy-apply" bindtap="applyLazyDraft">填入表单继续核对</button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{messageCenterVisible}}" class="mask" bindtap="closeMessageCenter">
+    <view class="message-panel" catchtap="preventClose">
+      <view class="panel-title">
+        <view>
+          <text>开票消息</text>
+          <text class="message-panel-count">{{unreadMessageCount}} 条未读</text>
+        </view>
+        <text class="panel-close" bindtap="closeMessageCenter">×</text>
+      </view>
+      <view class="message-tools">
+        <text>开票接收端发送的处理进度和补充说明</text>
+        <text class="message-read-all" bindtap="markAllMessagesRead">全部已读</text>
+      </view>
+      <scroll-view scroll-y class="message-list">
+        <view wx:if="{{!messages.length}}" class="message-empty">暂无开票消息</view>
+        <view
+          wx:for="{{messages}}"
+          wx:key="id"
+          class="client-message {{item.readAt ? 'read' : 'unread'}} type-{{item.type}}"
+          data-id="{{item.id}}"
+          bindtap="readMessage"
+        >
+          <view class="client-message-head">
+            <view class="client-message-title">
+              <text wx:if="{{!item.readAt}}" class="unread-dot"></text>
+              {{item.title}}
+            </view>
+            <text class="client-message-time">{{item.createdAt}}</text>
+          </view>
+          <view class="client-message-content">{{item.content}}</view>
+          <view class="client-message-meta">
+            <text>{{item.sender}}</text>
+            <text wx:if="{{item.requestNo}}">申请编号：{{item.requestNo}}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <view wx:if="{{requestDetailVisible && requestDetail}}" class="mask" bindtap="closeRequestDetail">
+    <view class="request-detail-panel" catchtap="preventClose">
+      <view class="panel-title">
+        <view>
+          <text>申请进度</text>
+          <text class="message-panel-count">{{requestDetail.statusLabel}}</text>
+        </view>
+        <text class="panel-close" bindtap="closeRequestDetail">×</text>
+      </view>
+      <view class="request-detail-main">
+        <view class="request-detail-number">{{requestDetail.requestNo}}</view>
+        <view class="request-detail-line">购买方：{{requestDetail.buyer.companyName}}</view>
+        <view class="request-detail-line">发票类型：{{requestDetail.invoiceType}}</view>
+        <view class="request-detail-line">价税合计：¥{{requestDetail.totalAmount}}</view>
+        <view class="request-next-action">{{requestDetail.nextActionLabel}}</view>
+        <view class="request-trust-text">{{requestDetail.nextActionDetail}}</view>
+        <view class="request-trust-text">{{requestDetailTrustText}}</view>
+        <view class="request-timeline">
+          <view
+            wx:for="{{requestTimeline}}"
+            wx:key="label"
+            class="timeline-item {{item.done ? 'done' : ''}}"
+          >
+            <view class="timeline-dot"></view>
+            <view class="timeline-copy">
+              <view class="timeline-label">{{item.label}}</view>
+              <view class="timeline-desc">{{item.desc}}</view>
+              <view wx:if="{{item.time}}" class="timeline-time">{{item.time}}</view>
+            </view>
+          </view>
+        </view>
+        <view wx:if="{{requestDetail.status === 'issue_failed'}}" class="request-detail-alert">
+          开票失败：{{requestDetail.issueFailureReason || '接收端正在补充失败原因'}}
+        </view>
+        <view wx:if="{{requestDetail.manualActionRequired}}" class="request-detail-alert">
+          补救动作：{{requestDetail.manualActionRequired}}
+        </view>
+        <view wx:if="{{requestDetail.status === 'rejected'}}" class="request-detail-alert">
+          退回原因：{{requestDetail.rejectionReason}}
+        </view>
+        <view wx:if="{{requestDetail.status === 'issued'}}" class="request-detail-success">
+          正式票号：{{requestDetail.formalInvoiceNumber}}
+        </view>
+        <view wx:if="{{requestDetail.formalInvoiceUrl && !requestDetailFiles.length}}" class="request-detail-line">
+          发票文件地址：{{requestDetail.formalInvoiceUrl}}
+        </view>
+      </view>
+      <view class="request-file-section">
+        <view class="request-file-title">正式发票文件</view>
+        <view wx:if="{{requestDetailLoading}}" class="request-file-empty">正在加载文件...</view>
+        <view wx:elif="{{requestDetailFiles.length}}">
+          <view class="request-file-item" wx:for="{{requestDetailFiles}}" wx:key="id">
+            <view class="request-file-copy">
+              <view class="request-file-name">{{item.fileName}}</view>
+              <view class="request-file-meta">{{item.mimeType}} · {{item.createdAt}} · 下载 {{item.downloadCount || 0}} 次</view>
+              <view class="request-file-note">此文件为会计回传的正式发票文件</view>
+            </view>
+            <button
+              class="request-file-download"
+              data-id="{{item.id}}"
+              loading="{{downloadingFileId === item.id}}"
+              disabled="{{!!downloadingFileId}}"
+              bindtap="downloadFormalInvoiceFile"
+            >下载</button>
+          </view>
+        </view>
+        <view wx:else class="request-file-empty">
+          接收端尚未上传正式发票文件。样票仅用于核对，不是正式税务发票。
+        </view>
+      </view>
+      <view class="request-detail-actions">
+        <button
+          wx:if="{{requestDetail.canSupplement}}"
+          class="request-detail-action"
+          bindtap="chooseAttachment"
+        >补充资料</button>
+      </view>
+      <view class="storage-tip">会计端处理状态会自动刷新；点击消息可直达对应申请。如需补资料，先上传资料，再等待会计复核。</view>
+    </view>
+  </view>
+</view>

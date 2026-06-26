@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "开票确认",
+  "enablePullDownRefresh": false,
+  "usingComponents": {
+    "invoice-preview": "/components/invoice-preview/index"
+  }
+}

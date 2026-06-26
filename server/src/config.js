@@ -1,0 +1,66 @@
+const path = require('node:path');
+
+function numberFromEnv(name, fallback) {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+module.exports = {
+  nodeEnv: process.env.NODE_ENV || 'development',
+  host: process.env.HOST || '0.0.0.0',
+  port: numberFromEnv('PORT', 8787),
+  adminKey: process.env.ADMIN_KEY || 'demo-admin-key',
+  authMode: process.env.AUTH_MODE || 'demo',
+  wechatAppId: process.env.WECHAT_APP_ID || '',
+  wechatAppSecret: process.env.WECHAT_APP_SECRET || '',
+  sessionTtlMs: numberFromEnv('SESSION_TTL_MS', 7 * 24 * 60 * 60 * 1000),
+  paymentMode: process.env.PAYMENT_MODE || 'demo',
+  wechatPayMchId: process.env.WECHAT_PAY_MCH_ID || '',
+  wechatPayCertSerial: process.env.WECHAT_PAY_CERT_SERIAL || '',
+  wechatPayPrivateKeyPath: process.env.WECHAT_PAY_PRIVATE_KEY_PATH || '',
+  wechatPayApiV3Key: process.env.WECHAT_PAY_API_V3_KEY || '',
+  wechatPayPlatformCertPath: process.env.WECHAT_PAY_PLATFORM_CERT_PATH || '',
+  wechatPayPlatformCertSerial: process.env.WECHAT_PAY_PLATFORM_CERT_SERIAL || '',
+  wechatPayNotifyUrl: process.env.WECHAT_PAY_NOTIFY_URL || '',
+  dailyLimit: numberFromEnv('DAILY_LIMIT', 200),
+  burstLimit: numberFromEnv('BURST_LIMIT', 20),
+  burstWindowMs: numberFromEnv('BURST_WINDOW_MS', 60 * 1000),
+  dataFile: process.env.DATA_FILE || path.join(__dirname, '..', 'data', 'store.json'),
+  storageBackend: process.env.STORAGE_BACKEND || (process.env.DATA_FILE ? 'json' : 'sqlite'),
+  sqliteFile: process.env.SQLITE_DB_FILE || path.join(__dirname, '..', 'data', 'store.sqlite'),
+  runtimeLockFile: process.env.RUNTIME_LOCK_FILE || path.join(__dirname, '..', 'data', 'server.lock'),
+  backupDir: process.env.BACKUP_DIR || path.join(__dirname, '..', 'backups'),
+  databaseUrl: process.env.DATABASE_URL || '',
+  redisUrl: process.env.REDIS_URL || '',
+  fileStorageProvider: process.env.FILE_STORAGE_PROVIDER || (process.env.OBJECT_STORAGE_BUCKET ? 's3' : 'local'),
+  localStorageDir: process.env.LOCAL_STORAGE_DIR || process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'objects'),
+  objectStorageBucket: process.env.OBJECT_STORAGE_BUCKET || process.env.S3_BUCKET || '',
+  s3Endpoint: process.env.S3_ENDPOINT || '',
+  s3Bucket: process.env.S3_BUCKET || process.env.OBJECT_STORAGE_BUCKET || '',
+  s3Region: process.env.S3_REGION || '',
+  s3AccessKeyId: process.env.S3_ACCESS_KEY_ID || '',
+  s3SecretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
+  uploadDir: process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'uploads'),
+  maxAttachmentBytes: numberFromEnv('MAX_ATTACHMENT_BYTES', 5 * 1024 * 1024),
+  fileScanMode: process.env.FILE_SCAN_MODE || (
+    ['production', 'staging'].includes(process.env.NODE_ENV || '') ? 'required' : 'disabled'
+  ),
+  clamAvUrl: process.env.CLAMAV_URL || '',
+  fileRetentionDays: numberFromEnv('FILE_RETENTION_DAYS', 3650),
+  alertWebhookUrl: process.env.ALERT_WEBHOOK_URL || '',
+  logDir: process.env.LOG_DIR || path.join(__dirname, '..', 'logs'),
+  logRetentionDays: numberFromEnv('LOG_RETENTION_DAYS', 30),
+  companyProvider: process.env.COMPANY_PROVIDER || 'demo',
+  qccAppKey: process.env.QCC_APP_KEY || '',
+  qccSecretKey: process.env.QCC_SECRET_KEY || '',
+  qccSearchUrl: process.env.QCC_SEARCH_URL || 'https://api.qichacha.com/FuzzySearch/GetList',
+  ocrProvider: process.env.OCR_PROVIDER || 'demo',
+  ocrEndpoint: process.env.OCR_ENDPOINT || '',
+  ocrApiKey: process.env.OCR_API_KEY || '',
+  ocrTimeoutMs: numberFromEnv('OCR_TIMEOUT_MS', 45000),
+  issuerMode: process.env.ISSUER_MODE || 'manual',
+  issuerProviderName: process.env.ISSUER_PROVIDER_NAME || '',
+  issuerProviderEndpoint: process.env.ISSUER_PROVIDER_ENDPOINT || '',
+  issuerProviderToken: process.env.ISSUER_PROVIDER_TOKEN || '',
+  issuerProviderTimeoutMs: numberFromEnv('ISSUER_PROVIDER_TIMEOUT_MS', 10000)
+};

@@ -1,0 +1,190 @@
+<view wx:if="{{preview}}" class="ticket ticket-{{preview.layoutTemplate}} ticket-mode-{{mode}}" style="--ticket-color: {{preview.layout.borderColor}};">
+  <view class="watermark">演示样票 · 核对用 · 不可查验</view>
+  <view wx:if="{{mode === 'entry'}}" class="entry-mode-note">{{preview.priceModeLabel}} · 用于核对录入金额</view>
+
+  <block wx:if="{{preview.layoutTemplate === 'rail'}}">
+    <view class="rail-head">
+      <text class="rail-brand">中国铁路</text>
+      <text class="ticket-title">{{preview.invoiceDisplayTitle}}</text>
+      <text class="ticket-number">票号 {{preview.invoiceNumber}}</text>
+    </view>
+    <view class="route">
+      <view class="route-stop"><text class="station">{{preview.special.departureStation || '-'}}</text><text>出发站</text></view>
+      <view class="route-center"><text>{{preview.special.trainNumber || '-'}}</text><text>→</text><text>{{preview.special.departureTime || '-'}}</text></view>
+      <view class="route-stop"><text class="station">{{preview.special.arrivalStation || '-'}}</text><text>到达站</text></view>
+    </view>
+    <view class="ticket-grid">
+      <text>旅客：{{preview.special.passengerName || '-'}}</text>
+      <text>席别：{{preview.special.seatClass || '-'}}</text>
+      <text>证件：{{preview.special.idNumber || '-'}}</text>
+      <text>票价：¥{{preview.totalAmount}}</text>
+    </view>
+  </block>
+
+  <block wx:elif="{{preview.layoutTemplate === 'air'}}">
+    <view class="air-head"><text class="ticket-title">{{preview.invoiceDisplayTitle}}</text><text class="ticket-number">电子客票号 {{preview.invoiceNumber}}</text></view>
+    <view class="air-passenger"><text>旅客姓名：{{preview.special.passengerName || '-'}}</text><text>证件号码：{{preview.special.idNumber || '-'}}</text></view>
+    <view class="route air-route">
+      <view class="route-stop"><text class="station">{{preview.special.departureAirport || '-'}}</text><text>始发地</text></view>
+      <view class="route-center"><text>✈ {{preview.special.flightNumber || '-'}}</text><text>{{preview.special.departureTime || '-'}}</text><text>{{preview.special.seatClass || '-'}}</text></view>
+      <view class="route-stop"><text class="station">{{preview.special.arrivalAirport || '-'}}</text><text>目的地</text></view>
+    </view>
+    <view class="fare-line"><text>票价及税费合计</text><text>¥{{preview.totalAmount}}</text></view>
+  </block>
+
+  <block wx:elif="{{preview.layoutTemplate === 'taxi'}}">
+    <view class="taxi-head"><text class="ticket-title">{{preview.invoiceDisplayTitle}}</text><text class="ticket-date">{{preview.special.date || preview.invoiceDate}}</text></view>
+    <view class="taxi-grid">
+      <text class="taxi-cell">车辆编号</text><text class="taxi-cell">{{preview.special.taxiNumber || '-'}}</text>
+      <text class="taxi-cell">起始里程</text><text class="taxi-cell">{{preview.special.startMileage || '-'}}</text>
+      <text class="taxi-cell">结束里程</text><text class="taxi-cell">{{preview.special.endMileage || '-'}}</text>
+      <text class="taxi-cell">车费</text><text class="taxi-cell">¥{{preview.special.fare || preview.totalAmount}}</text>
+    </view>
+    <view class="taxi-footer">发票号码：{{preview.invoiceNumber}}　请核对乘车日期与金额</view>
+  </block>
+
+  <block wx:elif="{{preview.layoutTemplate === 'vehicle'}}">
+    <view class="ticket-title">{{preview.invoiceDisplayTitle}}</view>
+    <view class="meta-line"><text>发票代码：{{preview.invoiceCode}}</text><text>发票号码：{{preview.invoiceNumber}}</text><text>开票日期：{{preview.invoiceDate}}</text></view>
+    <view class="vehicle-grid">
+      <text class="vehicle-cell vehicle-label">购买方</text><text class="vehicle-cell">{{preview.buyer.companyName}}</text><text class="vehicle-cell vehicle-label">证件/税号</text><text class="vehicle-cell">{{preview.special.buyerIdNumber || preview.buyer.taxNumber}}</text>
+      <text class="vehicle-cell vehicle-label">车辆型号</text><text class="vehicle-cell">{{preview.special.vehicleModel || '-'}}</text><text class="vehicle-cell vehicle-label">车架号/VIN</text><text class="vehicle-cell">{{preview.special.vin || '-'}}</text>
+      <text class="vehicle-cell vehicle-label">发动机号</text><text class="vehicle-cell">{{preview.special.engineNumber || '-'}}</text><text class="vehicle-cell vehicle-label">车牌号</text><text class="vehicle-cell">{{preview.special.vehiclePlateNumber || '-'}}</text>
+      <text class="vehicle-cell vehicle-label">销售方</text><text class="vehicle-cell">{{preview.seller.companyName}}</text><text class="vehicle-cell vehicle-label">销售方税号</text><text class="vehicle-cell">{{preview.seller.taxNumber}}</text>
+    </view>
+    <view class="fare-line"><text class="total-uppercase">价税合计（大写）{{preview.totalUppercase}}</text><text class="total-number">¥{{preview.totalAmount}}</text></view>
+  </block>
+
+  <block wx:elif="{{preview.layoutTemplate === 'toll'}}">
+    <view class="ticket-title">{{preview.invoiceDisplayTitle}}</view>
+    <view class="meta-line"><text>号码：{{preview.invoiceNumber}}</text><text>{{preview.invoiceDate}}</text></view>
+    <view class="toll-route">
+      <view class="toll-stop"><text>{{preview.special.tollEntry || preview.transport.departure || '-'}}</text><text>入口</text></view>
+      <text class="toll-arrow">高速通行 →</text>
+      <view class="toll-stop"><text>{{preview.special.tollExit || preview.transport.destination || '-'}}</text><text>出口</text></view>
+    </view>
+    <view class="ticket-grid">
+      <text>通行日期：{{preview.special.passDate || preview.invoiceDate}}</text>
+      <text>车辆：{{preview.transport.vehicleNumber || '-'}}</text>
+      <text>购买方：{{preview.buyer.companyName}}</text>
+      <text>金额：¥{{preview.totalAmount}}</text>
+    </view>
+  </block>
+
+  <block wx:elif="{{preview.layoutTemplate === 'roll'}}">
+    <view class="roll-head"><text class="roll-seller">{{preview.seller.companyName}}</text><text class="ticket-title">{{preview.invoiceDisplayTitle}}</text></view>
+    <view class="roll-meta"><text>号码：{{preview.invoiceNumber}}</text><text>日期：{{preview.invoiceDate}}</text></view>
+    <view class="roll-items">
+      <view class="roll-item" wx:for="{{preview.items}}" wx:key="id"><text>{{item.name}}</text><text>{{item.quantity}} × {{item.unitPrice}}</text><text>¥{{item.amount}}</text></view>
+    </view>
+    <view class="roll-total"><text>合计</text><text>¥{{preview.totalAmount}}</text></view>
+    <view class="roll-footer">税额 ¥{{preview.totalTax}}　开票人：{{preview.drawer}}</view>
+  </block>
+
+  <block wx:else>
+    <view class="formal-paper-bg"></view>
+    <view class="formal-head">
+      <view class="sample-mark-area">
+        <view class="sample-qr"><view class="sample-qr-pattern"></view></view>
+        <view wx:if="{{preview.businessTagLabel}}" class="sample-label-box">{{preview.businessTagLabel}}</view>
+      </view>
+      <view class="formal-title-block">
+        <view class="ticket-title formal-title">{{preview.invoiceDisplayTitle}}</view>
+        <view class="title-rule"></view>
+        <view class="stamp"><text>全国统一发票监制章</text><text>税务局</text></view>
+      </view>
+      <view class="formal-meta">
+        <text wx:if="{{preview.layoutTemplate === 'special'}}">发票代码：{{preview.invoiceCode}}</text>
+        <text>发票号码：{{preview.invoiceNumber}}</text>
+        <text>开票日期：{{preview.invoiceDate}}</text>
+      </view>
+    </view>
+
+    <view class="formal-table">
+      <view class="formal-party-grid">
+        <view class="vertical-label formal-party-label">购买方信息</view>
+        <view class="formal-party">
+          <text>名称：{{preview.buyer.companyName}}</text>
+          <text>统一社会信用代码/纳税人识别号：{{preview.buyer.taxNumber}}</text>
+          <text wx:if="{{preview.buyer.address || preview.buyer.phone}}">地址、电话：{{preview.buyer.address}} {{preview.buyer.phone}}</text>
+          <text wx:if="{{preview.buyer.bankName || preview.buyer.bankAccount}}">开户行及账号：{{preview.buyer.bankName}} {{preview.buyer.bankAccount}}</text>
+        </view>
+        <view class="vertical-label formal-party-label">销售方信息</view>
+        <view class="formal-party">
+          <text>名称：{{preview.seller.companyName}}</text>
+          <text>统一社会信用代码/纳税人识别号：{{preview.seller.taxNumber}}</text>
+          <text wx:if="{{preview.seller.address || preview.seller.phone}}">地址、电话：{{preview.seller.address}} {{preview.seller.phone}}</text>
+          <text wx:if="{{preview.seller.bankName || preview.seller.bankAccount}}">开户行及账号：{{preview.seller.bankName}} {{preview.seller.bankAccount}}</text>
+        </view>
+      </view>
+      <view wx:if="{{preview.layout.showPasswordArea}}" class="password formal-password">
+        <text>密码区</text><text>{{preview.password1}}</text><text>{{preview.password2}}</text>
+      </view>
+      <view class="item-table formal-items">
+        <block wx:if="{{preview.businessScenario === 'construction'}}">
+          <view class="item-row table-head formal-item-row columns-construction">
+            <text class="item-cell item-name">项目名称</text><text class="item-cell">建筑服务发生地</text><text class="item-cell">建筑项目名称</text><text class="item-cell">金额</text><text class="item-cell">税率/征收率</text><text class="item-cell">税额</text>
+          </view>
+          <view class="item-row formal-item-row columns-construction" wx:for="{{preview.items}}" wx:key="id">
+            <text class="item-cell item-name">{{item.name}}</text><text class="item-cell">{{preview.scenarioFields.constructionLocation || ''}}</text><text class="item-cell">{{preview.scenarioFields.constructionProjectName || ''}}</text><text class="item-cell">¥{{mode === 'entry' ? item.enteredAmount : item.amountWithoutTax}}</text><text class="item-cell">{{item.taxRate}}</text><text class="item-cell">¥{{item.taxAmount}}</text>
+          </view>
+        </block>
+        <block wx:elif="{{preview.businessScenario === 'cargo_transport'}}">
+          <view class="item-row table-head formal-item-row columns-transport">
+            <text class="item-cell item-name">项目名称</text><text class="item-cell">单位</text><text class="item-cell">数量</text><text class="item-cell">{{mode === 'entry' ? preview.enteredUnitPriceLabel : '单价'}}</text><text class="item-cell">{{mode === 'entry' ? preview.enteredAmountLabel : '金额'}}</text><text class="item-cell">税率/征收率</text><text class="item-cell">税额</text>
+          </view>
+          <view class="item-row formal-item-row columns-transport" wx:for="{{preview.items}}" wx:key="id">
+            <text class="item-cell item-name">{{item.name}}</text><text class="item-cell">{{item.unit}}</text><text class="item-cell">{{item.quantity}}</text><text class="item-cell">{{mode === 'entry' ? item.enteredUnitPrice : item.standardUnitPrice}}</text><text class="item-cell">¥{{mode === 'entry' ? item.enteredAmount : item.amountWithoutTax}}</text><text class="item-cell">{{item.taxRate}}</text><text class="item-cell">¥{{item.taxAmount}}</text>
+          </view>
+        </block>
+        <block wx:elif="{{preview.businessScenario === 'real_estate_lease'}}">
+          <view class="item-row table-head formal-item-row columns-real-estate-lease">
+            <text class="item-cell item-name">项目名称</text><text class="item-cell">不动产权证号</text><text class="item-cell">面积单位</text><text class="item-cell">数量</text><text class="item-cell">{{mode === 'entry' ? preview.enteredUnitPriceLabel : '单价'}}</text><text class="item-cell">{{mode === 'entry' ? preview.enteredAmountLabel : '金额'}}</text><text class="item-cell">税率/征收率</text><text class="item-cell">税额</text>
+          </view>
+          <view class="item-row formal-item-row columns-real-estate-lease" wx:for="{{preview.items}}" wx:key="id">
+            <text class="item-cell item-name">{{item.name}}</text><text class="item-cell">{{preview.scenarioFields.propertyCertificateNo || ''}}</text><text class="item-cell">{{preview.scenarioFields.areaUnit || ''}}</text><text class="item-cell">{{item.quantity}}</text><text class="item-cell">{{mode === 'entry' ? item.enteredUnitPrice : item.standardUnitPrice}}</text><text class="item-cell">¥{{mode === 'entry' ? item.enteredAmount : item.amountWithoutTax}}</text><text class="item-cell">{{item.taxRate}}</text><text class="item-cell">¥{{item.taxAmount}}</text>
+          </view>
+        </block>
+        <block wx:elif="{{preview.businessScenario === 'tax_service'}}">
+          <view class="item-row table-head formal-item-row columns-tax-service">
+            <text class="item-cell item-name">项目名称</text><text class="item-cell">涉税服务类型</text><text class="item-cell">服务期间</text><text class="item-cell">服务事项说明</text><text class="item-cell">{{mode === 'entry' ? preview.enteredAmountLabel : '金额'}}</text><text class="item-cell">税率/征收率</text><text class="item-cell">税额</text>
+          </view>
+          <view class="item-row formal-item-row columns-tax-service" wx:for="{{preview.items}}" wx:key="id">
+            <text class="item-cell item-name">{{item.name}}</text><text class="item-cell">{{preview.scenarioFields.taxServiceType || ''}}</text><text class="item-cell">{{preview.scenarioFields.servicePeriod || ''}}</text><text class="item-cell">{{preview.scenarioFields.serviceMatter || ''}}</text><text class="item-cell">¥{{mode === 'entry' ? item.enteredAmount : item.amountWithoutTax}}</text><text class="item-cell">{{item.taxRate}}</text><text class="item-cell">¥{{item.taxAmount}}</text>
+          </view>
+        </block>
+        <block wx:else>
+          <view class="item-row table-head formal-item-row">
+            <text class="item-cell item-name">项目名称</text><text class="item-cell">规格型号</text><text class="item-cell">单位</text><text class="item-cell">数量</text><text class="item-cell">{{mode === 'entry' ? preview.enteredUnitPriceLabel : '单价'}}</text><text class="item-cell">{{mode === 'entry' ? preview.enteredAmountLabel : '金额'}}</text><text class="item-cell">税率/征收率</text><text class="item-cell">税额</text>
+          </view>
+          <view class="item-row formal-item-row" wx:for="{{preview.items}}" wx:key="id">
+            <text class="item-cell item-name">{{item.name}}</text><text class="item-cell">{{item.specification || ''}}</text><text class="item-cell">{{item.unit}}</text><text class="item-cell">{{item.quantity}}</text><text class="item-cell">{{mode === 'entry' ? item.enteredUnitPrice : item.standardUnitPrice}}</text><text class="item-cell">¥{{mode === 'entry' ? item.enteredAmount : item.amountWithoutTax}}</text><text class="item-cell">{{item.taxRate}}</text><text class="item-cell">¥{{item.taxAmount}}</text>
+          </view>
+        </block>
+        <view class="formal-items-spacer"></view>
+        <view wx:if="{{preview.businessScenario === 'cargo_transport'}}" class="scenario-info-row transport-info-row">
+          <text class="scenario-info-cell">运输工具种类：{{preview.scenarioFields.transportVehicleType || preview.transport.vehicleType || ''}}</text>
+          <text class="scenario-info-cell">运输工具牌号：{{preview.scenarioFields.transportVehicleNumber || preview.transport.vehicleNumber || ''}}</text>
+          <text class="scenario-info-cell">起运地：{{preview.scenarioFields.departurePlace || preview.transport.departure || ''}}</text>
+          <text class="scenario-info-cell">到达地：{{preview.scenarioFields.arrivalPlace || preview.transport.destination || ''}}</text>
+          <text class="scenario-info-cell scenario-info-cell-last">运输货物名称：{{preview.scenarioFields.cargoName || preview.transport.cargoName || ''}}</text>
+        </view>
+        <view class="formal-total-row"><text class="formal-total-cell formal-total-label">合计</text><text class="formal-total-cell">¥{{mode === 'entry' ? preview.totalEnteredAmount : preview.totalWithoutTax}}</text><text class="formal-total-cell">¥{{preview.totalTax}}</text></view>
+      </view>
+      <view class="formal-amount-line"><text class="formal-amount-cell">价税合计（大写）{{preview.totalUppercase}}</text><text class="formal-amount-cell">（小写）¥{{preview.totalAmount}}</text></view>
+      <view class="formal-remark">
+        <text class="vertical-label">备注</text>
+        <view class="formal-remark-value">
+          <text class="formal-remark-line">{{preview.buyer.remark || '无'}}</text>
+          <text class="formal-remark-line" wx:if="{{preview.businessScenario === 'real_estate_lease'}}">不动产地址：{{preview.scenarioFields.realEstateAddress || ''}}　租赁期：{{preview.scenarioFields.leaseStartDate || ''}} 至 {{preview.scenarioFields.leaseEndDate || ''}}　跨地（市）标志：{{preview.scenarioFields.crossCityFlag || ''}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="download-mark">下载次数：{{preview.downloadCount}}</view>
+    <view class="formal-footer">
+      <text>开票人：{{preview.drawer}}</text>
+      <text>采集表编号：{{preview.collectionNumber}}</text>
+      <text>下载次数：{{preview.downloadCount}}　打印次数：{{preview.printCount}}</text>
+    </view>
+  </block>
+</view>

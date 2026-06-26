@@ -1,0 +1,890 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.ticket {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 540rpx;
+  padding: 28rpx;
+  overflow: hidden;
+  border: 2rpx solid var(--ticket-color);
+  color: #333333;
+  background: #ffffff;
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-digital,
+.ticket-electronic,
+.ticket-special {
+  width: 1160rpx;
+  height: 795rpx;
+  min-height: 795rpx;
+  padding: 34rpx 34rpx 30rpx;
+  border: 0;
+  background: #ffffff;
+  box-shadow: 0 10rpx 28rpx rgba(26, 34, 48, .14);
+}
+
+.watermark {
+  display: inline-flex;
+  margin-bottom: 18rpx;
+  padding: 8rpx 14rpx;
+  border: 2rpx dashed var(--ticket-color);
+  border-radius: 6rpx;
+  color: var(--ticket-color);
+  font-size: 18rpx;
+  line-height: 1.25;
+}
+
+.entry-mode-note {
+  display: inline-flex;
+  margin-left: 12rpx;
+  padding: 8rpx 14rpx;
+  border-radius: 6rpx;
+  color: #6a4a18;
+  font-size: 18rpx;
+  line-height: 1.25;
+  background: #fff7de;
+}
+
+.ticket-digital .watermark,
+.ticket-electronic .watermark,
+.ticket-special .watermark {
+  position: absolute;
+  right: 28rpx;
+  bottom: 12rpx;
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: rgba(118, 18, 18, .42);
+  font-size: 16rpx;
+  background: transparent;
+}
+
+.ticket-digital .entry-mode-note,
+.ticket-electronic .entry-mode-note,
+.ticket-special .entry-mode-note {
+  position: absolute;
+  left: 28rpx;
+  bottom: 12rpx;
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  color: rgba(106, 74, 24, .56);
+  font-size: 16rpx;
+  background: transparent;
+}
+
+.ticket-title {
+  min-width: 0;
+  color: var(--ticket-color);
+  text-align: center;
+  font-size: 34rpx;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 3rpx;
+  overflow-wrap: anywhere;
+}
+
+.ticket-number,
+.ticket-date {
+  color: #555555;
+  font-size: 18rpx;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  display: grid;
+  margin: 24rpx 0 12rpx;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12rpx;
+  font-size: 18rpx;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.parties {
+  display: grid;
+  border: 1rpx solid var(--ticket-color);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.party-block {
+  display: flex;
+  min-height: 150rpx;
+  padding: 16rpx;
+  flex-direction: column;
+  gap: 8rpx;
+  font-size: 19rpx;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.party-block + .party-block {
+  border-left: 1rpx solid var(--ticket-color);
+}
+
+.party-name {
+  color: var(--ticket-color);
+  font-weight: 700;
+}
+
+.password {
+  display: grid;
+  padding: 14rpx;
+  border-right: 1rpx solid var(--ticket-color);
+  border-bottom: 1rpx solid var(--ticket-color);
+  border-left: 1rpx solid var(--ticket-color);
+  grid-template-columns: 80rpx repeat(2, minmax(0, 1fr));
+  gap: 12rpx;
+  font-size: 17rpx;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.item-table {
+  border-right: 1rpx solid var(--ticket-color);
+  border-left: 1rpx solid var(--ticket-color);
+}
+
+.item-row {
+  display: grid;
+  min-height: 64rpx;
+  align-items: stretch;
+  border-bottom: 1rpx solid var(--ticket-color);
+  grid-template-columns: minmax(180rpx, 3fr) repeat(4, minmax(70rpx, 1fr));
+  font-size: 18rpx;
+  line-height: 1.4;
+}
+
+.item-cell {
+  display: flex;
+  min-width: 0;
+  padding: 10rpx 6rpx;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.item-name {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.table-head {
+  color: var(--ticket-color);
+  font-weight: 600;
+}
+
+.fare-line {
+  display: grid;
+  padding: 18rpx;
+  align-items: center;
+  border: 1rpx solid var(--ticket-color);
+  border-top: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.total-uppercase {
+  overflow-wrap: anywhere;
+}
+
+.total-number {
+  white-space: nowrap;
+}
+
+.remark {
+  min-height: 70rpx;
+  padding: 16rpx;
+  border: 1rpx solid var(--ticket-color);
+  border-top: 0;
+  font-size: 18rpx;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.vehicle-grid {
+  display: grid;
+  margin-top: 24rpx;
+  border-top: 1rpx solid var(--ticket-color);
+  border-left: 1rpx solid var(--ticket-color);
+  grid-template-columns: 120rpx minmax(0, 1fr) 140rpx minmax(0, 1fr);
+}
+
+.vehicle-cell {
+  min-height: 58rpx;
+  padding: 10rpx;
+  border-right: 1rpx solid var(--ticket-color);
+  border-bottom: 1rpx solid var(--ticket-color);
+  font-size: 18rpx;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.vehicle-label {
+  color: var(--ticket-color);
+  text-align: center;
+  background: #faf7ff;
+}
+
+.rail-head {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 150rpx minmax(0, 1fr) 170rpx;
+  gap: 14rpx;
+}
+
+.air-head,
+.taxi-head {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 190rpx;
+  gap: 18rpx;
+}
+
+.rail-brand {
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.route {
+  display: grid;
+  margin-top: 34rpx;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(150rpx, 1.1fr) minmax(0, 1fr);
+  gap: 12rpx;
+  text-align: center;
+}
+
+.route-stop,
+.route-center {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8rpx;
+  line-height: 1.35;
+}
+
+.station {
+  font-size: 32rpx;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.route-center {
+  color: var(--ticket-color);
+  font-size: 21rpx;
+  overflow-wrap: anywhere;
+}
+
+.ticket-grid {
+  display: grid;
+  margin-top: 30rpx;
+  padding: 18rpx;
+  border-top: 1rpx dashed var(--ticket-color);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16rpx;
+  font-size: 19rpx;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.air-passenger {
+  display: grid;
+  margin-top: 24rpx;
+  padding: 14rpx;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14rpx;
+  background: #edf6ff;
+  font-size: 19rpx;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.air-route {
+  margin-top: 22rpx;
+}
+
+.taxi-grid {
+  display: grid;
+  width: min(100%, 650rpx);
+  margin: 32rpx auto 18rpx;
+  border-top: 1rpx dashed #555555;
+  border-left: 1rpx dashed #555555;
+  grid-template-columns: minmax(120rpx, 1fr) minmax(0, 1.5fr);
+}
+
+.taxi-cell {
+  min-width: 0;
+  padding: 14rpx;
+  border-right: 1rpx dashed #555555;
+  border-bottom: 1rpx dashed #555555;
+  font-size: 20rpx;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.taxi-footer {
+  font-size: 18rpx;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.toll-route {
+  display: grid;
+  margin: 32rpx 0;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(150rpx, 1fr) minmax(0, 1fr);
+  gap: 12rpx;
+  text-align: center;
+}
+
+.toll-stop {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8rpx;
+  font-size: 22rpx;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.toll-arrow {
+  color: var(--ticket-color);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ticket-roll {
+  width: min(100%, 570rpx);
+  min-height: 720rpx;
+  margin: 0 auto;
+  font-family: monospace;
+}
+
+.roll-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  text-align: center;
+}
+
+.roll-seller {
+  font-size: 20rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.roll-meta {
+  display: grid;
+  margin: 20rpx 0;
+  padding: 12rpx 0;
+  border-top: 1rpx dashed #555555;
+  border-bottom: 1rpx dashed #555555;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12rpx;
+  font-size: 18rpx;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.roll-item {
+  display: grid;
+  padding: 12rpx 0;
+  grid-template-columns: minmax(0, 1fr) 130rpx 110rpx;
+  gap: 8rpx;
+  font-size: 18rpx;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.roll-total {
+  display: flex;
+  margin-top: 18rpx;
+  padding: 16rpx 0;
+  justify-content: space-between;
+  border-top: 2rpx solid #333333;
+  border-bottom: 2rpx solid #333333;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.roll-footer {
+  padding-top: 16rpx;
+  font-size: 17rpx;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.formal-head {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-items: start;
+  grid-template-columns: 260rpx minmax(0, 1fr) 280rpx;
+  gap: 20rpx;
+}
+
+.formal-paper-bg {
+  position: absolute;
+  top: 18rpx;
+  right: 24rpx;
+  bottom: 30rpx;
+  left: 24rpx;
+  border: 1rpx solid rgba(0, 0, 0, .04);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .98), rgba(255, 255, 255, 1)),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .018) 0, rgba(0, 0, 0, .018) 1rpx, transparent 1rpx, transparent 42rpx);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sample-mark-area {
+  display: grid;
+  grid-template-columns: 88rpx 128rpx;
+  gap: 12rpx;
+  align-items: start;
+}
+
+.sample-qr,
+.sample-label-box {
+  display: flex;
+  width: 88rpx;
+  height: 88rpx;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  color: var(--ticket-color);
+  font-size: 20rpx;
+  line-height: 1.45;
+  text-align: center;
+  background: #ffffff;
+}
+
+.sample-qr {
+  padding: 7rpx;
+  border: 2rpx solid rgba(95, 36, 32, .28);
+  opacity: .46;
+}
+
+.sample-qr-pattern {
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(90deg, currentColor 12rpx, transparent 12rpx) 0 0 / 28rpx 28rpx,
+    linear-gradient(currentColor 12rpx, transparent 12rpx) 0 0 / 28rpx 28rpx,
+    linear-gradient(90deg, transparent 8rpx, currentColor 8rpx, currentColor 14rpx, transparent 14rpx) 6rpx 6rpx / 30rpx 30rpx;
+  color: rgba(95, 36, 32, .34);
+}
+
+.sample-label-box {
+  width: 128rpx;
+  min-height: 64rpx;
+  height: auto;
+  padding: 10rpx 12rpx;
+  border: 2rpx solid rgba(95, 36, 32, .42);
+  overflow-wrap: anywhere;
+}
+
+.formal-title-block {
+  position: relative;
+  z-index: 1;
+  min-height: 132rpx;
+  text-align: center;
+}
+
+.business-tag {
+  display: inline-flex;
+  margin-bottom: 4rpx;
+  padding: 3rpx 10rpx;
+  border: 2rpx dashed var(--ticket-color);
+  color: var(--ticket-color);
+  font-size: 17rpx;
+  line-height: 1.3;
+}
+
+.formal-title {
+  padding-top: 8rpx;
+  font-family: serif;
+  font-size: 44rpx;
+  font-weight: 500;
+  letter-spacing: 3rpx;
+}
+
+.title-rule {
+  width: 68%;
+  height: 8rpx;
+  margin: 16rpx auto 0;
+  border-top: 2rpx solid var(--ticket-color);
+  border-bottom: 2rpx solid var(--ticket-color);
+}
+
+.stamp {
+  position: absolute;
+  top: -4rpx;
+  left: 50%;
+  display: flex;
+  width: 150rpx;
+  height: 104rpx;
+  transform: translateX(-50%) rotate(-8deg);
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  border: 6rpx double var(--ticket-color);
+  border-radius: 50%;
+  color: var(--ticket-color);
+  font-size: 15rpx;
+  line-height: 1.35;
+  opacity: .82;
+  pointer-events: none;
+}
+
+.formal-meta {
+  display: flex;
+  position: relative;
+  z-index: 1;
+  padding-top: 30rpx;
+  flex-direction: column;
+  gap: 14rpx;
+  color: #333333;
+  font-size: 19rpx;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.formal-table {
+  position: relative;
+  z-index: 1;
+  margin-top: 20rpx;
+  border-top: 2rpx solid var(--ticket-color);
+  border-left: 2rpx solid var(--ticket-color);
+}
+
+.formal-party-grid {
+  display: grid;
+  grid-template-columns: 42rpx minmax(0, 1fr) 42rpx minmax(0, 1fr);
+}
+
+.vertical-label {
+  display: flex;
+  min-width: 0;
+  padding: 8rpx 4rpx;
+  align-items: center;
+  justify-content: center;
+  color: var(--ticket-color);
+  font-size: 18rpx;
+  line-height: 1.2;
+  text-align: center;
+  writing-mode: vertical-rl;
+}
+
+.formal-party {
+  display: flex;
+  min-height: 122rpx;
+  padding: 14rpx;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12rpx;
+  border-right: 2rpx solid var(--ticket-color);
+  border-bottom: 2rpx solid var(--ticket-color);
+  font-size: 18rpx;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.formal-party-label {
+  border-right: 2rpx solid var(--ticket-color);
+  border-bottom: 2rpx solid var(--ticket-color);
+}
+
+.formal-password {
+  border-left: 0;
+  border-right-width: 2rpx;
+  border-bottom-width: 2rpx;
+}
+
+.formal-items {
+  border: 0;
+}
+
+.formal-item-row {
+  min-height: 50rpx;
+  grid-template-columns: minmax(190rpx, 2.2fr) minmax(100rpx, .9fr) 70rpx 82rpx minmax(120rpx, 1fr) minmax(132rpx, 1fr) 120rpx minmax(120rpx, 1fr);
+  border-bottom: 2rpx solid var(--ticket-color);
+}
+
+.columns-construction {
+  grid-template-columns: minmax(180rpx, 1.6fr) minmax(160rpx, 1.15fr) minmax(180rpx, 1.25fr) minmax(130rpx, .9fr) minmax(130rpx, .9fr) minmax(130rpx, .9fr);
+}
+
+.columns-transport {
+  grid-template-columns: minmax(190rpx, 1.8fr) 82rpx 82rpx minmax(130rpx, 1fr) minmax(130rpx, 1fr) minmax(130rpx, .95fr) minmax(130rpx, .95fr);
+}
+
+.columns-real-estate-lease {
+  grid-template-columns: minmax(180rpx, 1.6fr) minmax(150rpx, 1.1fr) minmax(100rpx, .8fr) 80rpx minmax(120rpx, .9fr) minmax(130rpx, .95fr) minmax(120rpx, .85fr) minmax(120rpx, .85fr);
+}
+
+.columns-tax-service {
+  grid-template-columns: minmax(180rpx, 1.45fr) minmax(150rpx, 1fr) minmax(130rpx, .9fr) minmax(220rpx, 1.45fr) minmax(130rpx, .9fr) minmax(120rpx, .8fr) minmax(120rpx, .8fr);
+}
+
+.formal-item-row .item-cell {
+  border-right: 2rpx solid var(--ticket-color);
+}
+
+.formal-total-row {
+  display: grid;
+  min-height: 50rpx;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(130rpx, auto) minmax(120rpx, auto);
+  border-bottom: 2rpx solid var(--ticket-color);
+  color: #333333;
+  font-size: 19rpx;
+  line-height: 1.45;
+}
+
+.formal-items-spacer {
+  min-height: 238rpx;
+  border-right: 2rpx solid var(--ticket-color);
+  border-bottom: 2rpx solid var(--ticket-color);
+}
+
+.scenario-info-row {
+  display: grid;
+  min-height: 48rpx;
+  align-items: center;
+  border-bottom: 2rpx solid var(--ticket-color);
+  border-right: 2rpx solid var(--ticket-color);
+  color: #5f2420;
+  font-size: 18rpx;
+  line-height: 1.35;
+}
+
+.transport-info-row {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.scenario-info-cell {
+  min-width: 0;
+  padding: 9rpx 10rpx;
+  border-right: 2rpx solid var(--ticket-color);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.scenario-info-cell-last {
+  border-right: 0;
+}
+
+.formal-total-cell {
+  padding: 10rpx 12rpx;
+  border-right: 2rpx solid var(--ticket-color);
+  text-align: right;
+}
+
+.formal-total-label {
+  color: var(--ticket-color);
+  text-align: center;
+  letter-spacing: 18rpx;
+}
+
+.formal-amount-line {
+  display: grid;
+  min-height: 60rpx;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(220rpx, auto);
+  border-bottom: 2rpx solid var(--ticket-color);
+  font-size: 22rpx;
+  line-height: 1.45;
+}
+
+.formal-amount-cell {
+  padding: 12rpx 16rpx;
+  border-right: 2rpx solid var(--ticket-color);
+  overflow-wrap: anywhere;
+}
+
+.formal-remark {
+  display: grid;
+  min-height: 116rpx;
+  grid-template-columns: 42rpx minmax(0, 1fr);
+  border-bottom: 2rpx solid var(--ticket-color);
+  border-right: 2rpx solid var(--ticket-color);
+  font-size: 19rpx;
+  line-height: 1.45;
+}
+
+.formal-remark-value {
+  overflow-wrap: anywhere;
+}
+
+.formal-remark-line {
+  display: block;
+  padding: 10rpx 14rpx;
+  overflow-wrap: anywhere;
+}
+
+.download-mark {
+  position: absolute;
+  top: 170rpx;
+  right: 6rpx;
+  color: #777777;
+  font-size: 18rpx;
+  line-height: 1.4;
+  writing-mode: vertical-rl;
+}
+
+.formal-footer {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  margin-top: 22rpx;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 18rpx;
+  color: #6a1d19;
+  font-size: 18rpx;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 360px) {
+  .ticket {
+    padding: 22rpx;
+  }
+
+  .ticket-title {
+    font-size: 30rpx;
+    letter-spacing: 1rpx;
+  }
+
+  .rail-head {
+    grid-template-columns: 110rpx minmax(0, 1fr) 130rpx;
+  }
+
+  .meta-line,
+  .air-passenger {
+    grid-template-columns: 1fr;
+  }
+
+  .vehicle-grid {
+    grid-template-columns: 105rpx minmax(0, 1fr);
+  }
+
+  .formal-head {
+    grid-template-columns: 1fr;
+  }
+
+  .formal-meta {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
+
+  .sample-mark-area {
+    grid-template-columns: 92rpx 104rpx;
+  }
+
+  .sample-qr,
+  .sample-label-box {
+    width: 92rpx;
+    height: 82rpx;
+  }
+
+  .formal-party-grid {
+    grid-template-columns: 36rpx minmax(0, 1fr);
+  }
+
+  .formal-item-row {
+    grid-template-columns: minmax(140rpx, 2fr) repeat(7, minmax(76rpx, 1fr));
+  }
+
+  .columns-construction,
+  .columns-transport,
+  .columns-real-estate-lease,
+  .columns-tax-service {
+    grid-template-columns: minmax(140rpx, 2fr) repeat(5, minmax(90rpx, 1fr));
+  }
+
+  .formal-footer,
+  .formal-amount-line {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ticket-digital .formal-head,
+.ticket-electronic .formal-head,
+.ticket-special .formal-head {
+  grid-template-columns: 260rpx minmax(0, 1fr) 280rpx;
+}
+
+.ticket-digital .formal-meta,
+.ticket-electronic .formal-meta,
+.ticket-special .formal-meta {
+  grid-column: auto;
+  padding-top: 24rpx;
+}
+
+.ticket-digital .formal-party-grid,
+.ticket-electronic .formal-party-grid,
+.ticket-special .formal-party-grid {
+  grid-template-columns: 42rpx minmax(0, 1fr) 42rpx minmax(0, 1fr);
+}
+
+.ticket-digital .formal-item-row,
+.ticket-electronic .formal-item-row,
+.ticket-special .formal-item-row {
+  grid-template-columns: minmax(190rpx, 2.2fr) minmax(100rpx, .9fr) 70rpx 82rpx minmax(120rpx, 1fr) minmax(132rpx, 1fr) 120rpx minmax(120rpx, 1fr);
+}
+
+.ticket-digital .columns-construction,
+.ticket-electronic .columns-construction,
+.ticket-special .columns-construction {
+  grid-template-columns: minmax(180rpx, 1.6fr) minmax(160rpx, 1.15fr) minmax(180rpx, 1.25fr) minmax(130rpx, .9fr) minmax(130rpx, .9fr) minmax(130rpx, .9fr);
+}
+
+.ticket-digital .columns-transport,
+.ticket-electronic .columns-transport,
+.ticket-special .columns-transport {
+  grid-template-columns: minmax(190rpx, 1.8fr) 82rpx 82rpx minmax(130rpx, 1fr) minmax(130rpx, 1fr) minmax(130rpx, .95fr) minmax(130rpx, .95fr);
+}
+
+.ticket-digital .columns-real-estate-lease,
+.ticket-electronic .columns-real-estate-lease,
+.ticket-special .columns-real-estate-lease {
+  grid-template-columns: minmax(180rpx, 1.6fr) minmax(150rpx, 1.1fr) minmax(100rpx, .8fr) 80rpx minmax(120rpx, .9fr) minmax(130rpx, .95fr) minmax(120rpx, .85fr) minmax(120rpx, .85fr);
+}
+
+.ticket-digital .columns-tax-service,
+.ticket-electronic .columns-tax-service,
+.ticket-special .columns-tax-service {
+  grid-template-columns: minmax(180rpx, 1.45fr) minmax(150rpx, 1fr) minmax(130rpx, .9fr) minmax(220rpx, 1.45fr) minmax(130rpx, .9fr) minmax(120rpx, .8fr) minmax(120rpx, .8fr);
+}
+
+.ticket-digital .formal-amount-line,
+.ticket-electronic .formal-amount-line,
+.ticket-special .formal-amount-line,
+.ticket-digital .formal-footer,
+.ticket-electronic .formal-footer,
+.ticket-special .formal-footer {
+  grid-template-columns: minmax(0, 1fr) minmax(220rpx, auto);
+}
+
+.ticket-digital .formal-footer,
+.ticket-electronic .formal-footer,
+.ticket-special .formal-footer {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+}

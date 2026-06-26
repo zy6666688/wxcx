@@ -1,0 +1,33 @@
+{
+  "name": "invoice-confirm-demo-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "开票确认小程序后端 Demo",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "db:migrate": "node --env-file-if-exists=.env src/db/migrate.js",
+    "db:import-json": "node --env-file-if-exists=.env src/db/import-json.js",
+    "db:import-app-state": "node --env-file-if-exists=.env src/db/import-app-state.js",
+    "db:verify": "node --env-file-if-exists=.env src/db/verify.js",
+    "db:seed-admin": "node --env-file-if-exists=.env src/db/seed-admin.js",
+    "prod:check": "node --env-file-if-exists=.env src/ops/prod-check.js",
+    "localnet:check": "node --env-file-if-exists=.env src/ops/localnet-check.js",
+    "backup:local": "node --env-file-if-exists=.env src/ops/backup-local.js",
+    "backup:production": "node --env-file-if-exists=.env src/ops/backup-production.js",
+    "monitor": "node --env-file-if-exists=.env src/ops/monitor.js",
+    "test:postgres": "node --env-file-if-exists=.env src/ops/test-postgres.js",
+    "test:s3": "node --env-file-if-exists=.env src/ops/test-s3.js",
+    "test:redis": "node --env-file-if-exists=.env src/ops/test-redis.js",
+    "test:clamav": "node --env-file-if-exists=.env src/ops/test-clamav.js",
+    "smoke": "node test/smoke.test.js",
+    "v09:check": "npm test && npm run smoke && npm run db:verify && npm run prod:check && git -C .. diff --check",
+    "test": "node test/tax-standardization.test.js && node test/quality.test.js && node test/invoice-preview-types.test.js && node test/tax-mapping.test.js && node test/account-subject-search.test.js && node test/batch-import.test.js && node test/company-name-match.test.js && node test/company-normalize.test.js && node test/company-fallback.test.js && node test/runtime-config.test.js && node test/qcc-quota.test.js && node test/invoice-safety.test.js && node test/invoice-issuer-adapter.test.js && node test/invoice-provider-http.test.js && node test/file-scan-required.test.js && node test/repository-boundary.test.js && node test/mature-foundation.test.js && node test/sqlite-object-rbac.test.js && node test/preproduction-hardening.test.js && node test/normalized-store.test.js && node test/production-readiness.test.js && node test/maturity-check.test.js && node test/v09-readiness.test.js && node test/invoice-menu-default-merge.test.js && node test/integration.test.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.1",
+    "xlsx": "^0.18.5"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

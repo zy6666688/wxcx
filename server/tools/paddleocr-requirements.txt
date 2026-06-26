@@ -1,0 +1,4 @@
+paddleocr==2.7.3
+paddlepaddle==2.6.0
+numpy==1.26.2
+setuptools

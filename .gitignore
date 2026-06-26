@@ -1,0 +1,29 @@
+# Local secrets and personal WeChat DevTools config
+server/.env
+project.private.config.json
+
+# Runtime data, uploaded files, and logs
+server/data/*
+!server/data/.gitkeep
+server/backups/
+server/logs/
+test-output/
+
+# Dependencies and caches
+node_modules/
+server/node_modules/
+.venv-ocr/
+server/tools/paddleocr_models/
+__pycache__/
+*.pyc
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Temporary files
+release/
+tmp/
+*.tmp
+*.log
+.DS_Store
+Thumbs.db

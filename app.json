@@ -1,0 +1,17 @@
+{
+  "pages": [
+    "pages/invoice/index",
+    "pages/batch/index",
+    "pages/profile/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "开票确认助手",
+    "navigationBarBackgroundColor": "#fff5ec",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f6f8",
+    "backgroundTextStyle": "light"
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}
