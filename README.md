@@ -686,6 +686,94 @@ X-Issuer-Provider-Token: 与 ISSUER_PROVIDER_TOKEN 一致
 
 正式接入某家服务商时，只需要在适配器中补齐签名、字段映射、状态映射和回调验签，不需要重写小程序页面。
 
+### VM 自动化开票 v2
+
+当前版本提供本地 VM 自动化开票链路：后端维护 VM 池、任务、授权和字段清单；Windows VM 内运行 Agent，领取已授权的开票任务，并用 Playwright 优先录入，CSS/XPath、坐标和 OCR 锚点兜底。
+
+最小本地流程：
+
+```text
+接收端审核通过
+→ 发起 VM 自动开票
+→ 老板通过企业微信或本地授权链接确认
+→ VM Agent 领取任务
+→ 税务局登录验证由老板完成
+→ Agent 录入/预检并上传截图
+→ 开票员在接收端二次确认
+→ Agent 最终提交并回写票号和文件地址
+```
+
+本地启动 Agent：
+
+```powershell
+cd server
+$env:AGENT_ID="vm-local-001"
+$env:AGENT_TOKEN="local-vm-agent-token"
+$env:SERVER_BASE_URL="http://127.0.0.1:8787"
+$env:TAX_PORTAL_REGION="jiangsu-suzhou"
+$env:TAX_PORTAL_URL="https://你的江苏税务局入口"
+$env:HEADLESS="0"
+npm run agent:start
+```
+
+VM 池配置：
+
+```env
+VM_PROVIDER=agent
+VM_BASE_VHD_PATH=D:\vm-base\invoice-agent-base.vhdx
+VM_SWITCH_NAME=Default Switch
+VM_POOL_SIZE=2
+VM_MEMORY_MB=4096
+VM_CHECKPOINT_NAME=clean-agent-ready
+VM_PROVISION_ENABLED=0
+RPA_MODE=precheck_only
+REAL_TAX_SUBMIT_ENABLED=0
+OCR_ENDPOINT=http://127.0.0.1:8791/ocr
+```
+
+`VM_PROVIDER=agent` 表示使用已有 Windows VM 内的 Agent 接入，不创建 Hyper-V VM。需要自动克隆 VM 时再切到 `VM_PROVIDER=hyperv`；如果缺少 `Get-VM/New-VM` 等 Hyper-V 管理命令，`POST /issuer/api/vm-pool/provision` 只返回创建计划，不会假装创建成功。真实创建 VM 前需要准备 Base VHD，并显式设置 `VM_PROVISION_ENABLED=1`；真实点击税局最终提交前需要显式设置 `REAL_TAX_SUBMIT_ENABLED=1`。
+
+自动化框架体检和 flow 校验：
+
+```powershell
+cd server
+npm run automation:doctor
+npm run automation:validate-flow
+npm run automation:precheck
+```
+
+PDF 反向样本真实预检：
+
+```powershell
+cd server
+npm run automation:sample-from-pdf -- "C:\path\to\issued-invoice.pdf"
+npm run automation:sample-precheck -- "C:\path\to\issued-invoice.pdf"
+```
+
+该流程只把已开具 PDF 作为字段来源样本，生成 `pdf_reverse_sample` 申请，并进入真实税局预检链路。电子专票按票面字段校验，不再套用传统纸质专票的购买方地址电话、开户行和账号必填规则；依据为国家税务总局数电票公告中“票面基本内容”的口径。原发票号码只做来源审计，不会作为新开票结果回写。
+
+后台接口：
+
+- `GET /issuer/api/automation-preflight`：检查 VM、Agent、企业微信、OCR、flow、真实提交开关。
+- `POST /issuer/api/automation-samples/pdf`：从已开具 PDF 生成真实预检用待开票申请。
+- `GET /issuer/api/automation-flows/jiangsu-suzhou`：查看地区 flow。
+- `POST /issuer/api/automation-flows/jiangsu-suzhou/validate`：校验 flow 版本、步骤、字段目标、坐标和断言。
+- `GET /issuer/api/automation-jobs/{id}/evidence`：查看任务字段快照、预检截图、字段比对和步骤档案。
+
+默认 `RPA_MODE=precheck_only`，Agent 跑到提交前截图和字段比对后停止。真实提交必须同时满足 `RPA_MODE=real_submit` 和 `REAL_TAX_SUBMIT_ENABLED=1`；提交后必须抓取或录入税局真实返回的发票号码，系统不会用 `AUTO-*` 或 PDF 原发票号码伪造成功结果。
+
+企业微信授权配置：
+
+```env
+PUBLIC_BASE_URL=https://你的后端公网地址
+WECOM_CORP_ID=企业微信CorpID
+WECOM_AGENT_ID=应用AgentId
+WECOM_SECRET=应用Secret
+WECOM_OWNER_USERID=老板企业微信UserID
+```
+
+未配置企业微信时，系统会生成本地授权链接，方便先在内网试跑。Agent 不会绕过税务局扫码、人脸或短信验证；没有老板授权、税务局验证、字段预检和开票员二次确认时，不能回写开票成功。
+
 ### 微信支付
 
 正式微信支付使用 API v3 小程序支付流程：

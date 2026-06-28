@@ -6,7 +6,7 @@ let loginPromise = null;
 
 function createBackendUnavailableError(error) {
   const networkError = new Error(
-    `无法连接本地后端（${apiConfig.baseUrl}）。请先运行“一键启动Demo.cmd”，然后点击重新连接。`
+    `无法连接本地后端。${apiConfig.getConnectionHint()}`
   );
   networkError.code = 'BACKEND_UNAVAILABLE';
   networkError.originalMessage = String(error && error.errMsg || '');
@@ -25,7 +25,7 @@ function wxLogin() {
 function postLogin(data) {
   return new Promise((resolve, reject) => {
     wx.request({
-      url: `${apiConfig.baseUrl}/v1/auth/login`,
+      url: apiConfig.buildUrl('/v1/auth/login'),
       method: 'POST',
       timeout: apiConfig.timeout,
       header: { 'Content-Type': 'application/json' },

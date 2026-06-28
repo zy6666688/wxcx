@@ -12,19 +12,28 @@
     "db:seed-admin": "node --env-file-if-exists=.env src/db/seed-admin.js",
     "prod:check": "node --env-file-if-exists=.env src/ops/prod-check.js",
     "localnet:check": "node --env-file-if-exists=.env src/ops/localnet-check.js",
+    "localnet:configure-miniprogram": "node --env-file-if-exists=.env src/ops/localnet-configure-miniprogram.js",
     "backup:local": "node --env-file-if-exists=.env src/ops/backup-local.js",
     "backup:production": "node --env-file-if-exists=.env src/ops/backup-production.js",
     "monitor": "node --env-file-if-exists=.env src/ops/monitor.js",
+    "agent:start": "node --env-file-if-exists=.env src/agent/vm-agent.js",
+    "automation:doctor": "node --env-file-if-exists=.env src/ops/automation-doctor.js",
+    "automation:validate-flow": "node --env-file-if-exists=.env src/ops/automation-validate-flow.js",
+    "automation:precheck": "node --env-file-if-exists=.env src/ops/automation-precheck.js",
+    "automation:sample-from-pdf": "node --env-file-if-exists=.env src/ops/automation-sample-from-pdf.js",
+    "automation:sample-precheck": "node --env-file-if-exists=.env src/ops/automation-sample-precheck.js",
+    "sample:validate": "node --env-file-if-exists=.env src/ops/sample-validate.js",
     "test:postgres": "node --env-file-if-exists=.env src/ops/test-postgres.js",
     "test:s3": "node --env-file-if-exists=.env src/ops/test-s3.js",
     "test:redis": "node --env-file-if-exists=.env src/ops/test-redis.js",
     "test:clamav": "node --env-file-if-exists=.env src/ops/test-clamav.js",
     "smoke": "node test/smoke.test.js",
     "v09:check": "npm test && npm run smoke && npm run db:verify && npm run prod:check && git -C .. diff --check",
-    "test": "node test/tax-standardization.test.js && node test/quality.test.js && node test/invoice-preview-types.test.js && node test/tax-mapping.test.js && node test/account-subject-search.test.js && node test/batch-import.test.js && node test/company-name-match.test.js && node test/company-normalize.test.js && node test/company-fallback.test.js && node test/runtime-config.test.js && node test/qcc-quota.test.js && node test/invoice-safety.test.js && node test/invoice-issuer-adapter.test.js && node test/invoice-provider-http.test.js && node test/file-scan-required.test.js && node test/repository-boundary.test.js && node test/mature-foundation.test.js && node test/sqlite-object-rbac.test.js && node test/preproduction-hardening.test.js && node test/normalized-store.test.js && node test/production-readiness.test.js && node test/maturity-check.test.js && node test/v09-readiness.test.js && node test/invoice-menu-default-merge.test.js && node test/integration.test.js"
+    "test": "node test/tax-standardization.test.js && node test/compliance-rules.test.js && node test/invoice-schema.test.js && node test/sample-field-writeback.test.js && node test/invoice-page-model.test.js && node test/sample-template-service.test.js && node test/sample-edit-payload.test.js && node test/quality.test.js && node test/invoice-preview-types.test.js && node test/invoice-sample-template.test.js && node test/tax-mapping.test.js && node test/account-subject-search.test.js && node test/batch-import.test.js && node test/company-name-match.test.js && node test/company-normalize.test.js && node test/company-fallback.test.js && node test/runtime-config.test.js && node test/qcc-quota.test.js && node test/invoice-safety.test.js && node test/invoice-issuer-adapter.test.js && node test/invoice-provider-http.test.js && node test/file-scan-required.test.js && node test/repository-boundary.test.js && node test/service-facade-boundary.test.js && node test/mature-foundation.test.js && node test/automation-job.test.js && node test/automation-sample.test.js && node test/automation-bypass-safety.test.js && node test/rpa-runner.test.js && node test/sqlite-object-rbac.test.js && node test/preproduction-hardening.test.js && node test/normalized-store.test.js && node test/production-readiness.test.js && node test/maturity-check.test.js && node test/v09-readiness.test.js && node test/invoice-menu-default-merge.test.js && node test/integration.test.js"
   },
   "dependencies": {
     "pg": "^8.13.1",
+    "playwright": "^1.45.0",
     "xlsx": "^0.18.5"
   },
   "engines": {

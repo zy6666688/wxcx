@@ -61,6 +61,20 @@ function getTaxStandards() {
   });
 }
 
+function getInvoiceSchema(input = {}) {
+  const query = Object.entries({
+    invoiceType: input.invoiceType || '',
+    businessScenario: input.businessScenario || ''
+  })
+    .filter(([, value]) => value)
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join('&');
+  return request({
+    path: `/v1/invoice-schema${query ? `?${query}` : ''}`,
+    method: 'GET'
+  });
+}
+
 function previewDiscountAdjustment(payload) {
   return request({
     path: '/v1/invoice-adjustments/discount-preview',
@@ -96,7 +110,7 @@ async function downloadInvoiceFile(fileId) {
   const session = await authService.ensureSession();
   return new Promise((resolve, reject) => {
     wx.downloadFile({
-      url: `${apiConfig.baseUrl}/v1/invoice-files/${encodeURIComponent(fileId)}/download`,
+      url: apiConfig.buildUrl(`/v1/invoice-files/${encodeURIComponent(fileId)}/download`),
       header: {
         Authorization: `Bearer ${session.token}`
       },
@@ -117,6 +131,7 @@ async function downloadInvoiceFile(fileId) {
 module.exports = {
   createInvoiceRequest,
   downloadInvoiceFile,
+  getInvoiceSchema,
   getTaxStandards,
   listInvoiceRequestFiles,
   listInvoiceRequests,

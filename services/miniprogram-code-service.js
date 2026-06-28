@@ -7,7 +7,7 @@ function getEntryCode(scene) {
 
   return new Promise((resolve, reject) => {
     wx.request({
-      url: `${apiConfig.baseUrl}${apiConfig.miniProgramCodePath}`,
+      url: apiConfig.buildUrl(apiConfig.miniProgramCodePath),
       method: 'POST',
       data: {
         scene: scene || 'source=invoice',

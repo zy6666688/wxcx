@@ -685,8 +685,12 @@
     <view class="preview-page">
       <view class="preview-toolbar">
         <text class="preview-toolbar-title">发票样票预览</text>
-        <view wx:if="{{preview}}" class="type-badge type-{{preview.layout.template}}">
-          {{preview.invoiceType}}
+        <view class="preview-toolbar-actions">
+          <button class="preview-tool-button" bindtap="toggleSampleEditing">{{sampleEditing ? '完成编辑' : '编辑票面'}}</button>
+          <button class="preview-tool-button subtle" bindtap="chooseInvoiceType">换票种</button>
+          <view wx:if="{{preview}}" class="type-badge type-{{preview.layout.template}}">
+            {{preview.invoiceType}}
+          </view>
         </view>
         <text class="panel-close" bindtap="closePreview">×</text>
       </view>
@@ -697,7 +701,12 @@
       <scroll-view scroll-y class="preview-scroll">
         <view class="preview-stage" style="height: {{previewStageHeight}}px;" bindtap="openPreviewZoom">
           <view class="invoice-sample" style="transform: scale({{previewScale}});">
-            <invoice-preview preview="{{preview}}" mode="{{previewSurface}}" />
+            <invoice-preview
+              preview="{{preview}}"
+              mode="{{previewSurface}}"
+              editable="{{sampleEditing}}"
+              bind:sampleedit="handleSampleEdit"
+            />
           </view>
         </view>
         <view class="precheck-panel {{preSubmitBlockingCount ? 'precheck-panel-blocked' : (preSubmitWarningCount ? 'precheck-panel-warning' : 'precheck-panel-passed')}}">
@@ -768,7 +777,7 @@
     </view>
   </view>
 
-  <view wx:if="{{typeSelectorVisible}}" class="mask" bindtap="closeTypeSelector">
+  <view wx:if="{{typeSelectorVisible}}" class="mask type-selector-mask" bindtap="closeTypeSelector">
     <view class="type-selector-panel" catchtap="preventClose">
       <view class="panel-title">
         <text>选择票据类型</text>

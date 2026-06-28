@@ -95,6 +95,25 @@ async function run() {
     assert.equal(notReady.data.code, 'ISSUER_STATUS_NOT_READY');
     assert.match(notReady.data.displayMessage, /^ISSUER_STATUS_NOT_READY：/);
 
+    const reviewBlocked = await request(baseUrl, `/issuer/api/requests/${requestId}`, {
+      method: 'PATCH',
+      headers: { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        operator: '接口测试员',
+        action: 'status_changed',
+        status: 'ready_to_issue'
+      })
+    });
+    assert.equal(reviewBlocked.response.status, 409);
+    assert.equal(reviewBlocked.data.code, 'COMPLIANCE_REVIEW_REQUIRED');
+
+    const approved = await request(baseUrl, `/issuer/api/compliance/reviews/${requestId}/approve`, {
+      method: 'POST',
+      headers: { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operator: '会计复核员' })
+    });
+    assert.equal(approved.response.status, 200);
+
     const ready = await request(baseUrl, `/issuer/api/requests/${requestId}`, {
       method: 'PATCH',
       headers: { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' },

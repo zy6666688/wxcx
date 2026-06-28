@@ -28,13 +28,19 @@ assertContains('README.md', [
 ]);
 
 assertContains('server/src/server.js', [
-  /issue-jobs/,
-  /\/issuer\/api\/exception-tasks/,
   /\/admin\/api\/system\/storage-health/,
   /\/admin\/api\/system\/data-integrity/,
-  /\/admin\/auth\/login/,
+  /\/admin\/auth\/login/
+]);
+
+assertContains('server/src/routes/client-routes.js', [
   /supplement/,
   /resubmit/
+]);
+
+assertContains('server/src/routes/issuer-request-routes.js', [
+  /issue-jobs/,
+  /\/issuer\/api\/exception-tasks/
 ]);
 
 assertContains('server/package.json', [

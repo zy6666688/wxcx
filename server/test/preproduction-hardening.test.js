@@ -102,6 +102,12 @@ async function createReadyRequest(baseUrl, clientHeaders, adminHeaders) {
     })
   });
   assert.equal(created.response.status, 201, JSON.stringify(created.data));
+  const approved = await request(baseUrl, `/issuer/api/compliance/reviews/${created.data.request.id}/approve`, {
+    method: 'POST',
+    headers: adminHeaders,
+    body: JSON.stringify({ operator: '准生产会计复核' })
+  });
+  assert.equal(approved.response.status, 200, JSON.stringify(approved.data));
   const ready = await request(baseUrl, `/issuer/api/requests/${created.data.request.id}`, {
     method: 'PATCH',
     headers: adminHeaders,

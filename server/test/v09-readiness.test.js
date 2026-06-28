@@ -120,9 +120,6 @@ assertContains('pages/invoice/index.js', [
   /buildRequestTimeline/,
   /requestDetailFiles/,
   /downloadFormalInvoiceFile/,
-  /填购买方/,
-  /核对提交/,
-  /样票仅用于核对；提交后由会计处理/,
   /\/v1\/invoice-items\/search/,
   /政策库暂不可用，提交后由会计端按政策库锁定税率/,
   /useLastMemory/,
@@ -132,6 +129,12 @@ assertContains('pages/invoice/index.js', [
   /'form\.remark': suggestion\.remark/,
   /'form\.bankName': buyer\.bankName/,
   /'form\.bankAccount': buyer\.bankAccount/
+]);
+assertContains('pages/invoice/invoice-page-model.js', [
+  /buildQuickGuide/,
+  /填购买方/,
+  /核对提交/,
+  /样票只用于核对，提交后由会计处理/
 ]);
 assert.doesNotMatch(read('pages/invoice/index.js'), /require\('\.\.\/\.\.\/utils\/tax-policy'\)/, '老板端不应直接使用静态税率政策，必须走后端政策库结果');
 assert.doesNotMatch(read('pages/invoice/index.js'), /chooseTaxRate|changeItemTaxRate/, '老板端单张页不应保留客户侧税率选择方法');
@@ -218,7 +221,7 @@ assert.equal((issuerHtml.match(/async function saveTaxMappings/g) || []).length,
 assert.equal((issuerHtml.match(/function renderMenu/g) || []).length, 1, '项目库渲染函数不应重复定义');
 assert.equal((issuerHtml.match(/async function saveMenu/g) || []).length, 1, '项目库保存函数不应重复定义');
 
-assertContains('server/src/invoice-request-service.js', [
+assertContains('server/src/invoice-request-builder.js', [
   /正式发票文件地址或上传正式发票文件/
 ]);
 

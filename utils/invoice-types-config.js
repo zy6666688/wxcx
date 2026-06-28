@@ -226,6 +226,8 @@ const BUSINESS_TAGS = [
 const INVOICE_TYPES = {
   // ═══════════════════════════════════════════════════════════════
   // 一、数电发票（2024年12月起全国推广，全面数字化）
+  // 官方数电票票面基本内容仅列“购买方信息”等票面要素；
+  // 不把传统税控专票的购买方地址电话、开户行账号强制套到电子专票。
   // ═══════════════════════════════════════════════════════════════
   '数电票（专用）': {
     group: 'digital',
@@ -235,7 +237,7 @@ const INVOICE_TYPES = {
     hasPasswordArea: false,   // 数电票无密码区，改用动态赋码
     hasQRCode: true,
     taxRates: ['13%', '9%', '6%', '5%', '3%', '1%', '0%'],
-    requiredExtraFields: ['address', 'phone', 'bankName', 'bankAccount'],
+    requiredExtraFields: [],
     description: '全面数字化电子发票（专用），全国统一赋码，无需税控设备',
     keywords: ['数电票', '电子发票（增值税专用发票）', '数电专用', '全电发票（专用）', '全电专用'],
     defaultTaxRate: '13%',
@@ -314,7 +316,7 @@ const INVOICE_TYPES = {
     hasPasswordArea: false,
     hasQRCode: true,
     taxRates: ['13%', '9%', '6%', '5%', '3%', '1%', '0%'],
-    requiredExtraFields: ['address', 'phone', 'bankName', 'bankAccount'],
+    requiredExtraFields: [],
     description: '增值税电子专用发票（PDF），可抵扣进项税，有动态二维码',
     keywords: ['增值税电子专用发票', '电子专票', '电子专用发票'],
     defaultTaxRate: '13%',

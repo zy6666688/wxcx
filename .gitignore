@@ -1,6 +1,7 @@
 # Local secrets and personal WeChat DevTools config
 server/.env
 project.private.config.json
+config/api.local.generated.js
 
 # Runtime data, uploaded files, and logs
 server/data/*

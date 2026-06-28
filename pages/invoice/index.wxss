@@ -2667,12 +2667,44 @@
   padding: 22rpx 28rpx;
   align-items: center;
   justify-content: space-between;
+  gap: 16rpx;
   background: #fff;
 }
 
 .preview-toolbar-title {
+  flex: 0 0 auto;
   font-size: 32rpx;
   font-weight: 700;
+}
+
+.preview-toolbar-actions {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10rpx;
+}
+
+.preview-tool-button {
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 12rpx 16rpx;
+  border-radius: 999rpx;
+  color: #ffffff;
+  font-size: 22rpx;
+  line-height: 1;
+  background: #f36a21;
+}
+
+.preview-tool-button.subtle {
+  color: #2f6fd2;
+  background: #edf5ff;
+}
+
+.preview-tool-button::after {
+  border: 0;
 }
 
 .preview-surface-tabs {
@@ -2785,6 +2817,10 @@
   border-radius: 30rpx 30rpx 0 0;
   background: #f6f7f9;
   box-sizing: border-box;
+}
+
+.type-selector-mask {
+  z-index: 260;
 }
 
 .type-selector-scroll {

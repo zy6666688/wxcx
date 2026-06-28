@@ -1,0 +1,40 @@
+{
+  "region": "jiangsu-suzhou",
+  "version": "2026-06-27.v1",
+  "name": "江苏/苏州税局蓝字开票流程",
+  "mode": "precheck_only",
+  "viewport": { "width": 1366, "height": 900 },
+  "steps": [
+    { "key": "open_portal", "type": "navigate", "description": "打开江苏/苏州税局入口" },
+    { "key": "wait_login", "type": "human_gate", "description": "等待老板完成扫码、人脸、短信或企业授权验证" },
+    { "key": "enter_invoice_page", "type": "manual_or_selector", "description": "进入蓝字发票开具页面" },
+    { "key": "fill_buyer", "type": "fill_group", "fieldPrefix": "buyer." },
+    { "key": "fill_seller", "type": "fill_group", "fieldPrefix": "seller." },
+    { "key": "fill_items", "type": "fill_group", "fieldPrefix": "items." },
+    { "key": "fill_scenario", "type": "fill_group", "fieldPrefix": "scenario." },
+    { "key": "precheck", "type": "screenshot_assert", "description": "提交前截图和字段比对" },
+    { "key": "final_submit", "type": "human_confirmed_click", "description": "开票员放行后点击最终提交" },
+    { "key": "capture_result", "type": "capture", "description": "抓取发票号码和结果截图" }
+  ],
+  "assertions": [
+    { "key": "buyer_tax_number", "type": "field_echo", "fieldKey": "buyer.taxNumber", "expect": "payload" },
+    { "key": "amount_with_tax", "type": "field_echo", "fieldKey": "totals.amountWithTax", "expect": "payload" },
+    { "key": "invoice_type", "type": "text", "fieldKey": "invoiceType", "expect": "payload" }
+  ],
+  "finalSubmitText": "提交",
+  "fieldTargets": {
+    "buyer.companyName": { "label": "购买方名称", "placeholder": "购买方名称", "ocrAnchor": "购买方名称" },
+    "buyer.taxNumber": { "label": "统一社会信用代码/纳税人识别号", "placeholder": "纳税人识别号", "ocrAnchor": "纳税人识别号" },
+    "buyer.addressPhone": { "label": "地址电话", "placeholder": "地址电话", "ocrAnchor": "地址电话" },
+    "buyer.bankAccount": { "label": "开户行及账号", "placeholder": "开户行及账号", "ocrAnchor": "开户行及账号" },
+    "seller.companyName": { "label": "销售方名称", "placeholder": "销售方名称", "ocrAnchor": "销售方名称" },
+    "seller.taxNumber": { "label": "销售方税号", "placeholder": "销售方税号", "ocrAnchor": "销售方税号" },
+    "totals.amountWithTax": { "label": "价税合计", "placeholder": "价税合计", "ocrAnchor": "价税合计" },
+    "remark": { "label": "备注", "placeholder": "备注", "ocrAnchor": "备注" },
+    "scenario.transportVehicleType": { "label": "运输工具种类", "placeholder": "运输工具种类", "ocrAnchor": "运输工具种类" },
+    "scenario.transportVehicleNumber": { "label": "运输工具牌号", "placeholder": "运输工具牌号", "ocrAnchor": "运输工具牌号" },
+    "scenario.departurePlace": { "label": "起运地", "placeholder": "起运地", "ocrAnchor": "起运地" },
+    "scenario.arrivalPlace": { "label": "到达地", "placeholder": "到达地", "ocrAnchor": "到达地" },
+    "scenario.cargoName": { "label": "运输货物名称", "placeholder": "运输货物名称", "ocrAnchor": "运输货物名称" }
+  }
+}

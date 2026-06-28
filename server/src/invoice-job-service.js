@@ -10,6 +10,7 @@ const {
 } = require('./invoice-issuer-adapter');
 const { buildStatusMessage, createMessageInStore } = require('./client-message-service');
 const { createExceptionTaskInStore, classifyError } = require('./exception-task-service');
+const { assertRequestCanIssueInStore } = require('./compliance-service');
 
 const ACTIVE_JOB_STATUSES = ['submitted', 'processing'];
 
@@ -106,7 +107,7 @@ async function createIssueJob(identity, requestId, input = {}) {
     if (!request || (!identity.allTenants && request.tenantId !== identity.tenantId)) {
       throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
     }
-    ensureCanSubmit(request);
+    ensureCanSubmit(request, store);
     const activeJob = store.invoiceJobs.find((job) => (
       job.invoiceRequestId === request.id && ACTIVE_JOB_STATUSES.includes(job.status)
     ));
@@ -276,6 +277,7 @@ async function manualCompleteIssueJob(identity, jobId, input = {}) {
     }
     const request = store.invoiceRequests.find((item) => item.id === job.invoiceRequestId);
     if (!request) throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
+    assertRequestCanIssueInStore(store, request);
     if (formalInvoiceFileId) {
       const file = (store.invoiceFiles || []).find((item) => (
         item.id === formalInvoiceFileId && item.invoiceRequestId === request.id

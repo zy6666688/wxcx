@@ -7,7 +7,7 @@ function createNetworkError(error) {
   const networkError = new Error(
     formatErrorMessage(
       'BACKEND_UNAVAILABLE',
-      `无法连接本地后端（${apiConfig.baseUrl}）。请双击“一键启动Demo.cmd”，等待后端就绪后再点击重新连接。`
+      `无法连接本地后端。${apiConfig.getConnectionHint()}`
     )
   );
   networkError.code = 'BACKEND_UNAVAILABLE';
@@ -39,7 +39,7 @@ async function importBatchFile(file, options = {}, retried = false) {
   const session = await authService.ensureSession(retried);
   return new Promise((resolve, reject) => {
     wx.uploadFile({
-      url: `${apiConfig.baseUrl}/v1/batches/import`,
+      url: apiConfig.buildUrl('/v1/batches/import'),
       filePath,
       name: 'file',
       header: {

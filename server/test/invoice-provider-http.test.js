@@ -159,6 +159,12 @@ async function createReadyRequest(baseUrl, headers, buyerName) {
     })
   });
   assert.equal(created.response.status, 201);
+  const approved = await request(baseUrl, `/issuer/api/compliance/reviews/${created.data.request.id}/approve`, {
+    method: 'POST',
+    headers: { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ operator: '服务商会计复核' })
+  });
+  assert.equal(approved.response.status, 200);
   const ready = await request(baseUrl, `/issuer/api/requests/${created.data.request.id}`, {
     method: 'PATCH',
     headers: { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' },

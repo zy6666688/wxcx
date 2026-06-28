@@ -7,7 +7,7 @@ function createNetworkError(error) {
   const networkError = new Error(
     formatErrorMessage(
       'BACKEND_UNAVAILABLE',
-      `无法连接本地后端（${apiConfig.baseUrl}）。请双击“一键启动Demo.cmd”，等待后端就绪后再点击重新连接。`
+      `无法连接本地后端。${apiConfig.getConnectionHint()}`
     )
   );
   networkError.code = 'BACKEND_UNAVAILABLE';
@@ -20,7 +20,7 @@ async function request(options, retried = false) {
   return new Promise((resolve, reject) => {
     wx.request({
       ...options,
-      url: `${apiConfig.baseUrl}${options.path}`,
+      url: apiConfig.buildUrl(options.path),
       timeout: options.timeout || apiConfig.timeout,
       header: {
         'Content-Type': 'application/json',

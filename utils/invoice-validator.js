@@ -19,6 +19,7 @@ const {
   normalizeTaxRates,
   parseTaxRate
 } = require('./tax-rate');
+const { evaluateCompliance } = require('./compliance-rules');
 
 // ── 字段级别配置（基础通用字段）───────────────────────────────────────────────
 
@@ -54,16 +55,6 @@ const WARNING_FIELDS = [
   { key: 'seller.bankName', label: '销售方开户银行', condition: null },
   { key: 'seller.bankAccount', label: '销售方银行账号', condition: null },
   { key: 'remark', label: '备注', condition: null, level: 'C' },
-];
-
-/**
- * 专用发票的额外必填项（与通用企业级配置等价，保留兼容）
- */
-const SPECIAL_INVOICE_REQUIRED = [
-  { key: 'buyer.address', label: '购买方注册地址', condition: 'isSpecial' },
-  { key: 'buyer.phone', label: '购买方电话', condition: 'isSpecial' },
-  { key: 'buyer.bankName', label: '购买方开户银行', condition: 'isSpecial' },
-  { key: 'buyer.bankAccount', label: '购买方银行账号', condition: 'isSpecial' },
 ];
 
 // ── 票据类型特殊字段配置 ─────────────────────────────────────────────────────
@@ -145,10 +136,6 @@ function checkCondition(condition, form, items) {
   if (condition === 'always') return true;
   if (condition === 'hasItems') return items && items.length > 0;
   if (condition === 'headerType==="company"') return form.headerType === 'company';
-  if (condition === 'isSpecial') {
-    const config = getTypeConfig(form.invoiceType);
-    return config && config.canDeduct;   // 可抵扣 = 专用类
-  }
   return true;
 }
 
@@ -212,7 +199,6 @@ function validateInvoiceFields(form, items, sellerProfile) {
   const allFields = [
     ...BLOCKING_FIELDS.map(f => ({ ...f, level: 'A' })),
     ...WARNING_FIELDS.map(f => ({ ...f, level: 'B' })),
-    ...SPECIAL_INVOICE_REQUIRED.map(f => ({ ...f, level: 'A' })),
     ...dynamicExtraFields
   ];
 
@@ -306,6 +292,31 @@ function validateInvoiceFields(form, items, sellerProfile) {
     && buyerTax.trim().toUpperCase() === sellerTax.trim().toUpperCase()) {
     warnings.push('购买方与销售方税号相同，请确认是否为同一企业');
   }
+
+  const compliance = evaluateCompliance({
+    invoiceType: form.invoiceType,
+    buyer: {
+      companyName: form.companyName,
+      taxNumber: form.taxNumber,
+      address: form.address,
+      phone: form.phone,
+      bankName: form.bankName,
+      bankAccount: form.bankAccount
+    },
+    seller: sellerProfile || {},
+    items: items || [],
+    businessScenario: form.businessScenario,
+    businessTag: form.businessTag,
+    scenarioFields: form.scenarioFields || {},
+    special: form.special || {},
+    transport: form.transport || {}
+  });
+  compliance.checks
+    .filter((check) => check.category === 'invoice_field' && check.status !== 'passed' && check.severity !== 'info')
+    .forEach((check) => {
+      if (check.severity === 'blocking') blocking.push(check.message);
+      else warnings.push(check.message);
+    });
 
   return {
     blocking,

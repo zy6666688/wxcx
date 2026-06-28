@@ -6,6 +6,7 @@ const {
   createMessageInStore
 } = require('./client-message-service');
 const { createExceptionTaskInStore } = require('./exception-task-service');
+const { assertRequestCanIssueInStore } = require('./compliance-service');
 
 const PROVIDER_STATUS_LABELS = {
   not_submitted: '未提交服务商',
@@ -251,7 +252,7 @@ async function queryProviderStatus(request) {
   }
 }
 
-function ensureCanSubmit(request) {
+function ensureCanSubmit(request, store) {
   if (request.status === 'issued') {
     const error = new Error('这张申请已经标记为已开票');
     error.statusCode = 409;
@@ -272,6 +273,7 @@ function ensureCanSubmit(request) {
     error.code = 'ISSUER_PROVIDER_ALREADY_SUBMITTED';
     throw error;
   }
+  if (store) assertRequestCanIssueInStore(store, request);
 }
 
 function applyProviderResult(store, request, result, operator, action) {
@@ -296,6 +298,7 @@ function applyProviderResult(store, request, result, operator, action) {
   };
 
   if (providerStatus === 'issued') {
+    assertRequestCanIssueInStore(store, request);
     request.status = 'issued';
     request.statusLabel = '已开票';
     request.formalInvoiceNumber = result.formalInvoiceNumber || request.formalInvoiceNumber;
@@ -364,14 +367,14 @@ async function submitIssuerProviderRequest(requestId, input = {}) {
   const store = await readStore();
   const request = store.invoiceRequests.find((item) => item.id === requestId);
   if (!request) throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
-  ensureCanSubmit(request);
+  ensureCanSubmit(request, store);
 
   const result = await submitToProvider(request);
   let statusMessage = null;
   const updated = await updateStore((draft) => {
     const item = draft.invoiceRequests.find((entry) => entry.id === requestId);
     if (!item) throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
-    ensureCanSubmit(item);
+    ensureCanSubmit(item, draft);
     statusMessage = applyProviderResult(draft, item, result, operator, 'provider_submit');
     return item;
   });

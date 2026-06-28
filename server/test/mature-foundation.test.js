@@ -80,6 +80,12 @@ async function createReadyRequest(baseUrl, headers) {
     })
   });
   assert.equal(created.response.status, 201, JSON.stringify(created.data));
+  const approved = await request(baseUrl, `/issuer/api/compliance/reviews/${created.data.request.id}/approve`, {
+    method: 'POST',
+    headers: { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ operator: '成熟化会计复核' })
+  });
+  assert.equal(approved.response.status, 200, JSON.stringify(approved.data));
   const ready = await request(baseUrl, `/issuer/api/requests/${created.data.request.id}`, {
     method: 'PATCH',
     headers: { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' },
@@ -179,6 +185,13 @@ async function run() {
     );
     assert.equal(resubmitted.response.status, 200);
     assert.equal(resubmitted.data.request.status, 'pending');
+
+    const approvedAgain = await request(baseUrl, `/issuer/api/compliance/reviews/${readyRequest.id}/approve`, {
+      method: 'POST',
+      headers: { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operator: '成熟化会计复核' })
+    });
+    assert.equal(approvedAgain.response.status, 200, JSON.stringify(approvedAgain.data));
 
     const readyAgain = await request(baseUrl, `/issuer/api/requests/${readyRequest.id}`, {
       method: 'PATCH',

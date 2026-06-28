@@ -91,6 +91,22 @@ async function run() {
   try {
     const headers = await login(baseUrl);
 
+    const clientSchema = await request(baseUrl, '/v1/invoice-schema?invoiceType=%E6%95%B0%E7%94%B5%E7%A5%A8%EF%BC%88%E4%B8%93%E7%94%A8%EF%BC%89&businessScenario=normal', {
+      headers
+    });
+    assert.equal(clientSchema.response.status, 200);
+    assert.equal(clientSchema.data.schema.invoiceType, '数电票（专用）');
+    assert.ok(clientSchema.data.schema.fields.some((field) => field.fieldPath === 'form.bankAccount'));
+
+    const issuerSchema = await request(baseUrl, '/issuer/api/invoice-schema?invoiceType=%E5%A2%9E%E5%80%BC%E7%A8%8E%E4%B8%93%E7%94%A8%E5%8F%91%E7%A5%A8&businessScenario=normal', {
+      headers: { 'X-Admin-Key': 'test-admin-key' }
+    });
+    assert.equal(issuerSchema.response.status, 200);
+    assert.equal(
+      issuerSchema.data.schema.fields.find((field) => field.fieldPath === 'form.bankAccount').requiredLevel,
+      'blocking'
+    );
+
     const blocked = await request(baseUrl, '/v1/invoice-requests', {
       method: 'POST',
       headers,

@@ -24,6 +24,17 @@ async function run() {
       violations.push(`${relativePath}: readStore/updateStore identifier`);
     }
   }
+  const serverSource = await fs.readFile(path.join(root, 'src/server.js'), 'utf8');
+  assert.match(serverSource, /handleAutomationRoute/);
+  assert.match(serverSource, /handleClientRoute/);
+  assert.match(serverSource, /handleIssuerRequestRoute/);
+  assert.match(serverSource, /handleKnowledgeRoute/);
+  assert.doesNotMatch(serverSource, /require\(['"]\.\/automation-job-service['"]\)/);
+  assert.doesNotMatch(serverSource, /require\(['"]\.\/batch-service['"]\)/);
+  assert.doesNotMatch(serverSource, /require\(['"]\.\/invoice-job-service['"]\)/);
+  assert.doesNotMatch(serverSource, /require\(['"]\.\/invoice-request-service['"]\)/);
+  assert.doesNotMatch(serverSource, /require\(['"]\.\/payment-service['"]\)/);
+  assert.doesNotMatch(serverSource, /require\(['"]\.\/tax-mapping-service['"]\)/);
   assert.deepEqual(violations, []);
   console.log('Repository 边界测试通过：核心高写入服务未直接依赖 readStore/updateStore。');
 }

@@ -258,6 +258,13 @@ async function run() {
     assert.equal(clientMessages.response.status, 200);
     assert.ok(clientMessages.data.unreadCount >= 1);
 
+    const complianceApproved = await request(baseUrl, `/issuer/api/compliance/reviews/${requestId}/approve`, {
+      method: 'POST',
+      headers: jsonHeaders({ 'X-Admin-Key': 'smoke-admin-key' }),
+      body: JSON.stringify({ operator: '冒烟会计复核' })
+    });
+    assert.equal(complianceApproved.response.status, 200, JSON.stringify(complianceApproved.data));
+
     const ready = await request(baseUrl, `/issuer/api/requests/${requestId}`, {
       method: 'PATCH',
       headers: jsonHeaders({ 'X-Admin-Key': 'smoke-admin-key' }),
