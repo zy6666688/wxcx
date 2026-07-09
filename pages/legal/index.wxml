@@ -1,0 +1,10 @@
+<view class="legal-page">
+  <view class="nav">
+    <view class="back" bindtap="goBack">‹</view>
+    <view class="title">{{title}}</view>
+    <view class="spacer"></view>
+  </view>
+  <view wx:if="{{loading}}" class="state">正在读取当前有效版本…</view>
+  <view wx:elif="{{error}}" class="state error">{{error}}</view>
+  <web-view wx:else src="{{src}}"></web-view>
+</view>

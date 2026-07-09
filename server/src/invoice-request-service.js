@@ -2,9 +2,13 @@ const { STATUS_LABELS } = require('./invoice-request-shared');
 const {
   createBatchRequestsInStore,
   createInvoiceRequest,
+  createRedLetterRequest,
+  rollbackIssuerRequest,
   resubmitClientRequest,
   supplementClientRequest,
-  updateIssuerRequest
+  updateIssuerRequest,
+  updateIssuerSample,
+  withdrawClientRequest
 } = require('./invoice-request-builder');
 const {
   getIssuerRequest,
@@ -22,12 +26,16 @@ module.exports = {
   buildIssuerCsv,
   createBatchRequestsInStore,
   createInvoiceRequest,
+  createRedLetterRequest,
   applyIssuerAutomationResult,
   getIssuerAutomationPayload,
   getIssuerRequest,
   listClientRequests,
   listIssuerRequests,
+  rollbackIssuerRequest,
   resubmitClientRequest,
   supplementClientRequest,
-  updateIssuerRequest
+  updateIssuerRequest,
+  updateIssuerSample,
+  withdrawClientRequest
 };

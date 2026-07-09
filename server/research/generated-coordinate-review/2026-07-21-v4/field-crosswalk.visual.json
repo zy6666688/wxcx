@@ -1,0 +1,1320 @@
+{
+  "schemaVersion": 1,
+  "artifactKind": "generated_visual_field_crosswalk",
+  "evidenceClass": "visual_only",
+  "officialEvidence": false,
+  "coordinateContractVersion": "generated-visual-coordinate-v4",
+  "capabilityCount": 35,
+  "templateVariantCount": 36,
+  "capabilities": [
+    {
+      "coverageKey": "数电票（专用）::normal",
+      "coverage": {
+        "invoiceType": "数电票（专用）",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（专用）::normal",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-special.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::normal",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::normal",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-normal.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（通行费）::normal",
+      "coverage": {
+        "invoiceType": "数电票（通行费）",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "toll",
+          "variantKey": "digital-toll-taxed",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-toll-taxed.png",
+          "fieldPaths": [
+            "transport.vehicleType",
+            "transport.vehicleNumber",
+            "form.special.passDateStart",
+            "form.special.passDateEnd",
+            "form.companyName",
+            "items.0.amount",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "items.0.name",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithTax"
+          ]
+        },
+        {
+          "templateKey": "toll",
+          "variantKey": "digital-toll-non-taxed",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-toll-non-taxed.png",
+          "fieldPaths": [
+            "transport.vehicleType",
+            "transport.vehicleNumber",
+            "form.special.passDateStart",
+            "form.special.passDateEnd",
+            "form.companyName",
+            "items.0.amount",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "items.0.name",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithTax"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（机动车）::normal",
+      "coverage": {
+        "invoiceType": "数电票（机动车）",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "vehicle",
+          "variantKey": "digital-vehicle",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-vehicle.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "form.remark",
+            "form.drawer",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "items.0.taxRate",
+            "totals.amountWithTax"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "增值税专用发票::normal",
+      "coverage": {
+        "invoiceType": "增值税专用发票",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "special",
+          "variantKey": "增值税专用发票::normal",
+          "runtimeImage": "/assets/invoice-samples/generated/paper-special.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer",
+            "form.address",
+            "form.phone",
+            "form.bankName",
+            "form.bankAccount"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "增值税电子专用发票::normal",
+      "coverage": {
+        "invoiceType": "增值税电子专用发票",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "增值税电子专用发票::normal",
+          "runtimeImage": "/assets/invoice-samples/generated/electronic-special.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "增值税电子普通发票::normal",
+      "coverage": {
+        "invoiceType": "增值税电子普通发票",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "electronic",
+          "variantKey": "增值税电子普通发票::normal",
+          "runtimeImage": "/assets/invoice-samples/generated/electronic-normal.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "增值税普通发票::normal",
+      "coverage": {
+        "invoiceType": "增值税普通发票",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "special",
+          "variantKey": "增值税普通发票::normal",
+          "runtimeImage": "/assets/invoice-samples/generated/paper-normal.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer",
+            "form.address",
+            "form.phone",
+            "form.bankName",
+            "form.bankAccount"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "增值税普通发票（卷式）::normal",
+      "coverage": {
+        "invoiceType": "增值税普通发票（卷式）",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "roll",
+          "variantKey": "增值税普通发票（卷式）::normal",
+          "runtimeImage": "/assets/invoice-samples/generated/roll-76mm.png",
+          "fieldPaths": [
+            "items.0.name",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxAmount",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "totals.amountWithTax",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "机动车销售统一发票::normal",
+      "coverage": {
+        "invoiceType": "机动车销售统一发票",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "vehicle",
+          "variantKey": "motor-vehicle-uniform",
+          "runtimeImage": "/assets/invoice-samples/generated/motor-vehicle-uniform.png",
+          "fieldPaths": [
+            "form.companyName",
+            "form.special.vehicleModel",
+            "form.special.vin",
+            "form.special.engineNumber",
+            "form.special.vehiclePlateNumber",
+            "items.0.unitPrice",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "items.0.taxRate",
+            "totals.amountWithTax"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "二手车销售统一发票::normal",
+      "coverage": {
+        "invoiceType": "二手车销售统一发票",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "vehicle",
+          "variantKey": "used-vehicle-uniform",
+          "runtimeImage": "/assets/invoice-samples/generated/used-vehicle-uniform.png",
+          "fieldPaths": [
+            "form.companyName",
+            "form.special.vehicleModel",
+            "form.special.vin",
+            "form.special.vehiclePlateNumber",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "totals.amountWithTax"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "火车票::normal",
+      "coverage": {
+        "invoiceType": "火车票",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "rail",
+          "variantKey": "火车票::normal",
+          "runtimeImage": "/assets/invoice-samples/generated/rail.png",
+          "fieldPaths": [
+            "form.special.passengerName",
+            "form.special.idNumber",
+            "form.special.departureStation",
+            "form.special.arrivalStation",
+            "form.special.trainNumber",
+            "form.special.departureTime",
+            "form.special.seatClass",
+            "form.special.fare"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "航空运输电子客票行程单::normal",
+      "coverage": {
+        "invoiceType": "航空运输电子客票行程单",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "air",
+          "variantKey": "航空运输电子客票行程单::normal",
+          "runtimeImage": "/assets/invoice-samples/generated/air.png",
+          "fieldPaths": [
+            "form.special.passengerName",
+            "form.special.idNumber",
+            "form.special.departureAirport",
+            "form.special.arrivalAirport",
+            "form.special.flightNumber",
+            "form.special.departureTime",
+            "form.special.seatClass",
+            "form.special.fare"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "出租车发票::normal",
+      "coverage": {
+        "invoiceType": "出租车发票",
+        "businessScenario": "normal"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "taxi",
+          "variantKey": "taxi-cn-32",
+          "runtimeImage": "/assets/invoice-samples/generated/taxi-cn-32.png",
+          "fieldPaths": [
+            "form.special.date",
+            "form.special.taxiNumber",
+            "form.special.startMileage",
+            "form.special.endMileage",
+            "form.special.fare"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::construction",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "construction"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::construction",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-construction.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer",
+            "form.scenarioFields.constructionLocation",
+            "form.scenarioFields.constructionProjectName",
+            "form.scenarioFields.constructionCrossRegionFlag"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::cargo_transport",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "cargo_transport"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::cargo_transport",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-cargo-transport.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer",
+            "form.scenarioFields.transportVehicleType",
+            "form.scenarioFields.transportVehicleNumber",
+            "form.scenarioFields.departurePlace",
+            "form.scenarioFields.arrivalPlace",
+            "form.scenarioFields.cargoName"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::real_estate_lease",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "real_estate_lease"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::real_estate_lease",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-real-estate-lease.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.drawer",
+            "form.remark",
+            "form.scenarioFields.propertyCertificateNo",
+            "form.scenarioFields.areaUnit",
+            "form.scenarioFields.area",
+            "form.scenarioFields.realEstateAddress",
+            "form.scenarioFields.leaseStartDate",
+            "form.scenarioFields.leaseEndDate",
+            "form.scenarioFields.crossCityFlag"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::tax_service",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "tax_service"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::tax_service",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-normal.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::agricultural_purchase",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "agricultural_purchase"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::agricultural_purchase",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-agricultural-purchase.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::refined_oil",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "refined_oil"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::refined_oil",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-refined-oil.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::recycled_product_purchase",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "recycled_product_purchase"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::recycled_product_purchase",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-recycled-product-purchase.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::passenger_transport",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "passenger_transport"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::passenger_transport",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-passenger-transport.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::real_estate_sale",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "real_estate_sale"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::real_estate_sale",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-real-estate-sale.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::photovoltaic_purchase",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "photovoltaic_purchase"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::photovoltaic_purchase",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-photovoltaic-purchase.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::vehicle_vessel_tax",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "vehicle_vessel_tax"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::vehicle_vessel_tax",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-vehicle-vessel-tax.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::self_produced_agricultural_sale",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "self_produced_agricultural_sale"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::self_produced_agricultural_sale",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-self-produced-agricultural-sale.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::differential_taxation",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "differential_taxation"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::differential_taxation",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-differential-taxation.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::vehicle",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "vehicle"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::vehicle",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-vehicle.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::used_vehicle",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "used_vehicle"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::used_vehicle",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-used-vehicle.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::agency_invoice",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "agency_invoice"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::agency_invoice",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-agency-invoice.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::toll",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "toll"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::toll",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-toll.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::medical_service",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "medical_service"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::medical_service",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-medical-service.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::tractor_harvester",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "tractor_harvester"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::tractor_harvester",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-tractor-harvester.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::rare_earth",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "rare_earth"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::rare_earth",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-rare-earth.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "coverageKey": "数电票（普通）::special",
+      "coverage": {
+        "invoiceType": "数电票（普通）",
+        "businessScenario": "special"
+      },
+      "templateVariants": [
+        {
+          "templateKey": "digital",
+          "variantKey": "数电票（普通）::special",
+          "runtimeImage": "/assets/invoice-samples/generated/digital-normal.png",
+          "fieldPaths": [
+            "form.invoiceName",
+            "form.invoiceNumber",
+            "form.invoiceDate",
+            "form.companyName",
+            "form.taxNumber",
+            "seller.companyName",
+            "seller.taxNumber",
+            "seller.addressPhone",
+            "seller.bankAccount",
+            "items.0.name",
+            "items.0.specification",
+            "items.0.unit",
+            "items.0.quantity",
+            "items.0.unitPrice",
+            "items.0.amount",
+            "items.0.taxRate",
+            "items.0.taxAmount",
+            "totals.amountWithoutTax",
+            "totals.taxAmount",
+            "totals.uppercaseAmount",
+            "totals.amountWithTax",
+            "form.remark",
+            "form.drawer"
+          ]
+        }
+      ]
+    }
+  ]
+}

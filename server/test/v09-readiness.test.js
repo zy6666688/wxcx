@@ -54,6 +54,7 @@ assertContains('server/.env.example', [
 
 assertContains('launch-demo.ps1', [
   /Checking v0\.9 prerequisites/,
+  /docker compose --project-name invoice-preprod/,
   /SQLite:/,
   /Object storage:/,
   /LAN API:/,
@@ -82,6 +83,8 @@ assertContains('server/src/server.js', [
 
 assertContains('server/src/runtime-lock.js', [
   /acquireRuntimeLock/,
+  /readProcessCommandLine/,
+  /execPath/,
   /RUNTIME_LOCKED/
 ]);
 
@@ -114,27 +117,71 @@ assertContains('services/invoice-request-service.js', [
   /downloadInvoiceFile/,
   /resubmitInvoiceRequest/
 ]);
+assertContains('services/invoice-ocr-service.js', [
+  /\/v1\/invoices\/ocr/,
+  /recognizeInvoiceByBackend/,
+  /recognizeInvoiceByVisionKit/,
+  /shouldFallbackToVisionKit/
+]);
+assertContains('server/src/ocr-provider.js', [
+  /recognizeInvoice/,
+  /recognizeRemoteInvoice/,
+  /OCR_SERVICE_UNAVAILABLE/,
+  /postRemote\('invoice'/
+]);
+assertContains('server/src/routes/client-routes.js', [
+  /\/v1\/invoices\/ocr/,
+  /recognizeInvoice/
+]);
 
 assertContains('pages/invoice/index.js', [
   /buildQuickGuide/,
-  /buildRequestTimeline/,
   /requestDetailFiles/,
-  /downloadFormalInvoiceFile/,
-  /\/v1\/invoice-items\/search/,
   /政策库暂不可用，提交后由会计端按政策库锁定税率/,
+  /memoryAutoApplied/
+]);
+assertContains('pages/invoice/item-memory-controller.js', [
   /useLastMemory/,
   /maybeAutoApplyMemory/,
-  /memoryAutoApplied/,
-  /suggestion\.priceMode/,
-  /'form\.remark': suggestion\.remark/,
+  /loadInvoiceMenu/,
+  /searchSubjectMappings/,
   /'form\.bankName': buyer\.bankName/,
   /'form\.bankAccount': buyer\.bankAccount/
+]);
+assertContains('pages/invoice/preview-submit-controller.js', [
+  /submitInvoice/,
+  /confirmIssue/,
+  /buildPreviewState/,
+  /openPreviewZoom/,
+  /submitEditedInvoiceRequest/,
+  /createInvoiceRequest/
+]);
+assertContains('pages/invoice/request-detail-controller.js', [
+  /buildRequestTimeline/,
+  /requestTrustText/,
+  /requestDetailFiles/,
+  /downloadFormalInvoiceFile/,
+  /'form\.bankName': buyer\.bankName/,
+  /'form\.bankAccount': buyer\.bankAccount/
+]);
+assertContains('pages/invoice/customer-entry-controller.js', [
+  /getCustomerEntry/,
+  /openQrCode/,
+  /miniProgramCodeService/
+]);
+assertContains('pages/invoice/invoice-item-helper.js', [
+  /suggestion\.priceMode/,
+  /'form\.remark': suggestion\.remark/
+]);
+assertContains('pages/invoice/invoice-entry-api.js', [
+  /\/v1\/invoice-items\/search/,
+  /\/v1\/account-subjects\/search/
 ]);
 assertContains('pages/invoice/invoice-page-model.js', [
   /buildQuickGuide/,
   /填购买方/,
   /核对提交/,
-  /样票只用于核对，提交后由会计处理/
+  /样票只用于核对，保存后可继续编辑，不会生成正式发票/
 ]);
 assert.doesNotMatch(read('pages/invoice/index.js'), /require\('\.\.\/\.\.\/utils\/tax-policy'\)/, '老板端不应直接使用静态税率政策，必须走后端政策库结果');
 assert.doesNotMatch(read('pages/invoice/index.js'), /chooseTaxRate|changeItemTaxRate/, '老板端单张页不应保留客户侧税率选择方法');
@@ -198,38 +245,35 @@ const customerInvoiceSurface = [
 assert.doesNotMatch(customerInvoiceSurface, /Demo 只演示提交|演示企业库|当前 Demo|Mock/, '客户侧不应展示 Demo/Mock 技术字样');
 
 assertContains('server/public/issuer.html', [
-  /loginAndConnect/,
-  /adminToken/,
-  /今日新申请/,
-  /nextActionInfo/,
-  /renderNextActionPanel/,
-  /需要客户补资料/,
-  /请先上传正式发票文件/,
-  /异常任务/,
-  /loadExceptionTasks/,
-  /resolveExceptionTask/,
-  /政策\/科目知识库/,
-  /saveTaxPolicies/,
-  /saveTaxMappings/,
-  /tax-mapping-row/,
-  /税收分类编码与会计科目映射/,
-  /客户侧不能自行选择低税率/
+  /趣创开票中控台/,
+  /旧静态接收端已退场/,
+  /href="\/issuer"/
 ]);
 const issuerHtml = read('server/public/issuer.html');
-assert.equal((issuerHtml.match(/async function saveTaxPolicies/g) || []).length, 1, '政策保存函数不应重复定义');
-assert.equal((issuerHtml.match(/async function saveTaxMappings/g) || []).length, 1, '编码科目映射保存函数不应重复定义');
-assert.equal((issuerHtml.match(/function renderMenu/g) || []).length, 1, '项目库渲染函数不应重复定义');
-assert.equal((issuerHtml.match(/async function saveMenu/g) || []).length, 1, '项目库保存函数不应重复定义');
+assert.doesNotMatch(issuerHtml, /async function markIssued|async function saveTaxPolicies|loginAndConnect/, '旧静态接收端不应继续承载业务逻辑');
+
+assertContains('server/issuer-ui/src/main.jsx', [
+  /趣创开票运营总览/,
+  /开票受理/,
+  /库存管理/,
+  /抄报管理/,
+  /执行观察/
+]);
+assertContains('server/issuer-ui/src/request-workbench.jsx', [
+  /\/issuer\/api\/control-center\/commands/,
+  /发送客户消息/
+]);
 
 assertContains('server/src/invoice-request-builder.js', [
-  /正式发票文件地址或上传正式发票文件/
+  /正式发票文件地址或上传正式发票文件/,
+  /red_letter/,
+  /red_letter_requested/
 ]);
 
 assertContains('server/public/admin.html', [
-  /系统检查/,
-  /成员管理/,
-  /额度管理/,
-  /admin\/auth\/login/
+  /趣创开票后台入口/,
+  /\/admin\/api\/\*/,
+  /href="\/issuer"/
 ]);
 
 console.log('v0.9 readiness 检查通过：活文档、配置模板、脚本和关键入口均已覆盖。');

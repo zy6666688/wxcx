@@ -1,56 +1,134 @@
 const apiConfig = require('../config/api');
 const authService = require('./auth-service');
 const request = require('./request');
+const { createIdempotencyKey } = require('../utils/idempotency-key');
 
-function createInvoiceRequest(preview, warnings = [], attachmentIds = []) {
+function createInvoiceRequest(preview, warnings = [], attachmentIds = [], idempotencyKey = '') {
+  const data = buildRequestPayload(preview, warnings, attachmentIds);
   return request({
     path: '/v1/invoice-requests',
     method: 'POST',
-    data: {
-      invoiceType: preview.invoiceType,
-      entryCode: preview.entryCode,
-      customerId: preview.customerId,
-      invoiceMedium: preview.invoiceMedium,
-      invoiceKind: preview.invoiceKind,
-      businessScenario: preview.businessScenario,
-      scenarioFields: preview.scenarioFields,
-      sellerTaxpayerType: preview.sellerTaxpayerType,
-      taxMethod: preview.taxMethod,
-      taxPolicyVersion: preview.taxPolicyVersion,
-      taxPolicySource: preview.taxPolicySource,
-      taxRateLocked: preview.taxRateLocked,
-      taxRateOverrideReason: preview.taxRateOverrideReason,
-      includeTax: preview.includeTax !== false,
-      priceMode: preview.priceMode,
-      businessTag: preview.businessTag,
-      buyer: preview.buyer,
-      seller: preview.seller,
-      items: preview.items,
-      totalWithoutTax: preview.totalWithoutTax,
-      totalTax: preview.totalTax,
-      totalAmount: preview.totalAmount,
-      totalUppercase: preview.totalUppercase,
-      remark: preview.buyer && preview.buyer.remark,
-      special: preview.special,
-      transport: preview.transport,
-      adjustment: preview.adjustment,
-      evidenceChecklist: preview.evidenceChecklist,
-      riskPrompts: preview.riskPrompts,
-      warnings,
-      sourceChannel: preview.sourceChannel || 'manual',
-      menuSelections: preview.menuSelections || [],
-      buyerMeta: preview.buyerMeta || {},
-      submissionChecks: preview.submissionChecks || [],
-      submissionSummary: preview.submissionSummary || {},
-      attachmentIds
+    data,
+    header: {
+      'Idempotency-Key': idempotencyKey || createIdempotencyKey('invoice')
     }
   });
 }
 
-function listInvoiceRequests() {
+function buildRequestPayload(preview, warnings = [], attachmentIds = []) {
+  return {
+    entryToken: preview.entryToken,
+    entryMode: preview.entryMode,
+    invoiceType: preview.invoiceType,
+    entryCode: preview.entryCode,
+    customerId: preview.customerId,
+    invoiceMedium: preview.invoiceMedium,
+    invoiceKind: preview.invoiceKind,
+    businessScenario: preview.businessScenario,
+    scenarioFields: preview.scenarioFields,
+    recipientEmail: preview.recipientEmail,
+    recipientPhone: preview.recipientPhone,
+    sourceScene: preview.sourceScene,
+    taxPolicyVersion: preview.taxPolicyVersion,
+    taxPolicySource: preview.taxPolicySource,
+    taxRateLocked: preview.taxRateLocked,
+    taxRateOverrideReason: preview.taxRateOverrideReason,
+    includeTax: preview.includeTax !== false,
+    priceMode: preview.priceMode,
+    businessTag: preview.businessTag,
+    buyer: preview.buyer,
+    items: preview.items,
+    totalWithoutTax: preview.totalWithoutTax,
+    totalTax: preview.totalTax,
+    totalAmount: preview.totalAmount,
+    totalUppercase: preview.totalUppercase,
+    remark: preview.buyer && preview.buyer.remark,
+    special: preview.special,
+    transport: preview.transport,
+    adjustment: preview.adjustment,
+    evidenceChecklist: preview.evidenceChecklist,
+    riskPrompts: preview.riskPrompts,
+    warnings,
+    sourceChannel: preview.sourceChannel || 'manual',
+    menuSelections: preview.menuSelections || [],
+    buyerMeta: preview.buyerMeta || {},
+    submissionChecks: preview.submissionChecks || [],
+    submissionSummary: preview.submissionSummary || {},
+    responsibilitySummary: preview.responsibilitySummary || preview.submissionSummary || {},
+    attachmentIds
+  };
+}
+
+function buildEditRequestPayload(preview, attachmentIds = []) {
+  const buyer = preview.buyer || {};
+  const payload = {
+    buyer: {
+      companyName: buyer.companyName || '',
+      taxNumber: buyer.taxNumber || '',
+      address: buyer.address || '',
+      phone: buyer.phone || '',
+      bankName: buyer.bankName || '',
+      bankAccount: buyer.bankAccount || '',
+      headerType: buyer.headerType || 'company'
+    },
+    items: (preview.items || []).map((item) => ({
+      name: item.name || '',
+      specification: item.specification || '',
+      unit: item.unit || '',
+      quantity: item.quantity,
+      unitPrice: item.unitPrice
+    })),
+    businessScenario: preview.businessScenario || 'normal',
+    scenarioFields: preview.scenarioFields || {},
+    recipientEmail: preview.recipientEmail || '',
+    recipientPhone: preview.recipientPhone || '',
+    remark: preview.remark !== undefined ? preview.remark : (buyer.remark || ''),
+    special: preview.special || {},
+    transport: preview.transport || {},
+    attachmentIds
+  };
+
+  return payload;
+}
+
+function submitEditedInvoiceRequest(requestId, preview, warnings = [], attachmentIds = []) {
   return request({
-    path: '/v1/invoice-requests',
+    path: `/v1/invoice-requests/${encodeURIComponent(requestId)}/resubmit`,
+    method: 'POST',
+    data: buildEditRequestPayload(preview, attachmentIds)
+  });
+}
+
+function toQuery(input = {}) {
+  const query = Object.entries(input)
+    .filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== '')
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join('&');
+  return query ? `?${query}` : '';
+}
+
+async function listInvoiceRequests(filters = {}) {
+  return request({
+    path: `/v1/invoice-requests${toQuery(filters)}`,
     method: 'GET'
+  });
+}
+
+function listInvoiceRequestsRemote(filters = {}) {
+  return request({
+    path: `/v1/invoice-requests${toQuery(filters)}`,
+    method: 'GET'
+  });
+}
+
+function createRedLetterRequest(requestId, payload) {
+  return request({
+    path: `/v1/invoice-requests/${encodeURIComponent(requestId)}/red-letter-request`,
+    method: 'POST',
+    data: payload,
+    header: {
+      'Idempotency-Key': createIdempotencyKey('red', { requestId, payload })
+    }
   });
 }
 
@@ -106,8 +184,18 @@ function resubmitInvoiceRequest(requestId, payload) {
   });
 }
 
+function withdrawInvoiceRequest(requestId) {
+  return request({
+    path: `/v1/invoice-requests/${encodeURIComponent(requestId)}/withdraw`,
+    method: 'POST'
+  });
+}
+
 async function downloadInvoiceFile(fileId) {
   const session = await authService.ensureSession();
+  if (apiConfig.isOfflineMode() || session.offline) {
+    throw new Error(`发票文件下载失败：${apiConfig.getConnectionHint()}`);
+  }
   return new Promise((resolve, reject) => {
     wx.downloadFile({
       url: apiConfig.buildUrl(`/v1/invoice-files/${encodeURIComponent(fileId)}/download`),
@@ -129,13 +217,18 @@ async function downloadInvoiceFile(fileId) {
 }
 
 module.exports = {
+  buildEditRequestPayload,
   createInvoiceRequest,
+  createRedLetterRequest,
   downloadInvoiceFile,
   getInvoiceSchema,
   getTaxStandards,
+  listInvoiceRequestsRemote,
   listInvoiceRequestFiles,
   listInvoiceRequests,
   previewDiscountAdjustment,
   resubmitInvoiceRequest,
-  supplementInvoiceRequest
+  submitEditedInvoiceRequest,
+  supplementInvoiceRequest,
+  withdrawInvoiceRequest
 };

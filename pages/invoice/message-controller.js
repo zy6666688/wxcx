@@ -36,7 +36,7 @@ const messageCenterMethods = {
           this.loadLatestInvoiceRequest()
         ]).catch(() => {});
       }
-    }, 5000);
+    }, 15000);
   },
 
   stopMessagePolling() {
@@ -48,6 +48,7 @@ const messageCenterMethods = {
 
   openMessageCenter() {
     this.setData({ messageCenterVisible: true });
+    this.loadMessages(true);
   },
 
   closeMessageCenter() {

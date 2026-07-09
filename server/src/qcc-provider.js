@@ -75,6 +75,12 @@ async function searchQcc(keyword) {
 }
 
 function searchCompanies(keyword) {
+  if (config.companyProvider === 'disabled') {
+    throw Object.assign(new Error('外部企业查询当前未开放，请手工录入或选择租户内历史购方'), {
+      statusCode: 503,
+      code: 'PROVIDER_DISABLED'
+    });
+  }
   return config.companyProvider === 'qcc' ? searchQcc(keyword) : searchDemo(keyword);
 }
 

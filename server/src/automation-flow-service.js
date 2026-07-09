@@ -42,6 +42,15 @@ function validateAutomationFlow(flow = {}) {
   if (!Array.isArray(flow.steps) || !flow.steps.length) {
     issues.push({ code: 'FLOW_STEPS_MISSING', message: 'flow.steps 缺失' });
   }
+  ['loginSuccessSelector', 'enterpriseTaxNumberSelector', 'invoicePageReadySelector'].forEach((key) => {
+    if (!flow[key]) issues.push({ code: 'FLOW_AUTH_SELECTOR_MISSING', fieldKey: key, message: `${key} 缺失` });
+  });
+  if (flow.region === 'jiangsu-suzhou-red-letter') {
+    ['redConfirmationPageSelector', 'redConfirmationSubmitSelector', 'redConfirmationNumberSelector', 'counterpartyStatusSelector']
+      .forEach((key) => {
+        if (!flow[key]) issues.push({ code: 'FLOW_RED_SELECTOR_MISSING', fieldKey: key, message: `${key} 缺失` });
+      });
+  }
   const targets = flow.fieldTargets || {};
   REQUIRED_FIELD_KEYS.forEach((fieldKey) => {
     if (!hasTarget(targets[fieldKey])) {

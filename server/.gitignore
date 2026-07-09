@@ -1,4 +1,5 @@
 .env
+.env.kms.local
 data/store.json
 data/store.json.tmp
 logs/

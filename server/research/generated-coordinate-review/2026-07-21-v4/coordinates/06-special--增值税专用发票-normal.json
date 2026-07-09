@@ -1,0 +1,630 @@
+{
+  "schemaVersion": 1,
+  "artifactKind": "generated_sample_coordinate_annotation",
+  "evidenceClass": "visual_only",
+  "officialEvidence": false,
+  "status": "agent_a_annotated",
+  "measurementMethod": "agent_visual_annotation_against_generated_background",
+  "generatedBy": {
+    "kind": "agent"
+  },
+  "annotator": "Codex Root Agent",
+  "annotatorAgentTaskId": "/root:generated-coordinate-v4",
+  "coordinateContractVersion": "generated-visual-coordinate-v4",
+  "fieldCrosswalkSha256": "79b6c1b851b3bbd0f2ef966479473a5ecc81f6cc3040e8cc210cbfc5a4c5db9c",
+  "coverageKey": "增值税专用发票::normal",
+  "coverage": {
+    "invoiceType": "增值税专用发票",
+    "businessScenario": "normal"
+  },
+  "templateKey": "special",
+  "variantKey": "增值税专用发票::normal",
+  "pageSizeMm": {
+    "width": 240,
+    "height": 140,
+    "unit": "mm"
+  },
+  "runtimeImage": "/assets/invoice-samples/generated/paper-special.png",
+  "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75",
+  "pixelSize": {
+    "width": 1536,
+    "height": 1024
+  },
+  "coordinateCount": 27,
+  "coordinates": [
+    {
+      "id": "F001",
+      "fieldPath": "form.invoiceName",
+      "label": "发票名称",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 84,
+        "y": 6.72,
+        "w": 72,
+        "h": 5.88
+      },
+      "pixelRect": {
+        "x": 537.6,
+        "y": 49.152,
+        "w": 460.8,
+        "h": 43.008
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F002",
+      "fieldPath": "form.invoiceNumber",
+      "label": "发票号码",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 192,
+        "y": 10.5,
+        "w": 36,
+        "h": 3.92
+      },
+      "pixelRect": {
+        "x": 1228.8,
+        "y": 76.8,
+        "w": 230.4,
+        "h": 28.672
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F003",
+      "fieldPath": "form.invoiceDate",
+      "label": "开票日期",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 192,
+        "y": 16.24,
+        "w": 36,
+        "h": 3.92
+      },
+      "pixelRect": {
+        "x": 1228.8,
+        "y": 118.784,
+        "w": 230.4,
+        "h": 28.672
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F004",
+      "fieldPath": "form.companyName",
+      "label": "购买方",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 27.6,
+        "y": 24.08,
+        "w": 84,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 176.64,
+        "y": 176.128,
+        "w": 537.6,
+        "h": 30.72
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F005",
+      "fieldPath": "form.taxNumber",
+      "label": "税号",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 37.2,
+        "y": 29.82,
+        "w": 74.4,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 238.08,
+        "y": 218.112,
+        "w": 476.16,
+        "h": 30.72
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F006",
+      "fieldPath": "seller.companyName",
+      "label": "销售方名称",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 136.8,
+        "y": 24.08,
+        "w": 86.4,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 875.52,
+        "y": 176.128,
+        "w": 552.96,
+        "h": 30.72
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F007",
+      "fieldPath": "seller.taxNumber",
+      "label": "销售方税号",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 148.8,
+        "y": 29.82,
+        "w": 74.4,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 952.32,
+        "y": 218.112,
+        "w": 476.16,
+        "h": 30.72
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F008",
+      "fieldPath": "seller.addressPhone",
+      "label": "销售方地址电话",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 148.8,
+        "y": 35.42,
+        "w": 74.4,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 952.32,
+        "y": 259.072,
+        "w": 476.16,
+        "h": 30.72
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F009",
+      "fieldPath": "seller.bankAccount",
+      "label": "销售方开户行账号",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 148.8,
+        "y": 41.02,
+        "w": 74.4,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 952.32,
+        "y": 300.032,
+        "w": 476.16,
+        "h": 30.72
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F010",
+      "fieldPath": "items.0.name",
+      "label": "项目",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 22.32,
+        "y": 53.48,
+        "w": 45.6,
+        "h": 4.76
+      },
+      "pixelRect": {
+        "x": 142.848,
+        "y": 391.168,
+        "w": 291.84,
+        "h": 34.816
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F011",
+      "fieldPath": "items.0.specification",
+      "label": "规格",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 70.08,
+        "y": 53.48,
+        "w": 22.32,
+        "h": 4.76
+      },
+      "pixelRect": {
+        "x": 448.512,
+        "y": 391.168,
+        "w": 142.848,
+        "h": 34.816
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F012",
+      "fieldPath": "items.0.unit",
+      "label": "单位",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 94.32,
+        "y": 53.48,
+        "w": 12,
+        "h": 4.76
+      },
+      "pixelRect": {
+        "x": 603.648,
+        "y": 391.168,
+        "w": 76.8,
+        "h": 34.816
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F013",
+      "fieldPath": "items.0.quantity",
+      "label": "数量",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 108.48,
+        "y": 53.48,
+        "w": 19.44,
+        "h": 4.76
+      },
+      "pixelRect": {
+        "x": 694.272,
+        "y": 391.168,
+        "w": 124.416,
+        "h": 34.816
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F014",
+      "fieldPath": "items.0.unitPrice",
+      "label": "单价",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 129.6,
+        "y": 53.48,
+        "w": 19.2,
+        "h": 4.76
+      },
+      "pixelRect": {
+        "x": 829.44,
+        "y": 391.168,
+        "w": 122.88,
+        "h": 34.816
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F015",
+      "fieldPath": "items.0.amount",
+      "label": "金额",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 151.2,
+        "y": 53.48,
+        "w": 28.8,
+        "h": 4.76
+      },
+      "pixelRect": {
+        "x": 967.68,
+        "y": 391.168,
+        "w": 184.32,
+        "h": 34.816
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F016",
+      "fieldPath": "items.0.taxRate",
+      "label": "税率/征收率",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 183.12,
+        "y": 53.48,
+        "w": 16.8,
+        "h": 4.76
+      },
+      "pixelRect": {
+        "x": 1171.968,
+        "y": 391.168,
+        "w": 107.52,
+        "h": 34.816
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F017",
+      "fieldPath": "items.0.taxAmount",
+      "label": "税额",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 202.8,
+        "y": 53.48,
+        "w": 27.6,
+        "h": 4.76
+      },
+      "pixelRect": {
+        "x": 1297.92,
+        "y": 391.168,
+        "w": 176.64,
+        "h": 34.816
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F018",
+      "fieldPath": "totals.amountWithoutTax",
+      "label": "合计金额",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 180,
+        "y": 91.42,
+        "w": 49.2,
+        "h": 4.76
+      },
+      "pixelRect": {
+        "x": 1152,
+        "y": 668.672,
+        "w": 314.88,
+        "h": 34.816
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F019",
+      "fieldPath": "totals.taxAmount",
+      "label": "合计税额",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 180,
+        "y": 98,
+        "w": 49.2,
+        "h": 4.76
+      },
+      "pixelRect": {
+        "x": 1152,
+        "y": 716.8,
+        "w": 314.88,
+        "h": 34.816
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F020",
+      "fieldPath": "totals.uppercaseAmount",
+      "label": "价税合计大写",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 32.4,
+        "y": 91.7,
+        "w": 110.4,
+        "h": 5.6
+      },
+      "pixelRect": {
+        "x": 207.36,
+        "y": 670.72,
+        "w": 706.56,
+        "h": 40.96
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F021",
+      "fieldPath": "totals.amountWithTax",
+      "label": "价税合计",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 180,
+        "y": 104.3,
+        "w": 49.2,
+        "h": 4.76
+      },
+      "pixelRect": {
+        "x": 1152,
+        "y": 762.88,
+        "w": 314.88,
+        "h": 34.816
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F022",
+      "fieldPath": "form.remark",
+      "label": "备注",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 16.8,
+        "y": 110.6,
+        "w": 212.4,
+        "h": 11.2
+      },
+      "pixelRect": {
+        "x": 107.52,
+        "y": 808.96,
+        "w": 1359.36,
+        "h": 81.92
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F023",
+      "fieldPath": "form.drawer",
+      "label": "开票人",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 139.2,
+        "y": 124.6,
+        "w": 28.8,
+        "h": 3.92
+      },
+      "pixelRect": {
+        "x": 890.88,
+        "y": 911.36,
+        "w": 184.32,
+        "h": 28.672
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F024",
+      "fieldPath": "form.address",
+      "label": "购买方注册地址",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 37.2,
+        "y": 35.42,
+        "w": 43.2,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 238.08,
+        "y": 259.072,
+        "w": 276.48,
+        "h": 30.72
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F025",
+      "fieldPath": "form.phone",
+      "label": "购买方电话",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 82.8,
+        "y": 35.42,
+        "w": 28.8,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 529.92,
+        "y": 259.072,
+        "w": 184.32,
+        "h": 30.72
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F026",
+      "fieldPath": "form.bankName",
+      "label": "购买方开户银行",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 37.2,
+        "y": 41.02,
+        "w": 43.2,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 238.08,
+        "y": 300.032,
+        "w": 276.48,
+        "h": 30.72
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    },
+    {
+      "id": "F027",
+      "fieldPath": "form.bankAccount",
+      "label": "购买方银行账号",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 82.8,
+        "y": 41.02,
+        "w": 28.8,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 529.92,
+        "y": 300.032,
+        "w": 184.32,
+        "h": 30.72
+      },
+      "coordinateProfile": "paper",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75"
+    }
+  ]
+}

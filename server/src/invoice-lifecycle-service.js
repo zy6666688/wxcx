@@ -2,6 +2,7 @@
 
 const { readBusinessState, updateBusinessState } = require('./repositories/business-repository');
 const { invoiceLifecycleActionDefinitions } = require('../../utils/tax-standard-config');
+const { assertRealIssuanceAllowed } = require('./product-mode');
 
 const REASON_LABELS = {
   invoice_error: '开票有误',
@@ -86,6 +87,8 @@ function buildLifecycleAction(request, input, identity) {
   const reason = String(input.reason || '').trim();
   const redConfirmationNo = String(input.redConfirmationNo || '').trim();
   const redInvoiceNumber = String(input.redInvoiceNumber || '').trim();
+  const counterpartyConfirmationRequired = validation.actionType === 'red_letter'
+    && (yes(input.buyerUsageConfirmed) || yes(input.buyerBooked));
   return {
     id: createId('lifecycle'),
     tenantId: request.tenantId,
@@ -106,7 +109,14 @@ function buildLifecycleAction(request, input, identity) {
     reissueRequestId: String(input.reissueRequestId || '').trim(),
     cancelConfirmationAllowed: Boolean(redConfirmationNo && !redInvoiceNumber),
     sourceActionId: String(input.sourceActionId || '').trim(),
-    status: 'pending',
+    status: validation.actionType === 'red_letter'
+      ? (counterpartyConfirmationRequired ? 'confirmation_required' : 'confirmed')
+      : 'pending',
+    confirmationStatus: validation.actionType === 'red_letter'
+      ? (counterpartyConfirmationRequired ? 'required' : 'not_required')
+      : '',
+    requiresCounterpartyConfirmation: counterpartyConfirmationRequired,
+    confirmationEvidenceReference: '',
     sourceIds: validation.definition.sourceIds,
     warnings: validation.warnings,
     note: String(input.note || '').trim().slice(0, 300),
@@ -114,6 +124,76 @@ function buildLifecycleAction(request, input, identity) {
     createdAt: now,
     updatedAt: now
   };
+}
+
+async function createRedConfirmationSheet(identity, actionId, input = {}) {
+  assertRealIssuanceAllowed();
+  return updateBusinessState((store) => {
+    const action = (store.invoiceLifecycleActions || []).find((item) => item.id === actionId
+      && item.actionType === 'red_letter'
+      && (identity.allTenants || item.tenantId === identity.tenantId));
+    if (!action) throw Object.assign(new Error('红字处理单不存在'), { statusCode: 404 });
+    const automation = (store.automationJobs || []).find((item) => item.invoiceRequestId === action.invoiceRequestId
+      && ['waiting_owner_approval', 'approved', 'vm_assigned', 'waiting_tax_auth', 'creating_confirmation', 'waiting_counterparty', 'confirmed', 'filling', 'precheck_waiting_confirm', 'submitting'].includes(item.status));
+    if (automation) throw Object.assign(new Error('该红字申请已进入 VM 自动化，确认单只能由税局页面证据推进'), { statusCode: 409, code: 'RED_CONFIRMATION_AGENT_REQUIRED' });
+    if (action.status !== 'confirmation_required') {
+      throw Object.assign(new Error('当前红字处理单不等待创建确认单'), { statusCode: 409, code: 'RED_CONFIRMATION_STATUS_INVALID' });
+    }
+    const evidenceReference = String(input.evidenceReference || '').trim();
+    const redConfirmationNo = String(input.redConfirmationNo || '').trim();
+    const reason = String(input.reason || '').trim();
+    if (!evidenceReference || !redConfirmationNo || !reason) {
+      throw Object.assign(new Error('创建确认单必须填写确认单编号、证据引用和原因'), { statusCode: 400, code: 'RED_CONFIRMATION_EVIDENCE_REQUIRED' });
+    }
+    action.redConfirmationNo = redConfirmationNo;
+    action.confirmationStatus = 'waiting_counterparty';
+    action.confirmationSheetEvidenceReference = evidenceReference;
+    action.confirmationSheetReason = reason;
+    action.confirmationSheetCreatedBy = String(identity.displayName || identity.accountId || '').trim();
+    action.confirmationSheetCreatedAt = new Date().toISOString();
+    action.status = 'waiting_counterparty';
+    action.updatedAt = action.confirmationSheetCreatedAt;
+    const request = (store.invoiceRequests || []).find((item) => item.id === action.invoiceRequestId);
+    if (request) {
+      request.redLetterStatus = action.status;
+      request.updatedAt = action.updatedAt;
+    }
+    return action;
+  });
+}
+
+async function confirmRedLetterAction(identity, actionId, input = {}) {
+  assertRealIssuanceAllowed();
+  return updateBusinessState((store) => {
+    const action = (store.invoiceLifecycleActions || []).find((item) => item.id === actionId
+      && item.actionType === 'red_letter'
+      && (identity.allTenants || item.tenantId === identity.tenantId));
+    if (!action) throw Object.assign(new Error('红字处理单不存在'), { statusCode: 404 });
+    const automation = (store.automationJobs || []).find((item) => item.invoiceRequestId === action.invoiceRequestId
+      && ['waiting_owner_approval', 'approved', 'vm_assigned', 'waiting_tax_auth', 'creating_confirmation', 'waiting_counterparty', 'confirmed', 'filling', 'precheck_waiting_confirm', 'submitting'].includes(item.status));
+    if (automation) throw Object.assign(new Error('该红字申请已进入 VM 自动化，对方确认只能由税局页面证据推进'), { statusCode: 409, code: 'RED_CONFIRMATION_AGENT_REQUIRED' });
+    if (action.status !== 'waiting_counterparty') {
+      throw Object.assign(new Error('当前红字处理单不等待对方确认'), { statusCode: 409, code: 'RED_CONFIRMATION_STATUS_INVALID' });
+    }
+    const evidenceReference = String(input.counterpartyEvidenceReference || input.evidenceReference || '').trim();
+    const reason = String(input.reason || '').trim();
+    if (!evidenceReference || !reason || !action.redConfirmationNo) {
+      throw Object.assign(new Error('对方确认必须填写证据引用和原因，且确认单编号必须已登记'), { statusCode: 400, code: 'RED_CONFIRMATION_EVIDENCE_REQUIRED' });
+    }
+    action.confirmationStatus = 'confirmed';
+    action.confirmationEvidenceReference = evidenceReference;
+    action.confirmedBy = String(identity.displayName || identity.accountId || '').trim();
+    action.confirmedAt = new Date().toISOString();
+    action.confirmationReason = reason;
+    action.status = 'confirmed';
+    action.updatedAt = action.confirmedAt;
+    const request = (store.invoiceRequests || []).find((item) => item.id === action.invoiceRequestId);
+    if (request) {
+      request.redLetterStatus = action.status;
+      request.updatedAt = action.updatedAt;
+    }
+    return action;
+  });
 }
 
 async function listInvoiceLifecycleActions(identity, requestId) {
@@ -128,6 +208,7 @@ async function listInvoiceLifecycleActions(identity, requestId) {
 }
 
 async function createInvoiceLifecycleAction(identity, requestId, input = {}) {
+  assertRealIssuanceAllowed();
   return updateBusinessState((store) => {
     const request = (store.invoiceRequests || []).find((item) => item.id === requestId);
     if (!request || (!identity.allTenants && request.tenantId !== identity.tenantId)) {
@@ -145,6 +226,8 @@ async function createInvoiceLifecycleAction(identity, requestId, input = {}) {
 
 module.exports = {
   buildLifecycleAction,
+  confirmRedLetterAction,
+  createRedConfirmationSheet,
   createInvoiceLifecycleAction,
   listInvoiceLifecycleActions,
   validateLifecycleAction

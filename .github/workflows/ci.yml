@@ -5,6 +5,58 @@ on:
   pull_request:
 
 jobs:
+  sample-only-fast-gate:
+    name: sample-only fast production-surface gate
+    runs-on: ubuntu-latest
+    env:
+      MINIPROGRAM_API_BASE_URL: ${{ vars.MINIPROGRAM_API_BASE_URL }}
+      WECHAT_APP_ID: ${{ vars.WECHAT_APP_ID }}
+      MINIPROGRAM_OUTPUT_DIR: ${{ github.workspace }}/dist/miniprogram-sample-only
+      SAMPLE_ONLY_IMAGE: quchuang-invoice:sample-only-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Require the registered production mini-program API origin
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${MINIPROGRAM_API_BASE_URL}" || -z "${WECHAT_APP_ID}" ]]; then
+            echo 'Repository variables MINIPROGRAM_API_BASE_URL and WECHAT_APP_ID are required.' >&2
+            exit 1
+          fi
+          node - <<'NODE'
+          const value = process.env.MINIPROGRAM_API_BASE_URL;
+          const url = new URL(value);
+          const forbidden = url.protocol !== 'https:'
+            || url.username || url.password || url.port
+            || url.pathname !== '/' || url.search || url.hash
+            || /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local)$/i.test(url.hostname);
+          if (forbidden) throw new Error('MINIPROGRAM_API_BASE_URL must be one registered public HTTPS origin without credentials, a port, path, query, or fragment');
+          NODE
+      - name: Install locked server dependencies
+        working-directory: server
+        run: npm ci
+      - name: Run sample-only surface, auth and artifact loop
+        working-directory: server
+        env:
+          SAMPLE_ARTIFACT_GENERATED_AT: '1970-01-01T00:00:00.000Z'
+        run: npm run loop:check:sample-only
+      - name: Verify WeChat tenant isolation regression
+        working-directory: server
+        run: node test/auth-tenant-boundary.test.js
+      - name: Audit production dependencies
+        working-directory: server
+        run: npm audit --omit=dev
+      - name: Build the minimal sample-only runtime image
+        run: docker build --pull --tag "$SAMPLE_ONLY_IMAGE" .
+      - name: Audit the final image contents and loaded module graph
+        working-directory: server
+        run: npm run artifact:audit:sample-only:image
+
   server:
     runs-on: windows-latest
     defaults:
@@ -15,6 +67,121 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - run: npm test
-      - run: npm run prod:check
+      - run: npm run test:runtime
+      - run: npx playwright install chromium
+      - run: npm run test:stage-a
+      - run: npm run test:stage-b
+      - run: npm run test:red-process
+      - run: npm run test:local-vm
+      - run: npm run automation:validate-flow
+      - run: npm run automation:validate-red-flow
+      - run: npm run issuer:build
+      - run: node research/tenant-isolation-probe.js
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-pass
+          POSTGRES_DB: invoice_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d invoice_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: server
+    env:
+      STORAGE_BACKEND: postgres
+      DATABASE_URL: postgresql://postgres:ci-pass@127.0.0.1:5432/invoice_ci
+      CORE_STORE_MODE: typed
+      HOT_STORE_MODE: direct
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run test:postgres
+      - run: npm run test:hot-postgres
+      - run: node research/concurrency-probe.js --postgres
+
+  infrastructure-contracts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Start Redis, OSS-compatible storage and ClamAV
+        working-directory: .
+        run: |
+          docker compose -f docker-compose.preprod.yml up -d --wait redis minio clamav clamav-http
+          docker compose -f docker-compose.preprod.yml run --rm minio-init
+      - run: npm run test:redis
+        env:
+          REDIS_URL: redis://127.0.0.1:6379/0
+          REQUIRE_EXTERNAL_TESTS: 1
+      - run: npm run test:events-multi-instance
+        env:
+          REDIS_URL: redis://127.0.0.1:6379/0
+      - run: npm run test:s3
+        env:
+          FILE_STORAGE_PROVIDER: s3
+          S3_ENDPOINT: http://127.0.0.1:9000
+          S3_REGION: cn-suzhou
+          S3_BUCKET: invoice-preprod
+          S3_ACCESS_KEY_ID: invoice_minio
+          S3_SECRET_ACCESS_KEY: invoice_minio_password
+          S3_FORCE_PATH_STYLE: 1
+          REQUIRE_EXTERNAL_TESTS: 1
+      - run: npm run test:clamav
+        env:
+          CLAMAV_URL: http://127.0.0.1:3311/scan
+          REQUIRE_EXTERNAL_TESTS: 1
+      - name: Stop infrastructure
+        if: always()
+        working-directory: .
+        run: docker compose -f docker-compose.preprod.yml down -v
+
+  deployment-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.1'
+          cache: false
+      - name: Validate every GitHub Actions workflow
+        working-directory: .
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/*.yml
+      - name: Validate scripts and Compose
+        env:
+          APP_DOMAIN: invoice.example.invalid
+          APP_IMAGE_DIGEST: sha256:0000000000000000000000000000000000000000000000000000000000000000
+          CADDY_IMAGE_DIGEST: sha256:0000000000000000000000000000000000000000000000000000000000000000
+          CLAMAV_IMAGE_DIGEST: sha256:0000000000000000000000000000000000000000000000000000000000000000
+        run: |
+          cp server/.env.production.example server/.env.production.local
+          node --check server/src/ops/backup-production.js
+          node --check server/src/ops/restore-production.js
+          node --check server/src/ops/deploy-check.js
+          docker compose -f docker-compose.production.yml config --quiet
+      - name: Build non-root production image
+        run: docker build -t quchuang-invoice:ci .

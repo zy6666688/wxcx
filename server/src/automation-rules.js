@@ -1,10 +1,19 @@
 const config = require('./config');
+const {
+  attachBlockingReasons,
+  blockingReasonsFromChecks
+} = require('./blocking-reason-service');
 
 const AGENT_TRANSITIONS = {
   vm_assigned: ['waiting_tax_auth', 'failed', 'manual_required'],
-  waiting_tax_auth: ['waiting_tax_auth', 'filling', 'failed', 'manual_required'],
-  filling: ['filling', 'precheck_waiting_confirm', 'failed', 'manual_required'],
+  waiting_tax_auth: ['waiting_tax_auth', 'creating_confirmation', 'filling', 'failed', 'manual_required'],
+  creating_confirmation: ['creating_confirmation', 'waiting_counterparty', 'confirmed', 'failed', 'manual_required'],
+  waiting_counterparty: ['waiting_counterparty', 'confirmed', 'failed', 'manual_required'],
+  confirmed: ['filling', 'failed', 'manual_required'],
+  filling: ['filling', 'precheck_waiting_confirm', 'precheck_completed', 'failed', 'manual_required'],
   precheck_waiting_confirm: ['precheck_waiting_confirm', 'failed', 'manual_required'],
+  precheck_completed: [],
+  owner_rejected: [],
   submitting: ['submitting', 'issued', 'failed', 'manual_required']
 };
 
@@ -36,11 +45,17 @@ function fail(message, code, statusCode = 409) {
   const error = new Error(message);
   error.code = code;
   error.statusCode = statusCode;
-  throw error;
+  throw attachBlockingReasons(error);
 }
 
 function validateRequestForAutomation(request = {}) {
   const blocked = (request.submissionChecks || []).filter((check) => check.status === 'blocked');
+  if (blocked.length) {
+    const error = new Error(`申请仍有阻断项：${blocked.map((check) => check.title || check.key).join('、')}`);
+    error.code = 'AUTOMATION_REQUEST_BLOCKED';
+    error.statusCode = 409;
+    throw attachBlockingReasons(error, blockingReasonsFromChecks(blocked, 'submission'));
+  }
   if (blocked.length) {
     fail(`申请仍有阻断项：${blocked.map((check) => check.title || check.key).join('、')}`, 'AUTOMATION_REQUEST_BLOCKED');
   }
@@ -58,7 +73,15 @@ function validateRequestForAutomation(request = {}) {
   }
 }
 
+function validateTaxPortalLoginForAutomation(source = {}) {
+  const taxPortalLogin = source.taxPortalLogin || {};
+  if (!taxPortalLogin.account || !taxPortalLogin.portalUrl || taxPortalLogin.hasPassword !== true) {
+    fail('企业身份证缺少税局账号、入口 URL 或登录密码，不能启动全自动税局登录', 'AUTOMATION_TAX_LOGIN_CONFIG_MISSING');
+  }
+}
+
 function validatePayloadForAutomation(payload = {}) {
+  validateTaxPortalLoginForAutomation(payload);
   const missing = (payload.automationFields || []).filter((field) => field.required && !String(field.value || '').trim());
   if (missing.length) {
     fail(`自动化字段缺失：${missing.map((field) => field.label).join('、')}`, 'AUTOMATION_FIELDS_MISSING');
@@ -79,8 +102,8 @@ function assertCanFill(job, input = {}) {
 }
 
 function assertCanPrecheck(input = {}) {
-  if (!input.screenshotPath) {
-    fail('提交前预检必须上传税局页面截图', 'PRECHECK_SCREENSHOT_REQUIRED');
+  if (!input.evidenceFileId) {
+    fail('提交前预检必须上传中央证据文件', 'PRECHECK_EVIDENCE_REQUIRED');
   }
   if (input.fieldComparisonPassed !== true) {
     fail('提交前字段比对未通过，不能等待放行', 'FIELD_COMPARISON_REQUIRED');
@@ -90,7 +113,7 @@ function assertCanPrecheck(input = {}) {
 function assertCanConfirmSubmit(job) {
   if (!job.taxAuthPassed) fail('税务局验证未通过，不能放行提交', 'TAX_AUTH_REQUIRED');
   if (job.fieldComparisonPassed !== true) fail('字段比对未通过，不能放行提交', 'FIELD_COMPARISON_REQUIRED');
-  if (!job.precheckScreenshotPath) fail('缺少提交前截图，不能放行提交', 'PRECHECK_SCREENSHOT_REQUIRED');
+  if (!job.precheckEvidenceFileId) fail('缺少提交前中央证据，不能放行提交', 'PRECHECK_EVIDENCE_REQUIRED');
 }
 
 function assertCanCompleteSuccess(job) {
@@ -99,13 +122,25 @@ function assertCanCompleteSuccess(job) {
   if (!config.realTaxSubmitEnabled) fail('REAL_TAX_SUBMIT_ENABLED 未开启，不能回写真实自动开票成功', 'REAL_TAX_SUBMIT_DISABLED');
 }
 
+function assertValidIssueResult(input = {}) {
+  if (!String(input.submitPermitId || '').trim()
+    || !String(input.formalInvoiceNumber || '').trim()
+    || !Array.isArray(input.formalInvoiceFileIds)
+    || !input.formalInvoiceFileIds.length
+    || !String(input.resultEvidenceFileId || '').trim()) {
+    fail('真实开票成功回写必须包含提交许可、正式票号、正式文件和结果证据', 'ISSUER_PROVIDER_INVALID_RESPONSE');
+  }
+}
+
 module.exports = {
   assertAgentTransition,
   assertCanCompleteSuccess,
   assertCanConfirmSubmit,
   assertCanFill,
   assertCanPrecheck,
+  assertValidIssueResult,
   getAutomationRules: () => RULESET,
   validatePayloadForAutomation,
+  validateTaxPortalLoginForAutomation,
   validateRequestForAutomation
 };

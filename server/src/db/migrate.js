@@ -1,9 +1,12 @@
 const config = require('../config');
-const { migrateSqlite } = require('./sqlite-store');
+const { isSampleOnlyBuild } = require('../runtime-artifact-contract');
+const sampleOnlyBuild = isSampleOnlyBuild();
+const migrateSqlite = sampleOnlyBuild ? null : require('./sqlite-store').migrateSqlite;
 const { migratePostgres } = require('./postgres-store');
 
 async function main() {
   if (config.storageBackend === 'sqlite') {
+    if (!migrateSqlite) throw new Error('production_sample_only 构建仅允许执行 PostgreSQL 迁移');
     console.log(JSON.stringify(migrateSqlite(), null, 2));
     return;
   }

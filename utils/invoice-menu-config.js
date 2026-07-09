@@ -22,7 +22,7 @@ const DEFAULT_INVOICE_MENU_CATEGORIES = [
         title: '财税/咨询',
         subtitle: '咨询、顾问、财税服务',
         invoiceType: '增值税电子普通发票',
-        itemName: '*现代服务*财税咨询服务费',
+        itemName: '*生产生活服务*财税咨询服务费',
         specification: '',
         unit: '项',
         defaultQuantity: '1',
@@ -49,7 +49,7 @@ const DEFAULT_INVOICE_MENU_CATEGORIES = [
         title: '代理记账',
         subtitle: '代账、记账、申报服务',
         invoiceType: '增值税电子普通发票',
-        itemName: '*现代服务*代理记账费',
+        itemName: '*生产生活服务*代理记账费',
         specification: '',
         unit: '项',
         defaultQuantity: '1',
@@ -76,7 +76,7 @@ const DEFAULT_INVOICE_MENU_CATEGORIES = [
         title: '技术服务',
         subtitle: '软件、系统、信息技术',
         invoiceType: '增值税电子普通发票',
-        itemName: '*信息技术服务*技术服务费',
+        itemName: '*生产生活服务*技术服务费',
         specification: '',
         unit: '项',
         defaultQuantity: '1',
@@ -193,7 +193,7 @@ const DEFAULT_INVOICE_MENU_CATEGORIES = [
         title: '广告设计',
         subtitle: '广告、推广、设计制作',
         invoiceType: '增值税电子普通发票',
-        itemName: '*现代服务*广告服务费',
+        itemName: '*生产生活服务*广告服务费',
         specification: '',
         unit: '项',
         defaultQuantity: '1',
@@ -295,6 +295,21 @@ function normalizeStringList(input) {
   return Array.isArray(input) ? input.map((value) => String(value).trim()).filter(Boolean) : [];
 }
 
+function normalizeItemNameToCurrentTaxCategory(value) {
+  let itemName = String(value || '').trim();
+  if (!itemName) return '';
+  DEFAULT_TAX_MAPPINGS.forEach((mapping) => {
+    [mapping.itemPrefix, ...(mapping.legacyItemPrefixes || [])]
+      .filter(Boolean)
+      .forEach((prefix) => {
+        if ((mapping.legacyItemPrefixes || []).includes(prefix) && itemName.startsWith(prefix)) {
+          itemName = `${mapping.itemPrefix}${itemName.slice(prefix.length)}`;
+        }
+      });
+  });
+  return itemName;
+}
+
 function normalizeCategory(input = {}, index = 0) {
   const id = String(input.id || input.key || `category-${index + 1}`).trim();
   return {
@@ -321,7 +336,7 @@ function normalizeMenuItem(input = {}, index = 0, fallbackCategoryId = 'common')
     title: String(input.title || input.itemName || '自定义项目').trim(),
     subtitle: String(input.subtitle || '').trim(),
     invoiceType: String(input.invoiceType || '增值税电子普通发票').trim(),
-    itemName: String(input.itemName || '').trim(),
+    itemName: normalizeItemNameToCurrentTaxCategory(input.itemName),
     specification: String(input.specification || '').trim(),
     unit: String(input.unit || '项').trim(),
     defaultQuantity: quantity,
@@ -437,6 +452,7 @@ module.exports = {
   flattenMenuItems,
   findMenuItem,
   mergeWithDefaultInvoiceMenu,
+  normalizeItemNameToCurrentTaxCategory,
   normalizeInvoiceMenu,
   normalizeMenuItem,
   normalizeRequires

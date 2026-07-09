@@ -1,15 +1,17 @@
-const net = require('node:net');
+const fs = require('node:fs');
+const { createClient } = require('redis');
 const config = require('./config');
+
+const clients = new Map();
 
 function parseRedisUrl(redisUrl) {
   try {
     const url = new URL(redisUrl);
-    if (!['redis:', 'rediss:'].includes(url.protocol)) {
-      throw new Error('REDIS_URL 必须使用 redis:// 或 rediss://');
-    }
+    if (!['redis:', 'rediss:'].includes(url.protocol)) throw new Error('REDIS_URL 必须使用 redis:// 或 rediss://');
     return {
       host: url.hostname,
       port: Number(url.port || 6379),
+      username: decodeURIComponent(url.username || ''),
       password: decodeURIComponent(url.password || ''),
       tls: url.protocol === 'rediss:'
     };
@@ -21,96 +23,95 @@ function parseRedisUrl(redisUrl) {
   }
 }
 
-function encodeRedisCommand(parts) {
-  return `*${parts.length}\r\n${parts.map((part) => {
-    const value = String(part);
-    return `$${Buffer.byteLength(value)}\r\n${value}\r\n`;
-  }).join('')}`;
+function timeout(promise, timeoutMs) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Object.assign(new Error('Redis 命令超时'), { code: 'REDIS_TIMEOUT' })), timeoutMs);
+      timer.unref?.();
+    })
+  ]).finally(() => clearTimeout(timer));
 }
 
-function checkRedis(options = {}) {
+function getRedisClient(options = {}) {
   const redisUrl = options.redisUrl || config.redisUrl;
-  const timeoutMs = Number(options.timeoutMs || 2000);
-  if (!redisUrl) {
-    return Promise.resolve({
-      configured: false,
-      ok: false,
-      code: 'REDIS_NOT_CONFIGURED',
-      message: 'REDIS_URL 未配置'
-    });
-  }
-
+  if (!redisUrl) throw Object.assign(new Error('REDIS_URL 未配置'), { code: 'REDIS_NOT_CONFIGURED' });
+  const caFile = options.caFile || config.redisCaFile || '';
+  const cacheKey = `${redisUrl}\n${caFile}`;
+  if (clients.has(cacheKey)) return clients.get(cacheKey);
   const target = parseRedisUrl(redisUrl);
-  if (target.tls) {
-    return Promise.resolve({
-      configured: true,
-      ok: false,
-      code: 'REDIS_TLS_NOT_SUPPORTED',
-      message: '当前内置 Redis 检查暂不支持 rediss://，请使用 redis:// 或外部监控验证 TLS Redis'
-    });
-  }
-
-  return new Promise((resolve) => {
-    const socket = net.createConnection({ host: target.host, port: target.port });
-    let settled = false;
-    let buffer = '';
-
-    function finish(result) {
-      if (settled) return;
-      settled = true;
-      socket.destroy();
-      resolve(result);
+  const socket = {
+    connectTimeout: Number(options.timeoutMs || 3000),
+    reconnectStrategy(retries) {
+      return Math.min(100 + (retries * 100), 2000);
     }
-
-    socket.setTimeout(timeoutMs);
-    socket.on('connect', () => {
-      if (target.password) {
-        socket.write(encodeRedisCommand(['AUTH', target.password]));
-      }
-      socket.write(encodeRedisCommand(['PING']));
-    });
-    socket.on('data', (chunk) => {
-      buffer += chunk.toString('utf8');
-      if (buffer.includes('+PONG')) {
-        finish({
-          configured: true,
-          ok: true,
-          code: 'REDIS_OK',
-          message: 'Redis PING 正常',
-          host: target.host,
-          port: target.port
-        });
-      } else if (buffer.includes('-ERR') || buffer.includes('-NOAUTH') || buffer.includes('-WRONGPASS')) {
-        finish({
-          configured: true,
-          ok: false,
-          code: 'REDIS_AUTH_FAILED',
-          message: buffer.split('\r\n')[0].replace(/^-/, '') || 'Redis 认证失败',
-          host: target.host,
-          port: target.port
-        });
-      }
-    });
-    socket.on('timeout', () => finish({
-      configured: true,
-      ok: false,
-      code: 'REDIS_TIMEOUT',
-      message: 'Redis 连接超时',
-      host: target.host,
-      port: target.port
-    }));
-    socket.on('error', (error) => finish({
-      configured: true,
-      ok: false,
-      code: 'REDIS_UNAVAILABLE',
-      message: error.message,
-      host: target.host,
-      port: target.port
-    }));
+  };
+  if (target.tls) {
+    socket.tls = true;
+    socket.servername = target.host;
+    socket.rejectUnauthorized = options.rejectUnauthorized !== false;
+    if (caFile) socket.ca = fs.readFileSync(caFile, 'utf8');
+  }
+  const client = createClient({
+    url: redisUrl,
+    socket,
+    disableClientInfo: true,
+    disableOfflineQueue: true
   });
+  client.on('error', () => {});
+  clients.set(cacheKey, client);
+  return client;
+}
+
+async function redisCommand(parts, options = {}) {
+  const client = getRedisClient(options);
+  const timeoutMs = Number(options.timeoutMs || 3000);
+  try {
+    if (!client.isOpen) await timeout(client.connect(), timeoutMs);
+    return await timeout(client.sendCommand(parts.map(String)), timeoutMs);
+  } catch (error) {
+    error.code = error.code || 'REDIS_UNAVAILABLE';
+    throw error;
+  }
+}
+
+async function closeRedisClients() {
+  const pending = [];
+  for (const client of clients.values()) {
+    if (client.isOpen) pending.push(Promise.resolve().then(() => client.destroy()).catch(() => {}));
+  }
+  clients.clear();
+  await Promise.all(pending);
+}
+
+async function checkRedis(options = {}) {
+  const redisUrl = options.redisUrl || config.redisUrl;
+  if (!redisUrl) return { configured: false, ok: false, code: 'REDIS_NOT_CONFIGURED', message: 'REDIS_URL 未配置' };
+  try {
+    const target = parseRedisUrl(redisUrl);
+    const reply = await redisCommand(['PING'], options);
+    const caConfigured = Boolean(options.caFile || config.redisCaFile);
+    const secure = config.nodeEnv !== 'production' || (target.tls && caConfigured);
+    return {
+      configured: true,
+      ok: reply === 'PONG' && secure,
+      code: reply !== 'PONG' ? 'REDIS_BAD_RESPONSE' : secure ? 'REDIS_OK' : 'REDIS_TLS_REQUIRED',
+      message: reply !== 'PONG' ? `Redis 响应异常：${reply}` : secure ? 'Redis TLS PING 正常' : '生产 Redis 未启用 TLS 或未配置 CA',
+      host: target.host,
+      port: target.port,
+      tls: target.tls,
+      caConfigured
+    };
+  } catch (error) {
+    return { configured: true, ok: false, code: error.code || 'REDIS_UNAVAILABLE', message: error.message };
+  }
 }
 
 module.exports = {
   checkRedis,
-  parseRedisUrl
+  closeRedisClients,
+  getRedisClient,
+  parseRedisUrl,
+  redisCommand
 };

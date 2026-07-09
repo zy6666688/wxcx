@@ -1,15 +1,58 @@
 {
   "pages": [
+    "pages/daily/index",
+    "pages/todo/index",
+    "pages/notice/index",
+    "pages/me/index",
+    "pages/company-settings/index",
+    "pages/legal/index",
+    "pages/record/index",
+    "pages/red-letter/index",
+    "pages/business/index",
+    "pages/scan/index",
     "pages/invoice/index",
     "pages/batch/index",
-    "pages/profile/index"
+    "pages/inventory/index",
+    "pages/tax-reporting/index"
   ],
   "window": {
-    "navigationBarTitleText": "开票确认助手",
-    "navigationBarBackgroundColor": "#fff5ec",
+    "navigationBarTitleText": "趣创开票",
+    "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#f5f6f8",
     "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#9aa0a6",
+    "selectedColor": "#1f5f8b",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/daily/index",
+        "text": "首页",
+        "iconPath": "assets/tabbar/home.png",
+        "selectedIconPath": "assets/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/todo/index",
+        "text": "待办",
+        "iconPath": "assets/tabbar/todo.png",
+        "selectedIconPath": "assets/tabbar/todo-active.png"
+      },
+      {
+        "pagePath": "pages/record/index",
+        "text": "记录",
+        "iconPath": "assets/tabbar/notice.png",
+        "selectedIconPath": "assets/tabbar/notice-active.png"
+      },
+      {
+        "pagePath": "pages/me/index",
+        "text": "我的",
+        "iconPath": "assets/tabbar/me.png",
+        "selectedIconPath": "assets/tabbar/me-active.png"
+      }
+    ]
   },
   "sitemapLocation": "sitemap.json",
   "style": "v2",

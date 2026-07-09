@@ -1,0 +1,141 @@
+<view class="me-page">
+  <view class="hero-card">
+    <view class="hero-main">
+      <view class="hero-kicker">我的工作台</view>
+      <view class="company">{{institutionAccount}}</view>
+      <view class="tax-no">纳税人识别号：{{taxNumber || '未维护'}}</view>
+    </view>
+    <view class="profile-pill {{sellerProfileReady ? 'ok' : 'warn'}}">{{sellerProfileReady ? '就绪' : '待补'}}</view>
+  </view>
+
+  <view class="stats">
+    <view>
+      <text>{{requestCount}}</text>
+      <view>申请总数</view>
+    </view>
+    <view>
+      <text>{{issuedCount}}</text>
+      <view>{{sampleOnly ? '已生成样票' : '已回传'}}</view>
+    </view>
+    <view>
+      <text>{{pendingCount}}</text>
+      <view>处理中</view>
+    </view>
+    <view>
+      <text>{{riskCount}}</text>
+      <view>待处理</view>
+    </view>
+  </view>
+
+  <view wx:if="{{sampleOnly}}" class="section subscription-section">
+    <view class="section-title">免费样票版</view>
+    <view class="subscription-summary">
+      <view>
+        <view class="row-title">每日 100 张新样票</view>
+        <view class="row-sub">修改和重新生成快照不占用新额度；正式提交与支付已关闭</view>
+      </view>
+      <view class="quota-number">{{sampleDraftQuota.remaining}}<text> 张剩余</text></view>
+    </view>
+  </view>
+
+  <view wx:else class="section subscription-section">
+    <view class="section-title">月度开票套餐</view>
+    <view wx:if="{{subscription && subscription.status === 'active'}}" class="subscription-summary">
+      <view>
+        <view class="row-title">{{subscription.planName}} · {{subscription.billingPeriod}}</view>
+        <view class="row-sub">蓝票额度 {{subscription.limit}} 张，已用 {{subscription.consumed}}，预占 {{subscription.reserved}}，未知结果冻结 {{subscription.frozen}}</view>
+      </view>
+      <view class="quota-number">{{subscription.remaining}}<text> 张可用</text></view>
+    </view>
+    <view wx:if="{{!plansAvailable}}" class="payment-closed">
+      <view class="row-title">支付功能暂未开放</view>
+      <view class="row-sub">{{plansUnavailableReason}}</view>
+    </view>
+    <view wx:elif="{{plans.length}}" class="plan-list">
+      <view wx:for="{{plans}}" wx:key="id" class="plan-card">
+        <view class="plan-main">
+          <view class="row-title">{{item.name}}</view>
+          <view class="row-sub">每月 {{item.invoiceQuota}} 张蓝票额度 · 不续费 · 不结转 · 不后付</view>
+        </view>
+        <view class="plan-price">¥{{item.monthlyPrice}}</view>
+        <button
+          size="mini"
+          class="plan-button"
+          data-plan-id="{{item.id}}"
+          disabled="{{subscription && subscription.status === 'active'}}"
+          loading="{{payingPlanId === item.id}}"
+          bindtap="buyPlan"
+        >{{subscription && subscription.status === 'active' ? '本账期已生效' : '购买'}}</button>
+      </view>
+      <view class="refund-note">退款首版走人工审批；红冲、结果核对、历史查询和数据导出不受额度耗尽影响。</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">常用操作</view>
+    <view class="quick-grid">
+      <view class="quick-card primary" bindtap="openManual">
+        <view class="quick-title">手工样票</view>
+        <view class="quick-sub">录入并保存样票</view>
+      </view>
+      <view class="quick-card" bindtap="openRecords">
+        <view class="quick-title">客户管理</view>
+        <view class="quick-sub">购方与样票记录</view>
+      </view>
+      <view class="quick-card" bindtap="openCompanySettings">
+        <view class="quick-title">开票配置</view>
+        <view class="quick-sub">销方资料和码牌</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">系统管理</view>
+    <view class="row" bindtap="openBusiness">
+      <view class="row-main">
+        <view class="row-title">商品管理</view>
+        <view class="row-sub">商品服务项目、税收编码、税率规则</view>
+      </view>
+      <text>›</text>
+    </view>
+    <view class="row" bindtap="openRecords">
+      <view class="row-main">
+        <view class="row-title">客户管理</view>
+        <view class="row-sub">购买方、样票草稿和历史记录</view>
+      </view>
+      <text>›</text>
+    </view>
+    <view class="row" bindtap="openCompanySettings">
+      <view class="row-main">
+        <view class="row-title">开票配置与码牌</view>
+        <view class="row-sub">{{sellerProfileReady ? '销方资料就绪 · 码牌可生成' : '资料待补齐 · 请到中控台维护'}}</view>
+      </view>
+      <text>›</text>
+    </view>
+  </view>
+
+  <view wx:if="{{!sampleOnly}}" class="section">
+    <view class="section-title">发票运营</view>
+    <view class="row" bindtap="openInventory">
+      <view class="row-main">
+        <view class="row-title">发票库存</view>
+        <view class="row-sub">查看库存、申领和分发台账</view>
+      </view>
+      <text>›</text>
+    </view>
+    <view class="row" bindtap="openRedLetter">
+      <view class="row-main">
+        <view class="row-title">红字申请</view>
+        <view class="row-sub">从原蓝票发起冲红；负数票是处理结果</view>
+      </view>
+      <text>›</text>
+    </view>
+    <view class="row" bindtap="openTaxReporting">
+      <view class="row-main">
+        <view class="row-title">抄报管理</view>
+        <view class="row-sub">抄报清卡、汇总统计、监控信息</view>
+      </view>
+      <text>›</text>
+    </view>
+  </view>
+</view>

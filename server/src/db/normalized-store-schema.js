@@ -16,12 +16,18 @@ const COLLECTIONS = [
   ['roles', 'roles', 'array'],
   ['memberRoles', 'member_roles', 'array'],
   ['tenantSettings', 'tenant_settings', 'object'],
+  ['userConsents', 'user_consents', 'array'],
+  ['auditEvents', 'audit_events', 'array'],
+  ['sampleCoordinateDrafts', 'sample_coordinate_drafts', 'array'],
+  ['sellerProfileChangeRequests', 'seller_profile_change_requests', 'array'],
   ['tenantInvitations', 'tenant_invitations', 'array'],
   ['tenantCustomers', 'tenant_customers', 'array'],
   ['fileArchiveJobs', 'file_archive_jobs', 'array'],
   ['fileScanEvents', 'file_scan_events', 'array'],
   ['opsRunReports', 'ops_run_reports', 'array'],
+  ['supportAccessAudit', 'support_access_audit', 'array'],
   ['invoiceMenus', 'invoice_menus', 'object'],
+  ['clientInvoiceMenuItems', 'client_invoice_menu_items', 'array'],
   ['taxMappings', 'tax_mappings', 'object'],
   ['accountSubjects', 'account_subjects', 'object'],
   ['batches', 'batches', 'array'],
@@ -30,8 +36,15 @@ const COLLECTIONS = [
   ['invoiceRequestEvents', 'invoice_request_events', 'array'],
   ['invoiceJobs', 'invoice_jobs', 'array'],
   ['invoiceProviderLogs', 'invoice_provider_logs', 'array'],
+  ['executionPermits', 'execution_permits', 'array'],
+  ['invoiceInventoryLots', 'invoice_inventory_lots', 'array'],
+  ['invoiceInventoryOperations', 'invoice_inventory_operations', 'array'],
+  ['taxReportingRecords', 'tax_reporting_records', 'array'],
   ['automationJobs', 'automation_jobs', 'array'],
   ['automationApprovals', 'automation_approvals', 'array'],
+  ['automationPolicyEvents', 'automation_policy_events', 'array'],
+  ['automationCapabilities', 'automation_capabilities', 'array'],
+  ['taxTerminals', 'tax_terminals', 'array'],
   ['vmPool', 'vm_pool', 'array'],
   ['vmAgents', 'vm_agents', 'array'],
   ['exceptionTasks', 'exception_tasks', 'array'],
@@ -49,6 +62,14 @@ const DERIVED_TABLES = [
   'invoice_request_items',
   'invoice_request_checks'
 ];
+
+// Legal and security evidence is immutable after it reaches durable storage.
+// A stale whole-store snapshot must never rewrite or remove these rows.
+const APPEND_ONLY_TABLES = new Set([
+  'user_consents',
+  'audit_events',
+  'invoice_request_events'
+]);
 
 function stableHash(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex').slice(0, 24);
@@ -104,6 +125,17 @@ function nowIso() {
   return new Date().toISOString();
 }
 
+function normalizedTimestamp(value, fallback = nowIso()) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const numeric = typeof value === 'number' || /^\d{10,13}$/.test(String(value))
+    ? Number(value)
+    : NaN;
+  const date = new Date(Number.isFinite(numeric) && numeric < 100000000000 ? numeric * 1000 : (
+    Number.isFinite(numeric) ? numeric : value
+  ));
+  return Number.isNaN(date.getTime()) ? fallback : date.toISOString();
+}
+
 function collectionRows(store) {
   const rowsByTable = new Map();
   COLLECTIONS.forEach((definition) => {
@@ -135,8 +167,8 @@ function rowFromValue(collection, key, value, index) {
     status: valueStatus(value),
     sortOrder: index,
     payload: value,
-    createdAt: value && typeof value === 'object' && value.createdAt ? String(value.createdAt) : nowIso(),
-    updatedAt: value && typeof value === 'object' && value.updatedAt ? String(value.updatedAt) : nowIso()
+    createdAt: normalizedTimestamp(value && typeof value === 'object' ? value.createdAt : ''),
+    updatedAt: normalizedTimestamp(value && typeof value === 'object' ? value.updatedAt : '')
   };
 }
 
@@ -154,8 +186,8 @@ function invoiceItemRows(store) {
         invoiceRequestId: request.id || '',
         requestNo: request.requestNo || ''
       },
-      createdAt: String(request.createdAt || nowIso()),
-      updatedAt: String(request.updatedAt || nowIso())
+      createdAt: normalizedTimestamp(request.createdAt),
+      updatedAt: normalizedTimestamp(request.updatedAt)
     }))
   ));
 }
@@ -185,8 +217,8 @@ function invoiceCheckRows(store) {
         invoiceRequestId: request.id || '',
         requestNo: request.requestNo || ''
       },
-      createdAt: String(request.createdAt || nowIso()),
-      updatedAt: String(request.updatedAt || nowIso())
+      createdAt: normalizedTimestamp(request.createdAt),
+      updatedAt: normalizedTimestamp(request.updatedAt)
     }));
   });
 }
@@ -223,6 +255,9 @@ function expectedCounts(store) {
     attachments: (store.attachments || []).length,
     invoiceFiles: (store.invoiceFiles || []).length,
     tenantMembers: (store.tenantMembers || []).length,
+    userConsents: (store.userConsents || []).length,
+    auditEvents: (store.auditEvents || []).length,
+    sellerProfileChangeRequests: (store.sellerProfileChangeRequests || []).length,
     clientMessages: (store.clientMessages || []).length,
     paymentOrders: (store.paymentOrders || []).length,
     batches: (store.batches || []).length
@@ -230,6 +265,7 @@ function expectedCounts(store) {
 }
 
 module.exports = {
+  APPEND_ONLY_TABLES,
   COLLECTIONS,
   DERIVED_TABLES,
   collectionRows,

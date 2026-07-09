@@ -1,19 +1,23 @@
 <view wx:if="{{preview}}" class="ticket ticket-{{preview.layoutTemplate}} ticket-mode-{{mode}} {{editable ? 'ticket-editable' : ''}}" style="--ticket-color: {{preview.layout.borderColor}};">
-  <view class="watermark">演示样票 · 核对用 · 不可查验</view>
+  <view class="watermark">{{preview.watermarkText || '样票 · 非正式发票 · 不可查验'}}</view>
   <view wx:if="{{mode === 'entry'}}" class="entry-mode-note">{{preview.priceModeLabel}} · 用于核对录入金额</view>
 
   <block wx:if="{{preview.sampleTemplate && !templateImageFailed}}">
-    <view class="sample-image-ticket">
+      <view
+        class="sample-image-ticket"
+        style="aspect-ratio: {{preview.sampleTemplate.page.width}} / {{preview.sampleTemplate.page.height}}; height: auto;"
+      >
       <image class="sample-template-image" src="{{preview.sampleTemplate.imageUrl}}" mode="scaleToFill" binderror="onTemplateImageError"></image>
       <view class="sample-field-layer">
         <view
           wx:for="{{preview.sampleTemplate.fields}}"
           wx:key="fieldPath"
+          wx:if="{{item.fieldPath !== 'form.invoiceName'}}"
           class="sample-field sample-field-{{item.align}}"
-          style="left: {{item.x}}%; top: {{item.y}}%; width: {{item.w}}%; height: {{item.h}}%;"
+          style="left: {{item.layoutPercent.x}}%; top: {{item.layoutPercent.y}}%; width: {{item.layoutPercent.w}}%; height: {{item.layoutPercent.h}}%;"
         >
           <input
-            wx:if="{{editable}}"
+            wx:if="{{editable && item.editable}}"
             class="sample-field-input sample-field-input-{{item.align}}"
             type="{{item.inputType === 'digit' ? 'digit' : 'text'}}"
             value="{{item.value}}"
@@ -109,13 +113,13 @@
     <view class="formal-paper-bg"></view>
     <view class="formal-head">
       <view class="sample-mark-area">
-        <view class="sample-qr"><view class="sample-qr-pattern"></view></view>
+        <view class="sample-qr"><text>二维码占位</text><text>不可查验</text></view>
         <view wx:if="{{preview.businessTagLabel}}" class="sample-label-box">{{preview.businessTagLabel}}</view>
       </view>
       <view class="formal-title-block">
         <view class="ticket-title formal-title">{{preview.invoiceDisplayTitle}}</view>
         <view class="title-rule"></view>
-        <view class="stamp"><text>全国统一发票监制章</text><text>税务局</text></view>
+        <view class="stamp"><text>监制标识占位</text><text>不可用</text></view>
       </view>
       <view class="formal-meta">
         <text wx:if="{{preview.layoutTemplate === 'special'}}">发票代码：{{preview.invoiceCode}}</text>
@@ -129,12 +133,12 @@
         <view class="vertical-label formal-party-label">购买方信息</view>
         <view class="formal-party">
           <view wx:if="{{editable}}" class="sample-edit-line">
-            <text>名称：</text>
+            <text class="sample-edit-label">名称：</text>
             <input class="sample-inline-input" value="{{preview.buyer.companyName}}" data-field="companyName" bindinput="emitSampleEdit" />
           </view>
           <text wx:else>名称：{{preview.buyer.companyName}}</text>
           <view wx:if="{{editable}}" class="sample-edit-line">
-            <text>统一社会信用代码/纳税人识别号：</text>
+            <text class="sample-edit-label">统一社会信用代码/纳税人识别号：</text>
             <input class="sample-inline-input" value="{{preview.buyer.taxNumber}}" data-field="taxNumber" bindinput="emitSampleEdit" />
           </view>
           <text wx:else>统一社会信用代码/纳税人识别号：{{preview.buyer.taxNumber}}</text>

@@ -191,14 +191,17 @@ const fieldLabelMap = {
 function validateInvoiceFields(form, items, sellerProfile) {
   const blocking = [];
   const warnings = [];
+  const blockingKeys = [];
+  const warningKeys = [];
 
   // 1. 动态生成当前票据类型的额外字段
   const dynamicExtraFields = getTypeSpecificFields(form.invoiceType).map(f => ({ ...f }));
+  const captureOnly = getTypeConfig(form.invoiceType)?.category === 'transport';
 
   // 2. 合并所有字段配置
   const allFields = [
-    ...BLOCKING_FIELDS.map(f => ({ ...f, level: 'A' })),
-    ...WARNING_FIELDS.map(f => ({ ...f, level: 'B' })),
+    ...BLOCKING_FIELDS.filter((field) => !captureOnly || field.key === 'invoiceType').map(f => ({ ...f, level: 'A' })),
+    ...WARNING_FIELDS.filter(() => !captureOnly).map(f => ({ ...f, level: 'B' })),
     ...dynamicExtraFields
   ];
 
@@ -206,7 +209,10 @@ function validateInvoiceFields(form, items, sellerProfile) {
     if (!checkCondition(field.condition, form, items)) continue;
 
     if (field.validator === 'hasValidItem') {
-      if (!hasValidItem(items)) blocking.push(field.label);
+      if (!hasValidItem(items)) {
+        blocking.push(field.label);
+        blockingKeys.push(field.key);
+      }
       continue;
     }
 
@@ -214,7 +220,10 @@ function validateInvoiceFields(form, items, sellerProfile) {
       const idx = parseInt(field.key.match(/\[(\d+)\]/)[1]);
       const itemField = field.key.split('.')[1];
       const value = items && items[idx] ? items[idx][itemField] : undefined;
-      if (!hasValue(value)) blocking.push(field.label);
+      if (!hasValue(value)) {
+        blocking.push(field.label);
+        blockingKeys.push(field.key);
+      }
       continue;
     }
 
@@ -224,6 +233,7 @@ function validateInvoiceFields(form, items, sellerProfile) {
       if (field.key === 'buyer.taxNumber' && hasValue(val)) {
         if (!TAX_NUMBER_PATTERN.test(val.trim())) {
           warnings.push(`${field.label}格式不正确（应为18位统一社会信用代码）`);
+          warningKeys.push(field.key);
         }
       }
       continue;
@@ -247,8 +257,13 @@ function validateInvoiceFields(form, items, sellerProfile) {
     }
 
     if (!hasValue(value)) {
-      if (field.level === 'A') blocking.push(field.label);
-      else if (field.level === 'B') warnings.push(field.label);
+      if (field.level === 'A') {
+        blocking.push(field.label);
+        blockingKeys.push(field.key);
+      } else if (field.level === 'B') {
+        warnings.push(field.label);
+        warningKeys.push(field.key);
+      }
     }
   }
 
@@ -257,6 +272,7 @@ function validateInvoiceFields(form, items, sellerProfile) {
     const sn = getNested(sellerProfile, 'taxNumber').trim();
     if (!TAX_NUMBER_PATTERN.test(sn)) {
       warnings.push('销售方税号格式不正确');
+      warningKeys.push('seller.taxNumber');
     }
   }
 
@@ -267,6 +283,7 @@ function validateInvoiceFields(form, items, sellerProfile) {
       const price = parseFloat(item.unitPrice);
       if (qty > 0 && price > 0 && qty * price > 100000000) {
         warnings.push(`第 ${idx + 1} 项金额异常大（超过1亿），请核对`);
+        warningKeys.push(`item[${idx}].unitPrice`);
       }
     });
   }
@@ -279,8 +296,10 @@ function validateInvoiceFields(form, items, sellerProfile) {
       const rateInfo = parseTaxRate(item.taxRate);
       if (item.taxRate && !rateInfo.valid) {
         blocking.push(`第 ${idx + 1} 项${rateInfo.message}`);
+        blockingKeys.push(`item[${idx}].taxRate`);
       } else if (rateInfo.valid && !allowedRates.includes(rateInfo.normalized)) {
         blocking.push(`第 ${idx + 1} 项税率 ${rateInfo.normalized} 不在 ${typeConfig.categoryName} 支持范围内`);
+        blockingKeys.push(`item[${idx}].taxRate`);
       }
     });
   }
@@ -291,6 +310,7 @@ function validateInvoiceFields(form, items, sellerProfile) {
   if (hasValue(buyerTax) && hasValue(sellerTax)
     && buyerTax.trim().toUpperCase() === sellerTax.trim().toUpperCase()) {
     warnings.push('购买方与销售方税号相同，请确认是否为同一企业');
+    warningKeys.push('taxNumber');
   }
 
   const compliance = evaluateCompliance({
@@ -314,13 +334,20 @@ function validateInvoiceFields(form, items, sellerProfile) {
   compliance.checks
     .filter((check) => check.category === 'invoice_field' && check.status !== 'passed' && check.severity !== 'info')
     .forEach((check) => {
-      if (check.severity === 'blocking') blocking.push(check.message);
-      else warnings.push(check.message);
+      if (check.severity === 'blocking') {
+        blocking.push(check.message);
+        blockingKeys.push((check.fieldPaths && check.fieldPaths[0]) || '');
+      } else {
+        warnings.push(check.message);
+        warningKeys.push((check.fieldPaths && check.fieldPaths[0]) || '');
+      }
     });
 
   return {
     blocking,
     warnings,
+    blockingKeys,
+    warningKeys,
     canSubmit: blocking.length === 0,
     canSubmitSafely: blocking.length === 0 && warnings.length === 0,
     blockingCount: blocking.length,
@@ -335,7 +362,12 @@ function validateInvoiceFields(form, items, sellerProfile) {
 function getFieldStatus(form, items, sellerProfile) {
   const status = {};
   const dynamicExtraFields = getTypeSpecificFields(form.invoiceType);
-  const allFields = [...BLOCKING_FIELDS, ...WARNING_FIELDS, ...dynamicExtraFields];
+  const captureOnly = getTypeConfig(form.invoiceType)?.category === 'transport';
+  const allFields = [
+    ...BLOCKING_FIELDS.filter((field) => !captureOnly || field.key === 'invoiceType'),
+    ...WARNING_FIELDS.filter(() => !captureOnly),
+    ...dynamicExtraFields
+  ];
 
   for (const field of allFields) {
     if (!checkCondition(field.condition, form, items)) {
@@ -403,7 +435,9 @@ function getMissingFieldSection(validation) {
     'special.date': 'special-section',
   };
 
-  const first = validation.blocking[0];
+  const first = (validation.blockingKeys && validation.blockingKeys[0]) || '';
+  if (first.startsWith('item[') || first === 'items.length') return 'items-section';
+  if (first.startsWith('scenario.')) return 'scenario-section';
   return sectionMap[first] || 'buyer-section';
 }
 

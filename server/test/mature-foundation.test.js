@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const { adminHeaders: adminRequestHeaders, adminSessionFromLogin } = require('./admin-auth-test-helper');
 
 const temporaryDirectory = path.join(os.tmpdir(), `invoice-mature-foundation-${Date.now()}`);
 process.env.DATA_FILE = path.join(temporaryDirectory, 'store.json');
@@ -46,15 +47,11 @@ async function createReadyRequest(baseUrl, headers) {
     method: 'POST',
     headers,
     body: JSON.stringify({
-      invoiceType: '增值税电子普通发票',
+      invoiceType: '数电票（普通）',
       includeTax: true,
       buyer: {
         companyName: '成熟化接口测试客户有限公司',
         taxNumber: '91320594MA21MATURE'
-      },
-      seller: {
-        companyName: '成熟化测试销售方有限公司',
-        taxNumber: '91320594MA21TE5TA1'
       },
       items: [{
         name: '*现代服务*成熟化接口测试费',
@@ -62,6 +59,8 @@ async function createReadyRequest(baseUrl, headers) {
         quantity: 1,
         unitPrice: 106,
         taxRate: '6%',
+        taxClassificationCode: '3040603990000000000',
+        taxClassificationName: '生产生活服务',
         amountWithoutTax: '100.00',
         taxAmount: '6.00',
         amount: '106.00'
@@ -113,7 +112,20 @@ async function run() {
         tenantId: await getTenantId(baseUrl, clientHeaders),
         companyName: '成熟化测试销售方有限公司',
         taxNumber: '91320594MA21TE5TA1',
-        address: '苏州市销售方路1号'
+        address: '苏州市销售方路1号',
+        phone: '0512-88889999',
+        bankName: '招商银行苏州分行',
+        bankAccount: '6214830210000000000',
+        payee: '成熟化收款人',
+        reviewer: '成熟化复核人',
+        drawer: '成熟化开票人',
+        taxpayerType: 'general',
+        industry: '现代服务',
+        taxRegion: '江苏苏州',
+        taxMethod: 'general',
+        defaultInvoiceMedium: 'digital',
+        defaultInvoiceKind: 'normal',
+        defaultBusinessScenario: 'normal'
       })
     });
     assert.equal(seller.response.status, 200);
@@ -129,12 +141,10 @@ async function run() {
       })
     });
     assert.equal(adminLogin.response.status, 200);
-    assert.ok(adminLogin.data.token);
     assert.ok(adminLogin.data.permissions.includes('member.manage'));
-    const adminHeaders = {
-      Authorization: `Bearer ${adminLogin.data.token}`,
+    const adminHeaders = adminRequestHeaders(adminSessionFromLogin(adminLogin), 'POST', {
       'Content-Type': 'application/json'
-    };
+    });
 
     const me = await request(baseUrl, '/admin/auth/me', { headers: adminHeaders });
     assert.equal(me.response.status, 200);

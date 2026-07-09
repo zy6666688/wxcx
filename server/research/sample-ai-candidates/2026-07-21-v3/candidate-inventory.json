@@ -1,0 +1,1039 @@
+{
+  "artifactKind": "sample_ai_candidate_inventory",
+  "candidateVersion": 1,
+  "status": "unsigned",
+  "generatedAt": "2026-07-21T06:33:09.007Z",
+  "warning": "AI候选资产仅供UAT和坐标演练；不得复制到 official/ 或用于生产放行",
+  "capabilityCount": 35,
+  "templateVariantCount": 36,
+  "uniqueCandidateAssetCount": 33,
+  "coordinateCandidateFileCount": 36,
+  "coordinateCandidateCount": 742,
+  "coordinateCandidates": [
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（专用）::normal",
+      "coordinateFile": "coordinate-candidates/01-0052b6f0a811.json",
+      "coordinateSha256": "a09b8ceb32c70f1feab548197906c502e38ad68c31a0fb2038e5b03b24c8704b",
+      "overlayFile": "coordinate-overlays/01-0052b6f0a811.png",
+      "overlaySha256": "605bce5a6ce7754ac4248ef13f1791655d9cea6fb081a15b59e773020d044bb6",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::normal",
+      "coordinateFile": "coordinate-candidates/02-8a9560290716.json",
+      "coordinateSha256": "0616f2c2fb80e56b012794bc85fd16752c91c43f5a935c6351f2659ffabcb3d5",
+      "overlayFile": "coordinate-overlays/02-8a9560290716.png",
+      "overlaySha256": "5bd5661cbf812b638af84714c052232676ab7d399664dec4f5f9d30e7363a49f",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "toll",
+      "variantKey": "digital-toll-taxed",
+      "coordinateFile": "coordinate-candidates/03-16e73e3b5d6c.json",
+      "coordinateSha256": "1fec222c13ed20cbd59ddb47c2b9079ba3a65625bc29c986023040485ef95416",
+      "overlayFile": "coordinate-overlays/03-16e73e3b5d6c.png",
+      "overlaySha256": "e61cf341d8678f6b489aeaea45e03bfa539599f7d4d0198b8a4f511f6f7fbe9a",
+      "coordinateCount": 13,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "toll",
+      "variantKey": "digital-toll-non-taxed",
+      "coordinateFile": "coordinate-candidates/04-e68e74e507e1.json",
+      "coordinateSha256": "07cd1e21ffc442bbadfb0493bf659e7534c10180657c439236389bd81126480d",
+      "overlayFile": "coordinate-overlays/04-e68e74e507e1.png",
+      "overlaySha256": "779a35799f51986633ac444fa7b7fe7e29b14f701ecfa0f76a12c90376fc29c0",
+      "coordinateCount": 13,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "vehicle",
+      "variantKey": "digital-vehicle",
+      "coordinateFile": "coordinate-candidates/05-7e1f3b78742e.json",
+      "coordinateSha256": "f6209b0940ca038e2fe89500af4c36c167be8e76b4a7c970df96f37c0abe16f9",
+      "overlayFile": "coordinate-overlays/05-7e1f3b78742e.png",
+      "overlaySha256": "32209ff1d713e7697a624f6244eb77fe14f1cb811bc65e153c4b81f071fd1dd1",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "special",
+      "variantKey": "增值税专用发票::normal",
+      "coordinateFile": "coordinate-candidates/06-686d9187b4ea.json",
+      "coordinateSha256": "2e4d3c77e50fbfa7d45e6f9c1a096a1f1a247441985225c4701c44ee5cc3280e",
+      "overlayFile": "coordinate-overlays/06-686d9187b4ea.png",
+      "overlaySha256": "ea11632e04b5ac507dba5edf8776293aecbcdf27bb1b25e3c3fea0f729a3b843",
+      "coordinateCount": 27,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "增值税电子专用发票::normal",
+      "coordinateFile": "coordinate-candidates/07-6e80b0011254.json",
+      "coordinateSha256": "6c1b2b9aa988b4590821260d7991294c4520113285351193f9c54fc5920ee81d",
+      "overlayFile": "coordinate-overlays/07-6e80b0011254.png",
+      "overlaySha256": "8939e23cebfb7ece293df519b394ef423d45cafdc390553edf3333819cd971fd",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "electronic",
+      "variantKey": "增值税电子普通发票::normal",
+      "coordinateFile": "coordinate-candidates/08-58f32270e93a.json",
+      "coordinateSha256": "a1a9daec7b653fb548a20a53c8cd9f214c9f6495f2dab143f2b49f6f23ec7134",
+      "overlayFile": "coordinate-overlays/08-58f32270e93a.png",
+      "overlaySha256": "4ab2e41ce61f6be62d05f31243a738d330d5875864f0b02e4686da2fd2af2537",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "special",
+      "variantKey": "增值税普通发票::normal",
+      "coordinateFile": "coordinate-candidates/09-40dab44f4c7e.json",
+      "coordinateSha256": "75a6ab5735ac64aa83371cf2519d4ac77ee822480ab7fd2a20b0d01167931bb1",
+      "overlayFile": "coordinate-overlays/09-40dab44f4c7e.png",
+      "overlaySha256": "c26efb4d002f134736fa2e59ff8dbabc10ad0a700c9bf4cb4bc2c5f582ecfed6",
+      "coordinateCount": 27,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "roll",
+      "variantKey": "增值税普通发票（卷式）::normal",
+      "coordinateFile": "coordinate-candidates/10-bf4194b8aef4.json",
+      "coordinateSha256": "5ac25aa6ea664d8c1098924b4d5efeefe2d5d85d4e139d3c114e72baa7773cdd",
+      "overlayFile": "coordinate-overlays/10-bf4194b8aef4.png",
+      "overlaySha256": "d0c99c90539ee230b9fa92d3b4f488c51bd13963891cc53e0519b3083872e3d3",
+      "coordinateCount": 11,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "vehicle",
+      "variantKey": "motor-vehicle-uniform",
+      "coordinateFile": "coordinate-candidates/11-8c3b83bed00e.json",
+      "coordinateSha256": "15f3b74471f1a6dc19ee9a83e8fb526b1aae3573af3496836e36323ade585b6b",
+      "overlayFile": "coordinate-overlays/11-8c3b83bed00e.png",
+      "overlaySha256": "98fb2fddd7528c9fc21656180aaeb9748bb9cd33e2d5f354dce74f6aedc0b1cb",
+      "coordinateCount": 11,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "vehicle",
+      "variantKey": "used-vehicle-uniform",
+      "coordinateFile": "coordinate-candidates/12-ce9d97291887.json",
+      "coordinateSha256": "67a587270ce065005d014b493070c064b5ed48b6ceb87c9d43e8df8f68a9dc19",
+      "overlayFile": "coordinate-overlays/12-ce9d97291887.png",
+      "overlaySha256": "55272da43349e2fa1da50495b69b5d31bfca756b7a92b8ea3b6b269fb070b45e",
+      "coordinateCount": 8,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "rail",
+      "variantKey": "火车票::normal",
+      "coordinateFile": "coordinate-candidates/13-240550374ff2.json",
+      "coordinateSha256": "8291c1d03367d6bde64bf37d60f13ceeb5270957757a07aab85068cbcac2b4c9",
+      "overlayFile": "coordinate-overlays/13-240550374ff2.png",
+      "overlaySha256": "23e2ef7197b880b2b478f1f875bc3ce5cde445fec3932f4ba872f8d8a5e94dec",
+      "coordinateCount": 8,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "air",
+      "variantKey": "航空运输电子客票行程单::normal",
+      "coordinateFile": "coordinate-candidates/14-ab07dfb4d3cb.json",
+      "coordinateSha256": "e58a327228791ed2da7533b68774870ce1a1c7f1613afd45af12e30a0ac19ad1",
+      "overlayFile": "coordinate-overlays/14-ab07dfb4d3cb.png",
+      "overlaySha256": "7741419b20938ffcbc91c618d793401929c9f22c258972cdcb09a7868386b55a",
+      "coordinateCount": 8,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "taxi",
+      "variantKey": "taxi-cn-32",
+      "coordinateFile": "coordinate-candidates/15-bed09f093b0b.json",
+      "coordinateSha256": "39a30ad9d519ec6c00463f31ec02d067e7d09f4df8444e15ce25332d2312d699",
+      "overlayFile": "coordinate-overlays/15-bed09f093b0b.png",
+      "overlaySha256": "335cf70f0d1855a758d44381958ea8cbf027e6bee5c5860e8b5b1e4abb4711c3",
+      "coordinateCount": 5,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::construction",
+      "coordinateFile": "coordinate-candidates/16-501006b600e9.json",
+      "coordinateSha256": "d2775e227d00fb0ccbc58438464fa17a192b00e91467e66e28182ff6e1a9df40",
+      "overlayFile": "coordinate-overlays/16-501006b600e9.png",
+      "overlaySha256": "53f2f90539c71845c6765b6e0da10ac0b664d31437c3233dc11490756bc250c2",
+      "coordinateCount": 26,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::cargo_transport",
+      "coordinateFile": "coordinate-candidates/17-212cce5a930d.json",
+      "coordinateSha256": "7fd5aa65c3b1d617bfdef533ccaa577c5eada663969e2f7bd0c111b767058203",
+      "overlayFile": "coordinate-overlays/17-212cce5a930d.png",
+      "overlaySha256": "1a81cf5a6fa7c2c8e3c0ecc5ddef188438b9f346a1623f618ca516f356980bf2",
+      "coordinateCount": 28,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::real_estate_lease",
+      "coordinateFile": "coordinate-candidates/18-d602182f6836.json",
+      "coordinateSha256": "c51dad048102807b2721510095fbe5daae2a9faf6287043b0afddca4ca1aabda",
+      "overlayFile": "coordinate-overlays/18-d602182f6836.png",
+      "overlaySha256": "83a7b057dbe964fa83f1fda1075515b2d6852b29cac696ed066b54a8bd9809a7",
+      "coordinateCount": 30,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::tax_service",
+      "coordinateFile": "coordinate-candidates/19-b3df75c33faa.json",
+      "coordinateSha256": "1197456066c92100e8d3c6216a17fe5e0cfab4cf2b5a50824e607b56faf3a944",
+      "overlayFile": "coordinate-overlays/19-b3df75c33faa.png",
+      "overlaySha256": "5bd5661cbf812b638af84714c052232676ab7d399664dec4f5f9d30e7363a49f",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::agricultural_purchase",
+      "coordinateFile": "coordinate-candidates/20-634bfebb0a51.json",
+      "coordinateSha256": "9e64cdbe55131940aa4fcaca941f3ed79ef140a93886f12beec492c1bdb82520",
+      "overlayFile": "coordinate-overlays/20-634bfebb0a51.png",
+      "overlaySha256": "906c1c81ca929422d77e1c653e31628669323c942da94b917574772687e8ca15",
+      "coordinateCount": 21,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::refined_oil",
+      "coordinateFile": "coordinate-candidates/21-dce73a936bef.json",
+      "coordinateSha256": "e447b7a0a5bd881d408b07ce152d93b39d3d78dcc2280d6457754e29276cc976",
+      "overlayFile": "coordinate-overlays/21-dce73a936bef.png",
+      "overlaySha256": "82ffb2a0273c2c3f07f3febb476f887543833e9a58ca607d4d85b5d638568800",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::recycled_product_purchase",
+      "coordinateFile": "coordinate-candidates/22-44acc2692636.json",
+      "coordinateSha256": "1d0438a4561e6c820ab3de9ef60a289aba1f6c3fef0eae03d1e4524592f5b5cf",
+      "overlayFile": "coordinate-overlays/22-44acc2692636.png",
+      "overlaySha256": "bc7adaa998ea544cf3a2ec2efc028f33986644c3d258a6b3a200e0298ba6e515",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::passenger_transport",
+      "coordinateFile": "coordinate-candidates/23-7933a289841e.json",
+      "coordinateSha256": "2f1ccdef3461252f1ffbdfff7f51a9f928862f31bf7fdfebd10ab0c62ca66a70",
+      "overlayFile": "coordinate-overlays/23-7933a289841e.png",
+      "overlaySha256": "42865b09620ad584f1d745bce4497833b88dcfb1d58d2ae783a1e95de2e7f63a",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::real_estate_sale",
+      "coordinateFile": "coordinate-candidates/24-3966913cdec5.json",
+      "coordinateSha256": "0fb231bf295f7f7e4cd8e134e81bee95fe3f918967f9a854328de5a70082b58d",
+      "overlayFile": "coordinate-overlays/24-3966913cdec5.png",
+      "overlaySha256": "9e07573f632076f6bd5a6a683335cb35be3af8711e6ec9d7c94f706d4fd0407b",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::photovoltaic_purchase",
+      "coordinateFile": "coordinate-candidates/25-cdf272a32fae.json",
+      "coordinateSha256": "b017c07ad429dfa91f6354e130cb376e44c39ed0dbac3313c408b51a13f857d2",
+      "overlayFile": "coordinate-overlays/25-cdf272a32fae.png",
+      "overlaySha256": "2f42e55597850c3e92da32109cc2a82e68fe11698215a40029ad287475c1ea03",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::vehicle_vessel_tax",
+      "coordinateFile": "coordinate-candidates/26-cc595a3b9857.json",
+      "coordinateSha256": "f5911b75140655a7258f1b0f11bbf4a3e482f170e26f76ee241fbab7c73cc8de",
+      "overlayFile": "coordinate-overlays/26-cc595a3b9857.png",
+      "overlaySha256": "aab6fec05add90d5bb94af2865386f09f4d651568e5992696681b6442624155a",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::self_produced_agricultural_sale",
+      "coordinateFile": "coordinate-candidates/27-d7d4cbe6d0d9.json",
+      "coordinateSha256": "4c939362ffb22025d97896bef3946373475b7fef31df25218ba98819a39bc90f",
+      "overlayFile": "coordinate-overlays/27-d7d4cbe6d0d9.png",
+      "overlaySha256": "2da77a26e5d8975de81d5b420cbd3046e81c9053eb738daf7b20bd2356d47e9e",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::differential_taxation",
+      "coordinateFile": "coordinate-candidates/28-46fca3d0461a.json",
+      "coordinateSha256": "5ad500cf731b2b19f801a8ae3f7ce9998e2ced596cc748d21822f675019c22ad",
+      "overlayFile": "coordinate-overlays/28-46fca3d0461a.png",
+      "overlaySha256": "416d595426486afecf9fdbaa70077c9cbd6ca574028df0b31655b94248acd284",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::vehicle",
+      "coordinateFile": "coordinate-candidates/29-ed246b0e7fd3.json",
+      "coordinateSha256": "3ead08e5aa627b387d90710a1f80956a9d32aa009f92b750dc368b0bd94e8f08",
+      "overlayFile": "coordinate-overlays/29-ed246b0e7fd3.png",
+      "overlaySha256": "7d5462865d4b41d7da9bb3b7653ae6e9ec3c9d87b540f1d292a885298620ae62",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::used_vehicle",
+      "coordinateFile": "coordinate-candidates/30-fcb378254330.json",
+      "coordinateSha256": "714a30c510542efd02bf7a332b2038a382bc6fbcc42520464c1aabc3bb9041fa",
+      "overlayFile": "coordinate-overlays/30-fcb378254330.png",
+      "overlaySha256": "3e4281912c55054f9f8c44da5faf3842d9107ada4d9648a890e5ffaabe76bfbe",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::agency_invoice",
+      "coordinateFile": "coordinate-candidates/31-5ece4920a0ed.json",
+      "coordinateSha256": "091d42f1b1665e419daa4127a8dfabf616fe5bad07759541c7ba6eee1873476d",
+      "overlayFile": "coordinate-overlays/31-5ece4920a0ed.png",
+      "overlaySha256": "4f5b944c8aaa7c383911c0d2df9c53a5a46e3a7b5642734af6b71c9a9d2bea2e",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::toll",
+      "coordinateFile": "coordinate-candidates/32-1199ea6045fe.json",
+      "coordinateSha256": "1a0100f339cc762b99210396722a7b87f08a9574bf708139689fd998f1dd4ab6",
+      "overlayFile": "coordinate-overlays/32-1199ea6045fe.png",
+      "overlaySha256": "b5a2d5f06351c797c56e6cc9901a352a0723e0016e806c934e5ef28d03ba6e69",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::medical_service",
+      "coordinateFile": "coordinate-candidates/33-2e6f772a2477.json",
+      "coordinateSha256": "01a2eb2e252cb5e9ddc498a124bc7cfaf8af235efc14d931c4f1fa6b423c7d73",
+      "overlayFile": "coordinate-overlays/33-2e6f772a2477.png",
+      "overlaySha256": "7e7711110ac638ce62f8693bb3e2df45826b12420cf116d3458105eec958f2a8",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::tractor_harvester",
+      "coordinateFile": "coordinate-candidates/34-e7a4aabc8696.json",
+      "coordinateSha256": "9e4ab5a9ebd11a27b9ec9cc8d39421d750a4c03382603ad5862d46bb78cd18e1",
+      "overlayFile": "coordinate-overlays/34-e7a4aabc8696.png",
+      "overlaySha256": "3d1582803d7de7674d4f2d086d6cbaa7818a554678bcf73e05ec87d4c9fa9433",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::rare_earth",
+      "coordinateFile": "coordinate-candidates/35-17a6a1acec33.json",
+      "coordinateSha256": "f7c05f72082271aa4f18dbe09237f6a4da22e3673a70c45d5c52895471a0a209",
+      "overlayFile": "coordinate-overlays/35-17a6a1acec33.png",
+      "overlaySha256": "a87463a26224d82f608328ef7461aed2eab79183cd846cebfa2e1c4a39450b27",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    },
+    {
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::special",
+      "coordinateFile": "coordinate-candidates/36-b2932c356439.json",
+      "coordinateSha256": "09ef43604f7cce81a6aa7320a4c0979192c7aa40a5e94c9f2baa68054ee20419",
+      "overlayFile": "coordinate-overlays/36-b2932c356439.png",
+      "overlaySha256": "5bd5661cbf812b638af84714c052232676ab7d399664dec4f5f9d30e7363a49f",
+      "coordinateCount": 23,
+      "status": "unsigned_runtime_projection"
+    }
+  ],
+  "assets": [
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-special.png",
+      "candidateFile": "variants/digital-special.png",
+      "candidateSha256": "680164bc994e3dae768a28cda050e51d00748cf5e651b848696ac9edec3453aa",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（专用）::normal"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-normal.png",
+      "candidateFile": "variants/digital-normal.png",
+      "candidateSha256": "54472c5f55500b318b3acca23ec5b2129557c4da3f8a6b5bb0dd36937d64910f",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::normal",
+        "数电票（普通）::tax_service",
+        "数电票（普通）::special"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-toll-taxed.png",
+      "candidateFile": "variants/digital-toll-taxed.png",
+      "candidateSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91",
+      "sourceFamily": "toll",
+      "sourceBaseSha256": "a637aece019ef799071e25fa4c1a248585de167aebe80749cc6f89c6c126b3a9",
+      "variantKeys": [
+        "digital-toll-taxed"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 99,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-toll-non-taxed.png",
+      "candidateFile": "variants/digital-toll-non-taxed.png",
+      "candidateSha256": "3fbbb974f87716304298981aaa1dffd21ecbfa120ec5834ce473b50aa7da3def",
+      "sourceFamily": "toll",
+      "sourceBaseSha256": "a637aece019ef799071e25fa4c1a248585de167aebe80749cc6f89c6c126b3a9",
+      "variantKeys": [
+        "digital-toll-non-taxed"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 99,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-vehicle.png",
+      "candidateFile": "variants/digital-vehicle.png",
+      "candidateSha256": "9db4cee6b68697dda8e8981ee3d22778457f959bcb2e31b84486c992c67643ad",
+      "sourceFamily": "vehicle",
+      "sourceBaseSha256": "9c2a0893451bd87a918b805236ef482e9b11d66035031c82c20ac71bc2fbd321",
+      "variantKeys": [
+        "digital-vehicle",
+        "数电票（普通）::vehicle"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/paper-special.png",
+      "candidateFile": "variants/paper-special.png",
+      "candidateSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75",
+      "sourceFamily": "paper",
+      "sourceBaseSha256": "20bf1f730c1e6bf4d1c418be1986d88d7ebbbbac459bc44f21da33e12dc8e561",
+      "variantKeys": [
+        "增值税专用发票::normal"
+      ],
+      "pageSizeMm": {
+        "width": 240,
+        "height": 140,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/electronic-special.png",
+      "candidateFile": "variants/electronic-special.png",
+      "candidateSha256": "e37dba9781194f07efb61da5f3d6fc084e012ec97667dee32e4ee198d1462afb",
+      "sourceFamily": "electronic",
+      "sourceBaseSha256": "fdfdc33c9a6fe6acbe024367b36a762a4c5cc25bdd9fb9d8cf19b0631fd9a29c",
+      "variantKeys": [
+        "增值税电子专用发票::normal"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/electronic-normal.png",
+      "candidateFile": "variants/electronic-normal.png",
+      "candidateSha256": "72aac87d6030bb2e692add4334714195bd35b118ab915b41621f15b42af756be",
+      "sourceFamily": "electronic",
+      "sourceBaseSha256": "fdfdc33c9a6fe6acbe024367b36a762a4c5cc25bdd9fb9d8cf19b0631fd9a29c",
+      "variantKeys": [
+        "增值税电子普通发票::normal"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/paper-normal.png",
+      "candidateFile": "variants/paper-normal.png",
+      "candidateSha256": "b436db5f41d6650f42a8637c444bc0c13841845d5985e8180c25bffed96231bf",
+      "sourceFamily": "paper",
+      "sourceBaseSha256": "20bf1f730c1e6bf4d1c418be1986d88d7ebbbbac459bc44f21da33e12dc8e561",
+      "variantKeys": [
+        "增值税普通发票::normal"
+      ],
+      "pageSizeMm": {
+        "width": 240,
+        "height": 140,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/roll-76mm.png",
+      "candidateFile": "variants/roll-76mm.png",
+      "candidateSha256": "43ad7d9df4e9029bf283f7a81c1fe6bdcead9e759f5e7ed6a546974c89c44828",
+      "sourceFamily": "roll",
+      "sourceBaseSha256": "809e66b0ce828f98cd4cd22de6cddca132d33aefe00f0586496cfebdde4da6ec",
+      "variantKeys": [
+        "增值税普通发票（卷式）::normal"
+      ],
+      "pageSizeMm": {
+        "width": 76,
+        "height": 177.8,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 821,
+        "height": 1915
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/motor-vehicle-uniform.png",
+      "candidateFile": "variants/motor-vehicle-uniform.png",
+      "candidateSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd",
+      "sourceFamily": "vehicle",
+      "sourceBaseSha256": "9c2a0893451bd87a918b805236ef482e9b11d66035031c82c20ac71bc2fbd321",
+      "variantKeys": [
+        "motor-vehicle-uniform"
+      ],
+      "pageSizeMm": {
+        "width": 241,
+        "height": 177.8,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/used-vehicle-uniform.png",
+      "candidateFile": "variants/used-vehicle-uniform.png",
+      "candidateSha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb",
+      "sourceFamily": "vehicle",
+      "sourceBaseSha256": "9c2a0893451bd87a918b805236ef482e9b11d66035031c82c20ac71bc2fbd321",
+      "variantKeys": [
+        "used-vehicle-uniform"
+      ],
+      "pageSizeMm": {
+        "width": 241,
+        "height": 178,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/rail.png",
+      "candidateFile": "variants/rail.png",
+      "candidateSha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4",
+      "sourceFamily": "rail",
+      "sourceBaseSha256": "389a781c117154e6c788b1bc1f2e65685f5bd754034dd0e3ec37780c150e810f",
+      "variantKeys": [
+        "火车票::normal"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 99,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/air.png",
+      "candidateFile": "variants/air.png",
+      "candidateSha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea",
+      "sourceFamily": "air",
+      "sourceBaseSha256": "933e38da00d3e6bb5a7eb1191227a8e8ca04f7b94dda528576dd4ca263c4d5e8",
+      "variantKeys": [
+        "航空运输电子客票行程单::normal"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/taxi-cn-32.png",
+      "candidateFile": "variants/taxi-cn-32.png",
+      "candidateSha256": "299df057ec12a5163479a1430f8743b700d3dbbb69e80503fbd174cfa4e5183f",
+      "sourceFamily": "taxi",
+      "sourceBaseSha256": "b31fb3f87045e6dd20b17b61ec73ba3a43a6314911665d5b63c2844d1469c0fa",
+      "variantKeys": [
+        "taxi-cn-32"
+      ],
+      "pageSizeMm": {
+        "width": 127,
+        "height": 44,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 2134,
+        "height": 737
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-construction.png",
+      "candidateFile": "variants/digital-construction.png",
+      "candidateSha256": "c305c656d4939e4a845ff75aff58934f2e45beed75a5add3e64846c2b30fe96c",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::construction"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-cargo-transport.png",
+      "candidateFile": "variants/digital-cargo-transport.png",
+      "candidateSha256": "da00494ff7866795850c35868c565ee30afd916f2da6c18727f10cc14463cac9",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::cargo_transport"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-real-estate-lease.png",
+      "candidateFile": "variants/digital-real-estate-lease.png",
+      "candidateSha256": "ac63a198b68e1956632c1d9370bbd21ff77d6d9743a4b17098d93672c0ff5500",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::real_estate_lease"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-agricultural-purchase.png",
+      "candidateFile": "variants/digital-agricultural-purchase.png",
+      "candidateSha256": "2165aab51c7b92a4682bd33fdabb83ec924ec5a994aa667b0351aba8520185c5",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::agricultural_purchase"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-refined-oil.png",
+      "candidateFile": "variants/digital-refined-oil.png",
+      "candidateSha256": "50d35f13b43b383a6600f26c26f0e0213c6949625f4010c13cbb4eb94446db6b",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::refined_oil"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-recycled-product-purchase.png",
+      "candidateFile": "variants/digital-recycled-product-purchase.png",
+      "candidateSha256": "100fc9fa1a29f6e8cbddcb1d24bd50674e1dedcd5b998278c61ece52184a8c34",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::recycled_product_purchase"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-passenger-transport.png",
+      "candidateFile": "variants/digital-passenger-transport.png",
+      "candidateSha256": "7ae16d059246702efcff358ea016f40414d28cab5d07e298d165cee1c09a0e57",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::passenger_transport"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-real-estate-sale.png",
+      "candidateFile": "variants/digital-real-estate-sale.png",
+      "candidateSha256": "84bb6813556717500da881113656c91a04915312a2abd6135559ab67f54bdf53",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::real_estate_sale"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-photovoltaic-purchase.png",
+      "candidateFile": "variants/digital-photovoltaic-purchase.png",
+      "candidateSha256": "7b9be40fbbb2c70d5241ea0f02028f94885fcfac88920bc8212a2314f6dcc3a8",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::photovoltaic_purchase"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-vehicle-vessel-tax.png",
+      "candidateFile": "variants/digital-vehicle-vessel-tax.png",
+      "candidateSha256": "29f780f82a86481e72898b34e9bead4a9b4175c9b3429ac39d880a8d47fcc290",
+      "sourceFamily": "vehicle",
+      "sourceBaseSha256": "9c2a0893451bd87a918b805236ef482e9b11d66035031c82c20ac71bc2fbd321",
+      "variantKeys": [
+        "数电票（普通）::vehicle_vessel_tax"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-self-produced-agricultural-sale.png",
+      "candidateFile": "variants/digital-self-produced-agricultural-sale.png",
+      "candidateSha256": "12141fdbb312437caaaa01ba688602511c18950a9e6353125c83e7f90004b364",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::self_produced_agricultural_sale"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-differential-taxation.png",
+      "candidateFile": "variants/digital-differential-taxation.png",
+      "candidateSha256": "e720aa899e1fd3efb0aeff70b9e8a344d8d488f6dc55d2eea8bab391c9217974",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::differential_taxation"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-used-vehicle.png",
+      "candidateFile": "variants/digital-used-vehicle.png",
+      "candidateSha256": "a37e5d41f352237626295173e2ef1d7f669aa0b227cff738b3188aa5a4b1cf81",
+      "sourceFamily": "vehicle",
+      "sourceBaseSha256": "9c2a0893451bd87a918b805236ef482e9b11d66035031c82c20ac71bc2fbd321",
+      "variantKeys": [
+        "数电票（普通）::used_vehicle"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-agency-invoice.png",
+      "candidateFile": "variants/digital-agency-invoice.png",
+      "candidateSha256": "3d9fabe764d57bf64a1d9953f81513f0567fc5fd4f2854efdd19ec2bb556afe2",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::agency_invoice"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-toll.png",
+      "candidateFile": "variants/digital-toll.png",
+      "candidateSha256": "d82746b71515b2d358c020522dfaa846e1a2b8fb8fb85e00ac0deb38999b8981",
+      "sourceFamily": "toll",
+      "sourceBaseSha256": "a637aece019ef799071e25fa4c1a248585de167aebe80749cc6f89c6c126b3a9",
+      "variantKeys": [
+        "数电票（普通）::toll"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-medical-service.png",
+      "candidateFile": "variants/digital-medical-service.png",
+      "candidateSha256": "bbf67b8656f7ee71e686668bdde204e422c49ae4487d4332256e0ba7621f1ca5",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::medical_service"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-tractor-harvester.png",
+      "candidateFile": "variants/digital-tractor-harvester.png",
+      "candidateSha256": "dfd80f81a1944022c5173014420a78a77bd3926a92750d9abf37d20d4b3268c9",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::tractor_harvester"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    },
+    {
+      "expectedOfficialPath": "/assets/invoice-samples/official/digital-rare-earth.png",
+      "candidateFile": "variants/digital-rare-earth.png",
+      "candidateSha256": "59d7e48341445ddf4fdc25e842adee227a1c36da310627215421e45871db6af9",
+      "sourceFamily": "digital",
+      "sourceBaseSha256": "bd231c612da82f01dfc099ee0ee4f75e6b41adcb1fc136548f2ec41904405b04",
+      "variantKeys": [
+        "数电票（普通）::rare_earth"
+      ],
+      "pageSizeMm": {
+        "width": 210,
+        "height": 105,
+        "unit": "mm"
+      },
+      "pixelSize": {
+        "width": 1536,
+        "height": 1024
+      },
+      "status": "unsigned_ai_candidate"
+    }
+  ]
+}

@@ -1,9 +1,19 @@
 {
   "region": "jiangsu-suzhou",
-  "version": "2026-06-27.v1",
+  "version": "2026-07-10.v2",
   "name": "江苏/苏州税局蓝字开票流程",
   "mode": "precheck_only",
+  "evidenceTypes": ["tax_login", "enterprise_match", "field_comparison", "pre_submit_screenshot", "human_final_confirmation", "tax_invoice_number", "formal_invoice_file"],
   "viewport": { "width": 1366, "height": 900 },
+  "loginSuccessSelector": "[data-tax-login-success=\"true\"]",
+  "enterpriseTaxNumberSelector": "[data-seller-tax-number]",
+  "invoicePageReadySelector": "[data-invoice-page-ready=\"true\"]",
+  "finalSubmitSelector": "[data-final-submit]",
+  "resultSuccessSelector": "[data-issue-success=\"true\"]",
+  "invoiceNumberSelector": "[data-formal-invoice-number]",
+  "formalFileDownloads": [
+    { "role": "formal_invoice_pdf", "selector": "[data-download-pdf]", "mimeType": "application/pdf" }
+  ],
   "steps": [
     { "key": "open_portal", "type": "navigate", "description": "打开江苏/苏州税局入口" },
     { "key": "wait_login", "type": "human_gate", "description": "等待老板完成扫码、人脸、短信或企业授权验证" },

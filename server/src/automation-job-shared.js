@@ -1,15 +1,27 @@
 const crypto = require('node:crypto');
 const config = require('./config');
-const { validateRequestForAutomation } = require('./automation-rules');
+const {
+  validateRequestForAutomation,
+  validateTaxPortalLoginForAutomation
+} = require('./automation-rules');
+const { assertRequestCanIssueInStore } = require('./compliance-service');
+const { releaseTerminalRuntime } = require('./tax-terminal-service');
+const { markExecutionPermitResultInStore } = require('./execution-permit-service');
+const { transitionInvoiceRequestInStore } = require('./invoice-request-transition-service');
 
 const ACTIVE_STATUSES = [
   'waiting_owner_approval',
   'approved',
+  'auto_retry_waiting',
   'vm_assigned',
   'waiting_tax_auth',
+  'creating_confirmation',
+  'waiting_counterparty',
+  'confirmed',
   'filling',
   'precheck_waiting_confirm',
-  'submitting'
+  'submitting',
+  'result_unknown'
 ];
 
 function createId(prefix) {
@@ -29,7 +41,9 @@ function createToken() {
 }
 
 function publicJob(job) {
-  return { ...job };
+  const result = { ...job };
+  delete result.submitPermitId;
+  return result;
 }
 
 function queueOrderOf(job = {}) {
@@ -70,16 +84,6 @@ function liveIdleAgents(store, region = '') {
       && !agent.currentJobId
       && (!region || agent.region === region))
     .sort((left, right) => idleSince(left) - idleSince(right) || String(left.id).localeCompare(String(right.id)));
-}
-
-function requireAgent(request) {
-  const supplied = request.headers['x-agent-token'];
-  if (!supplied || supplied !== config.automationAgentToken) {
-    const error = new Error('VM Agent 认证失败');
-    error.statusCode = 401;
-    error.code = 'AGENT_UNAUTHORIZED';
-    throw error;
-  }
 }
 
 function appendStep(job, input = {}) {
@@ -129,7 +133,7 @@ function releaseExpiredLeases(store) {
   const now = Date.now();
   (store.automationJobs || []).forEach((job) => {
     if (!job.leaseExpiresAt || Date.parse(job.leaseExpiresAt) > now) return;
-    if (!['vm_assigned', 'waiting_tax_auth', 'filling'].includes(job.status)) return;
+    if (!['vm_assigned', 'waiting_tax_auth', 'creating_confirmation', 'confirmed', 'filling', 'precheck_waiting_confirm', 'submitting'].includes(job.status)) return;
     const agent = (store.vmAgents || []).find((item) => item.id === job.agentId);
     if (agent) {
       agent.status = 'idle';
@@ -142,16 +146,62 @@ function releaseExpiredLeases(store) {
       vm.status = 'idle';
       vm.updatedAt = nowIso();
     }
-    job.status = 'approved';
-    ensureQueueOrder(store, job);
+    releaseTerminalRuntime(store, job);
+    const submitUnknown = job.status === 'submitting';
+    job.status = submitUnknown ? 'result_unknown' : 'manual_required';
+    job.lastErrorCode = 'AGENT_LEASE_EXPIRED';
+    job.lastErrorMessage = submitUnknown
+      ? '税局提交阶段 Agent 租约已过期，结果未知，禁止自动重新领取'
+      : 'VM Agent 租约已过期，原税局会话状态未知，禁止自动重新领取';
     job.agentId = '';
     job.vmId = '';
     job.leaseExpiresAt = '';
     job.updatedAt = nowIso();
+    if (submitUnknown) {
+      const request = (store.invoiceRequests || []).find((item) => item.id === job.invoiceRequestId);
+      const action = request && request.sourceChannel === 'red_letter'
+        ? (store.invoiceLifecycleActions || []).find((item) => item.invoiceRequestId === request.id && item.actionType === 'red_letter')
+        : null;
+      if (action) {
+        action.status = 'result_unknown';
+        action.updatedAt = job.updatedAt;
+        request.redLetterStatus = 'result_unknown';
+      }
+      if (request && job.executionPermitId) {
+        transitionInvoiceRequestInStore(store, {
+          tenantId: request.tenantId,
+          requestId: request.id,
+          toStatus: 'issuing',
+          expectedVersion: request.version,
+          actor: 'automation',
+          reason: job.lastErrorMessage,
+          action: 'automation_lease_expired_result_unknown'
+        });
+        request.statusLabel = '结果核对中';
+        request.manualActionRequired = '税局提交阶段 Agent 租约过期，结果未知，禁止自动重提。';
+        request.updatedAt = job.updatedAt;
+        markExecutionPermitResultInStore(store, request, job.executionPermitId, 'result_unknown', {
+          reason: job.lastErrorMessage
+        });
+      }
+    }
     appendStep(job, {
       status: job.status,
       step: 'lease_expired',
-      message: 'VM Agent lease 超时，任务已回收等待重新分配'
+      message: job.lastErrorMessage
+    });
+  });
+  (store.automationJobs || []).forEach((job) => {
+    if (job.status !== 'auto_retry_waiting') return;
+    if (!job.nextRetryAt || Date.parse(job.nextRetryAt) > now) return;
+    job.status = 'approved';
+    job.nextRetryAt = '';
+    ensureQueueOrder(store, job);
+    job.updatedAt = nowIso();
+    appendStep(job, {
+      status: job.status,
+      step: 'auto_retry_ready',
+      message: 'Auto retry delay elapsed; job returned to queue.'
     });
   });
 }
@@ -176,6 +226,9 @@ function ensureCanStart(store, request, identity) {
     throw error;
   }
   validateRequestForAutomation(request);
+  const complianceGate = assertRequestCanIssueInStore(store, request, { allowRedConfirmationPending: request.sourceChannel === 'red_letter' });
+  validateTaxPortalLoginForAutomation(request);
+  return { complianceGate };
 }
 
 
@@ -196,6 +249,5 @@ module.exports = {
   publicJob,
   queueOrderOf,
   queueSort,
-  releaseExpiredLeases,
-  requireAgent
+  releaseExpiredLeases
 };

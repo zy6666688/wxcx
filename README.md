@@ -1,12 +1,21 @@
-# 开票确认信息小程序 Demo
+# 趣创开票
 
-这是一个原生微信小程序 Demo，页面参考用户提供的开票信息截图，实现了：
+## 当前交付模式：免费样票版
+
+生产部署必须显式使用 `PRODUCT_MODE=sample_only`、`PAYMENT_MODE=disabled`、`RPA_MODE=precheck_only`，并关闭真实提交、VM 创建和税控写入。该模式支持微信注册、版本化协议、主体申请与人工审核，以及手工/扫码/批量样票的创建、查看和编辑；每个租户按 `Asia/Shanghai` 每日最多新建 100 张样票。
+
+样票版从服务端、权限、数据状态和界面同时拒绝正式签发、红冲、支付、Agent/终端、税局凭证及正式文件回传。样票永久显示“样票 · 非正式发票 · 不可查验”；主体待审核时额外显示“主体未核验”。运行 `npm run prod:check:sample-only` 通过只代表免费样票版门禁通过，不代表完整开票 SaaS 已获准上线。
+
+这是一个原生微信小程序本地联调版，页面参考用户提供的开票信息截图，实现了：
+
+> 备注：本项目源码、文档、构建和微信开发者工具编译均按 UTF-8 处理；中文只是业务文案，不是“中文编译”，也不要把终端乱码误判为代码错误。PowerShell 查看中文内容时请用 `Get-Content -Encoding UTF8` 或 `.\Read-Utf8Text.ps1`。
 
 ## 使用与测试文档
 
 - [用户使用说明书](./docs/usage/用户使用说明书.md)：面向普通操作人员，介绍单张开票、企业查询、OCR、样票确认、批量开票和常见问题。
 - [完整测试体验指导](./docs/usage/完整测试体验指导.md)：面向体验和验收人员，包含测试数据、操作步骤、预期结果及最终验收清单。
 - [全方位冒烟测试方案](./docs/usage/全方位冒烟测试方案.md)：面向测试和交付人员，用 30-60 分钟快速确认后端、主链路、接收端、防呆和 UI 是否具备演示稳定性。
+- [工程审查与稳定化记录](./docs/engineering/engineering-review-2026-07-03.md)：面向开发和交付人员，记录当前工程风险、UTF-8 开发检查规则和最小回归命令。
 
 部署、迁移、生产化和准生产说明已收敛在本 README，历史 release 报告和方案草稿不再随项目交付。
 
@@ -46,10 +55,10 @@
 - 文件治理：支持 base64 JSON 和 multipart 上传，正式发票文件记录 sha256、扫描状态、预览状态和保留期限
 - 税务录入 CSV 导出与字段一键复制
 - 批量开票批次、逐张校验和票样审核
-- 批量阶梯报价、支付订单和防重复提交
+- 批量样票申请拆单和防重复提交
 - 微信登录会话与租户级数据隔离
 - 销售方资料后端同步和旧本地资料自动迁移
-- 独立支付订单、未支付拦截和订单防重复消费
+- 微信支付接口骨架保留为后续可选集成
 - 13 种票据类型的统一配置、动态字段、差异化样票和质量检查
 - 单张与批量开票共用同一套票样组件
 - 长企业名称、税号、VIN、金额大写的自动换行和窄屏适配
@@ -57,9 +66,9 @@
 
 ## 当前定位
 
-当前版本已经可以用于产品演示、业务流程确认和接口联调，但**不能直接作为税务开票系统上线**。
+当前代码的生产目标仅为公开注册、主体审核和样票创建/编辑。只有正式微信认证、法律文件、税码目录、全部开放模板坐标证据、隐私与保存期审批、PostgreSQL/Redis/S3/ClamAV 和备份恢复证据全部通过后，免费样票版才允许上线。
 
-Demo 中的“确认提交”会生成唯一申请编号并进入开票接收工作台，但不会直接签发真实发票。开票员可根据结构化资料和样票前往税务系统开票，再回填正式发票号码和文件地址。正式全自动开票仍需接入持牌开票服务商、税务数字账户或企业现有开票系统。
+`sample_only` 请求未来也不能直接转为正式票据；切换到 `full` 后必须显式复制为新的正式申请。完整模式继续要求正式价格额度表、支付、VM/Agent、自动授权和真实蓝红票证据。
 
 当前代码已补齐成熟化接口骨架，并新增 SQLite/PostgreSQL SQL 后端、核心业务正式表、历史 JSON/app_state 导入、正式发票文件元数据和后台账号密码登录。默认演示可继续兼容 JSON 数据，也可通过 `STORAGE_BACKEND=sqlite` 切到本地数据库；生产环境会强制要求 PostgreSQL、Redis、S3 兼容对象存储和正式后台登录，禁止继续依赖 `store.json`、单一 `app_state` 或 `ADMIN_KEY` 后门。
 
@@ -107,7 +116,7 @@ v0.9 风险提示：
 1. 初始化后端：
 
 ```powershell
-cd "C:\Users\13742\Documents\开票确认信息小程序\server"
+cd "C:\Users\13742\Documents\趣创开票\server"
 copy .env.example .env
 npm run db:migrate
 npm run db:import-json
@@ -119,7 +128,7 @@ npm run db:verify
 2. 启动项目：
 
 ```powershell
-cd "C:\Users\13742\Documents\开票确认信息小程序"
+cd "C:\Users\13742\Documents\趣创开票"
 .\一键启动Demo.cmd
 ```
 
@@ -131,6 +140,8 @@ cd "C:\Users\13742\Documents\开票确认信息小程序"
 账号：owner
 默认密码：ChangeMe123!
 ```
+
+后台页面必须通过上述服务端地址打开；不要直接双击 `server/public/issuer.html`，否则接口、码牌和中控台脚本不会完整工作。
 
 4. 登录管理后台：
 
@@ -167,7 +178,7 @@ wx.setStorageSync('invoice_api_base_url', 'http://内网IP:8787')
 进入生产化前先验证基础设施，不直接改变当前人工开票回传模式：
 
 ```powershell
-cd "C:\Users\13742\Documents\开票确认信息小程序\server"
+cd "C:\Users\13742\Documents\趣创开票\server"
 npm run prod:check
 npm run test:postgres
 npm run test:s3
@@ -186,7 +197,7 @@ npm run test:redis
 本机演练使用 PostgreSQL、Redis、MinIO 和 ClamAV HTTP 扫描服务。Windows 中文目录下建议显式指定 Compose project name，避免 Docker Compose 无法推导项目名。
 
 ```powershell
-cd "C:\Users\13742\Documents\开票确认信息小程序"
+cd "C:\Users\13742\Documents\趣创开票"
 docker compose --project-name invoice-preprod -f docker-compose.preprod.yml up -d
 
 cd .\server
@@ -206,7 +217,7 @@ npm run prod:check
 
 ## 准生产安全流程
 
-当前 Demo 已加入一套“准生产”防呆流程，目标是：
+当前本地联调版 已加入一套“准生产”防呆流程，目标是：
 
 - 不会误开：生成样票前会检查销售方、购买方企业核验、商品明细、金额、样票质量和交易资料。企业抬头必须通过企业查询结果或营业执照 OCR 确认后才能提交。
 - 不会重复开：后端会按租户、发票类型、购买方、销售方、金额和商品明细生成重复识别键；疑似重复申请会返回 `INVOICE_DUPLICATE_RISK` 并拒绝进入接收端。
@@ -217,7 +228,7 @@ npm run prod:check
 
 ## 成熟化接口骨架
 
-本轮新增的接口用于把 Demo 往“不会误开、不会重复开、失败能补救、每一步有记录”推进。
+本轮新增的接口用于把本地联调版往“不会误开、不会重复开、失败能补救、每一步有记录”推进。
 
 后台登录：
 
@@ -373,7 +384,7 @@ QCC_TIMEOUT：企业查询服务响应超时，系统已尽量展示本地兜底
 
 ## 接入真实企业查询 API
 
-### 启动 Demo 后端
+### 启动本地联调后端
 
 推荐双击 `一键启动Demo.cmd`。也可以在 PowerShell 中执行兼容入口：
 
@@ -388,7 +399,7 @@ QCC_TIMEOUT：企业查询服务响应超时，系统已尽量展示本地兜底
 - 开票接收工作台：`http://127.0.0.1:8787/issuer`
 - 本地开发排障密钥：仅在本机 `server/.env` 中查看 `ADMIN_KEY`，内部试点登录不使用它
 
-启动后可访问 `http://127.0.0.1:8787/health` 查看脱敏后的运行状态。真实模式缺少 AppID、密钥、证书或 HTTPS 回调地址时，后端会直接拒绝启动，避免用户操作到支付或 OCR 环节才发现配置错误。
+启动后可访问 `http://127.0.0.1:8787/health` 查看就绪结论和产品模式；依赖、证据与失败门禁明细只在登录后的发布治理中查看。真实模式缺少 AppID、密钥、证书或 HTTPS 回调地址时，后端会直接拒绝启动，避免用户操作到支付或 OCR 环节才发现配置错误。
 
 ### 数据库和文件存储
 
@@ -408,7 +419,7 @@ npm run db:seed-admin
 npm start
 ```
 
-`db:migrate` 会创建正式业务表；`db:import-json` 仅在存在历史 `server/data/store.json` 时导入旧 Demo 数据；`db:import-app-state` 用于把早期 SQLite/PostgreSQL 的 `app_state` 兼容层数据迁入正式表；`db:verify` 会校验申请、明细、附件、正式发票文件、成员、消息、支付订单和批量数据的表计数一致性。`db:seed-admin` 默认创建：
+`db:migrate` 会创建正式业务表；`db:import-json` 仅在存在历史 `server/data/store.json` 时导入旧 本地联调数据；`db:import-app-state` 用于把早期 SQLite/PostgreSQL 的 `app_state` 兼容层数据迁入正式表；`db:verify` 会校验申请、明细、附件、正式发票文件、成员、消息、支付订单和批量数据的表计数一致性。`db:seed-admin` 默认创建：
 
 ```text
 tenantId: default
@@ -416,12 +427,26 @@ accountId: owner
 password: ChangeMe123!
 ```
 
-可通过 `ADMIN_TENANT_ID`、`ADMIN_ACCOUNT`、`ADMIN_PASSWORD`、`ADMIN_DISPLAY_NAME` 覆盖。正式环境必须配置：
+可通过 `ADMIN_TENANT_ID`、`ADMIN_ACCOUNT`、`ADMIN_PASSWORD`、`ADMIN_DISPLAY_NAME`、`ADMIN_ROLE` 覆盖。平台发布账号只能使用受控种子命令创建：
+
+以上默认账号和两个导入命令只用于本地开发。`NODE_ENV=production` 时，`db:import-json` 与 `db:import-app-state` 会由代码硬拒绝；`db:seed-admin` 不允许任何默认值，只允许显式创建 `platform_release_manager` 或 `platform_onboarding_reviewer`，且不会在输出中回显密码。
+
+```powershell
+$env:ADMIN_TENANT_ID='platform'
+$env:ADMIN_ROLE='platform_release_manager'
+npm run db:seed-admin
+```
+
+主体审核员同样只能通过受控种子命令在 `platform` 租户创建，角色为 `platform_onboarding_reviewer`。该角色只有主体申请查看、证据下载和审核权限，不能访问发票、客户、支付或税局凭证。
+
+免费样票版还必须设置 `LEGAL_DOCUMENTS_FILE`，指向仓库外的法律文件清单。清单包含 `manifestVersion` 和 `documents`；`service_agreement`、`privacy_policy` 各且仅各一条，并提供正式版本、HTTPS 地址和原件 SHA256。文件缺失或校验字段无效时，开户接口 fail-closed。
+
+正式环境必须配置：
 
 ```env
 STORAGE_BACKEND=postgres
 DATABASE_URL=postgres://...
-REDIS_URL=redis://...
+REDIS_URL=rediss://...
 FILE_STORAGE_PROVIDER=s3
 S3_ENDPOINT=
 S3_BUCKET=
@@ -478,7 +503,7 @@ ADMIN_KEY=本地开发排障密钥，内部试点登录不使用它
 
 ### 营业执照 OCR
 
-Demo 默认返回一条模拟识别结果，用来验证“上传、校对、保存历史资料”的完整流程。
+本地联调默认返回一条模拟识别结果，用来验证“上传、校对、保存历史资料”的完整流程。
 接入真实 OCR 时，将 `server/.env` 设置为：
 
 ```text
@@ -547,30 +572,22 @@ OCR 接口需要接收图片 Base64，并返回企业全称、统一社会信用
 
 AppSecret 只能保存在后端，不能写入小程序。扫码进入小程序后，如需自动登录业务账号，还需要后端通过微信登录流程建立用户标识与企业资料的绑定。游客 AppID 无法生成正式可用的小程序码。
 
-## 批量开票 Demo
+## 批量开票本地联调
 
-单张开票页顶部可以进入“批量开票”。Demo 支持：
+单张开票页顶部可以进入“批量开票”。本地联调版支持：
 
 - 创建包含正确和错误数据的演示批次
 - 逐张检查企业税号、商品名称、单位、数量、单价和税率
 - 标记疑似重复发票
 - 筛选全部、可提交、待修正和需留意任务
-- 修改错误任务并重新计算整批金额和报价
+- 修改错误任务并重新计算整批金额
 - 前后切换查看每张发票样票
-- 批量二次确认和支付订单
-- 已提交批次防止重复扣费
+- 批量二次确认并拆分为独立开票申请
+- 已提交批次防止重复建单
 
 批量提交成功后，后端会按每张票拆分为独立开票申请，保证每张票都有自己的申请编号、处理状态和正式发票回传记录。
 
-Demo 阶梯价：
-
-| 可提交张数 | 服务费 |
-| --- | --- |
-| 1–20 张 | 2.00 元/张 |
-| 21–100 张 | 1.50 元/张 |
-| 101–500 张 | 1.00 元/张 |
-
-单批最多 500 张。历史企业资料命中不另收费，企查查和 OCR 等第三方成本在正式报价中应单独列示。当前 `PAYMENT_MODE=demo` 时使用明确标识的模拟支付，不产生真实扣款；批次必须先获得已支付订单才能提交。
+单批最多 500 张。当前人工闭环主路径不启用微信支付；企查查、OCR、支付等第三方成本后续按生产集成单独核算。
 
 ## 开票接收工作台
 
@@ -716,6 +733,16 @@ $env:HEADLESS="0"
 npm run agent:start
 ```
 
+本机 VM 联调分为两层：
+
+```powershell
+cd server
+npm run test:local-vm
+npm run vm:doctor
+```
+
+`test:local-vm` 会启动独立服务、真实 Agent 子进程和浏览器 fixture，验证任务库、`vmPool/vmAgents` 的 `busy → idle` 状态、任务领取、票号和正式 PDF 回写；不需要 Hyper-V 管理权限。`vm:doctor` 只检查真实 Hyper-V，本机用户需具备 `Hyper-V Administrators` 权限。真实本地 VM 内的 Agent 使用宿主机可访问的 `SERVER_BASE_URL`，不能填写 `127.0.0.1`；先完成 `precheck_only`，不允许连接真实税局提交。
+
 VM 池配置：
 
 ```env
@@ -806,7 +833,7 @@ WECHAT_PAY_NOTIFY_URL=https://你的域名/v1/payments/wechat/notify
 - `components/invoice-preview/`：所有票据类型共用的样票组件
 - `pages/invoice/`：页面展示和用户交互
 - `pages/invoice/lazy-draft-controller.js`：懒人开票入口的前端解析、草稿回填和页面状态
-- `pages/batch/`：批量导入、校验、报价、支付和逐张预览
+- `pages/batch/`：批量导入、校验、逐张预览和拆单提交
 - `services/`：企业查询接口适配
 - `config/`：环境和 API 配置
 - `utils/invoice-types-config.js`：票据类型单一数据源
@@ -856,7 +883,7 @@ npm run smoke
 - 正式模式配置缺失时阻断启动
 - 登录、租户隔离、企业查询额度和管理员解锁
 - 懒人开票交易说明解析、缺失字段提示和草稿生成
-- 支付订单、未支付拦截、支付幂等和批量提交
+- 批量拆单提交、防重复建单和结果回看
 - 单张申请入队、批量拆单、租户隔离、开票员认领冲突和正式发票回传防呆
 - 服务商适配层的未审核拦截、Mock 开票、重复提交拦截
 - 成熟化底座：SQLite 正式表持久化、app_state/JSON 迁移、对象文件上传下载、后台密码登录、RBAC 成员、客户补资料、正式开票任务接口
@@ -897,12 +924,12 @@ npm run smoke
 - 增加草稿、撤回、审批、红字发票和冲销流程
 - 为支付通知和开票回调增加幂等键及人工补偿后台
 - 将随机演示发票号码改为明确的样票编号，避免与真实号码混淆
-- 增加灰度环境和生产环境配置，禁止生产环境回退到 Demo 供应商
+- 增加灰度环境和生产环境配置，禁止生产环境回退到本地模拟供应商
 
 ## 已知限制
 
 - 当前票面是业务确认样票，不是国家税务总局正式版式文件。
 - 小程序码接口仍需要正式 AppID 和后端微信接口实现。
-- Demo 数据保存在单机 JSON 文件中，不适合并发部署。
+- 本地联调数据保存在单机 JSON 文件中，不适合并发部署。
 - 企业查询、OCR 和微信支付均提供了真实接口适配层，但能否使用取决于对应服务商资质、合同和生产配置。
 - 开票服务商适配层已预留，但真实开票必须等客户确定服务商、授权方式、接口合同和生产配置后才能启用 `ISSUER_MODE=provider`。

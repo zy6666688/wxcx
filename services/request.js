@@ -1,5 +1,6 @@
 const apiConfig = require('../config/api');
 const authService = require('./auth-service');
+const backendConnectionService = require('./backend-connection-service');
 const { formatErrorMessage } = require('../utils/error-message');
 
 function createNetworkError(error) {
@@ -16,7 +17,17 @@ function createNetworkError(error) {
 }
 
 async function request(options, retried = false) {
-  const session = await authService.ensureSession(retried);
+  const connection = await backendConnectionService.connect({
+    force: retried,
+    forceLogin: retried
+  });
+  if (apiConfig.isOfflineMode() || !connection.ok || connection.offline) {
+    throw createNetworkError({ errMsg: connection.error || 'backend unavailable' });
+  }
+  const session = connection.session || await authService.ensureSession(retried);
+  if (session.offline) {
+    throw createNetworkError({ errMsg: 'offline mode' });
+  }
   return new Promise((resolve, reject) => {
     wx.request({
       ...options,
@@ -30,6 +41,7 @@ async function request(options, retried = false) {
       success(response) {
         if (response.statusCode === 401 && !retried) {
           authService.clearSession();
+          backendConnectionService.clear();
           request(options, true).then(resolve, reject);
           return;
         }
@@ -52,6 +64,7 @@ async function request(options, retried = false) {
         resolve(response.data);
       },
       fail(error) {
+        backendConnectionService.markUnavailable(error);
         reject(createNetworkError(error));
       }
     });

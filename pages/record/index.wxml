@@ -1,0 +1,48 @@
+<view class="record-page">
+  <view class="nav">
+    <view class="back" bindtap="goBack">‹</view>
+    <view class="title">客户管理</view>
+    <view class="spacer"></view>
+  </view>
+
+  <view class="tabs">
+    <view wx:for="{{tabs}}" wx:key="key" class="{{activeTab === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="changeTab">{{item.label}}</view>
+  </view>
+
+  <view class="summary-grid">
+    <view wx:for="{{summaryCards}}" wx:key="label" class="summary-card">
+      <view>{{item.value}}</view>
+      <text>{{item.label}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">
+    <view class="empty-text">加载中...</view>
+  </view>
+
+  <view wx:elif="{{!visibleRequests.length}}" class="empty">
+    <view class="empty-text">暂无开票客户或订单</view>
+    <view class="empty-icon"></view>
+  </view>
+
+  <view wx:else class="records">
+    <view wx:for="{{visibleRequests}}" wx:key="id" class="record-card" data-id="{{item.id}}" bindtap="openRequest">
+      <view class="record-head">
+        <view class="request-no">{{item.requestNo}}</view>
+        <view class="status">{{item.statusText}}</view>
+      </view>
+      <view class="buyer">{{item.buyerName}}</view>
+      <view class="meta">
+        <text>{{item.sourceText}}</text>
+        <text>{{item.amountText}}</text>
+        <text>{{item.createdText}}</text>
+      </view>
+      <view wx:if="{{!sampleOnly && item.formalInvoiceNumber}}" class="invoice-no">发票号 {{item.formalInvoiceNumber}}</view>
+      <view wx:if="{{item.issueFailureReason || item.rejectionReason}}" class="reason">{{item.issueFailureReason || item.rejectionReason}}</view>
+      <view class="record-foot">
+        <text>申请详情</text>
+        <text>查看 ›</text>
+      </view>
+    </view>
+  </view>
+</view>

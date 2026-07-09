@@ -26,14 +26,23 @@ function toNumber(value) {
   return Number.isFinite(number) ? number : 0;
 }
 
-function createPolicyCheck(key, title, status, detail, code) {
+function createPolicyCheck(key, title, status, detail, code, extra = {}) {
+  const isTaxOrSubject = /tax|subject|policy|mapping/.test(String(key || ''));
+  const owner = extra.owner || (isTaxOrSubject && status !== 'blocked' ? 'accountant' : (status === 'passed' ? 'system' : 'customer'));
+  const severity = extra.severity || (status === 'blocked' ? 'blocking' : (owner === 'accountant' ? 'accountant_review' : (status === 'warning' ? 'warning' : 'info')));
   return {
     key,
     title,
     status,
     detail,
     code: code || '',
-    blocking: status === 'blocked'
+    blocking: status === 'blocked',
+    owner,
+    severity,
+    category: extra.category || (isTaxOrSubject ? 'tax_rate' : 'invoice_field'),
+    ackRequired: Boolean(extra.ackRequired),
+    fieldPaths: Array.isArray(extra.fieldPaths) ? extra.fieldPaths : [],
+    sourceIds: Array.isArray(extra.sourceIds) ? extra.sourceIds : []
   };
 }
 
@@ -189,16 +198,27 @@ function buildTaxPolicyCheck(request, store) {
     policyRules: getTaxPolicyRulesFromStore(store)
   });
   const expectedRate = normalizeTaxRate(policy.defaultTaxRate);
-  const mismatched = (request.items || []).filter((item) => (
-    normalizeTaxRate(item.taxRate) !== expectedRate
+  const allowedRates = new Set((policy.allowedTaxRates || [policy.defaultTaxRate]).map(normalizeTaxRate));
+  const unsupported = (request.items || []).filter((item) => (
+    !allowedRates.has(normalizeTaxRate(item.taxRate))
   ));
-  if (mismatched.length) {
+  if (unsupported.length) {
     return createPolicyCheck(
       'tax_policy',
       '政策税率锁定',
       'blocked',
       `当前业务应使用 ${policy.defaultTaxRate}，请不要手工选择低税率；如需调整须由开票员在接收端注明原因。`,
       'TAX_RATE_LOCKED'
+    );
+  }
+  const switched = (request.items || []).some((item) => normalizeTaxRate(item.taxRate) !== expectedRate);
+  if (switched) {
+    return createPolicyCheck(
+      'tax_policy',
+      '政策税率条件确认',
+      'warning',
+      '税率已在政策候选范围内调整，需开票员确认适用条件。',
+      'TAX_RATE_CONDITION_CONFIRM'
     );
   }
   return createPolicyCheck(
@@ -208,6 +228,38 @@ function buildTaxPolicyCheck(request, store) {
     policy.requiresIssuerConfirmation
       ? `${policy.reason}，需开票员确认适用条件。`
       : `已按 ${policy.version} 将税率锁定为 ${policy.defaultTaxRate}。`
+  );
+}
+
+function buildTaxTreatmentReviewCheck(request) {
+  const items = Array.isArray(request.items) ? request.items : [];
+  const reviewItems = items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => item && item.taxTreatmentReviewRequired);
+  if (!reviewItems.length) {
+    return createPolicyCheck(
+      'tax_treatment_review',
+      '税务状态复核',
+      'passed',
+      '明细税务状态未发现需要会计专项复核的口径。'
+    );
+  }
+  const labels = reviewItems
+    .map(({ item, index }) => `${index + 1}.${item.taxTreatmentLabel || item.taxTreatmentCode || '税务状态'}`)
+    .join('；');
+  return createPolicyCheck(
+    'tax_treatment_review',
+    '税务状态复核',
+    'warning',
+    `${labels} 需要会计复核适用条件；老板只确认业务事实，不判断税法。`,
+    '',
+    {
+      owner: 'accountant',
+      severity: 'accountant_review',
+      category: 'tax_rate',
+      fieldPaths: reviewItems.map(({ index }) => `items.${index}.taxTreatmentCode`),
+      sourceIds: Array.from(new Set(reviewItems.flatMap(({ item }) => item.taxTreatmentSourceIds || [])))
+    }
   );
 }
 
@@ -331,6 +383,7 @@ function buildInvoicePolicyChecks(request, store) {
 
   checks.push(buildMenuPolicyCheck(request, store));
   checks.push(buildTaxPolicyCheck(request, store));
+  checks.push(buildTaxTreatmentReviewCheck(request));
   checks.push(buildAttachmentPolicyCheck(request));
 
   return checks;
@@ -352,6 +405,7 @@ function applyInvoicePolicy(store, request) {
   request.policyChecks = policyChecks;
   request.submissionChecks = mergeChecks(request.submissionChecks, policyChecks);
   request.submissionSummary = summarizeSubmissionChecks(request.submissionChecks);
+  request.responsibilitySummary = request.submissionSummary;
   request.riskControl = {
     ...(request.riskControl || {}),
     duplicateKey: buildDuplicateKey(request),

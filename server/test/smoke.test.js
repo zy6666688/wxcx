@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const { adminHeaders: adminRequestHeaders, adminSessionFromLogin } = require('./admin-auth-test-helper');
 
 const temporaryDirectory = path.join(os.tmpdir(), `invoice-smoke-test-${Date.now()}`);
 process.env.DATA_FILE = path.join(temporaryDirectory, 'store.json');
@@ -55,22 +56,39 @@ function adminKeyHeaders() {
   };
 }
 
-function invoicePayload(overrides = {}) {
+function sellerProfile() {
   return {
-    invoiceType: '增值税电子普通发票',
-    includeTax: true,
-    buyer: {
-      companyName: '蓝鲸财税咨询（苏州）有限公司',
-      taxNumber: '91320594MA21ABCD01',
-      address: '苏州市吴中区测试路18号'
-    },
-    seller: {
       companyName: '苏州企瞬宝企业服务有限公司',
       taxNumber: '91320506MA21TE5TA1',
       address: '江苏省苏州市吴中区测试路1号',
       phone: '0512-66668888',
       bankName: '中国建设银行苏州测试支行',
-      bankAccount: '32050123456789001234'
+      bankAccount: '32050123456789001234',
+      payee: '测试收款人',
+      reviewer: '测试复核人',
+      drawer: '测试开票人',
+      taxpayerType: 'general',
+      industry: '现代服务',
+      taxRegion: '江苏苏州',
+      taxMethod: 'general',
+      defaultInvoiceMedium: 'digital',
+      defaultInvoiceKind: 'normal',
+      defaultBusinessScenario: 'normal'
+  };
+}
+
+function invoicePayload(overrides = {}) {
+  return {
+    entryMode: 'manual',
+    invoiceType: '数电票（普通）',
+    invoiceMedium: 'digital',
+    invoiceKind: 'normal',
+    businessScenario: 'normal',
+    includeTax: true,
+    buyer: {
+      companyName: '蓝鲸财税咨询（苏州）有限公司',
+      taxNumber: '91320594MA21ABCD01',
+      address: '苏州市吴中区测试路18号'
     },
     items: [{
       name: '*现代服务*财税咨询服务费',
@@ -79,6 +97,8 @@ function invoicePayload(overrides = {}) {
       quantity: 1,
       unitPrice: 1060,
       taxRate: '6%',
+      taxClassificationCode: '3040603990000000000',
+      taxClassificationName: '生产生活服务',
       amountWithoutTax: '1000.00',
       taxAmount: '60.00',
       amount: '1060.00'
@@ -94,7 +114,9 @@ function invoicePayload(overrides = {}) {
       itemName: '*现代服务*财税咨询服务费',
       quantity: '1',
       unitPrice: '1060',
-      taxRate: '6%'
+      taxRate: '6%',
+      taxClassificationCode: '3040603990000000000',
+      taxClassificationName: '生产生活服务'
     }],
     buyerMeta: {
       headerType: 'company',
@@ -116,8 +138,11 @@ async function run() {
   try {
     const health = await request(baseUrl, '/health');
     assert.equal(health.response.status, 200);
-    assert.equal(health.data.ok, true);
-    assert.equal(health.data.modes.issuer, 'mock');
+    assert.deepEqual(health.data, {
+      ok: true,
+      probe: 'readiness',
+      modes: { product: 'full' }
+    });
 
     const clientHeaders = await login(baseUrl, 'smoke_client_account');
     const otherHeaders = await login(baseUrl, 'smoke_other_account');
@@ -125,7 +150,7 @@ async function run() {
     const blockedSellerWrite = await request(baseUrl, '/v1/tenant/seller-profile', {
       method: 'PUT',
       headers: clientHeaders,
-      body: JSON.stringify(invoicePayload().seller)
+      body: JSON.stringify(sellerProfile())
     });
     assert.equal(blockedSellerWrite.response.status, 403);
     assert.equal(blockedSellerWrite.data.code, 'SELLER_PROFILE_ADMIN_ONLY');
@@ -135,7 +160,7 @@ async function run() {
       headers: adminKeyHeaders(),
       body: JSON.stringify({
         tenantId: await getTenantId(baseUrl, clientHeaders),
-        ...invoicePayload().seller
+        ...sellerProfile()
       })
     });
     assert.equal(seller.response.status, 200, JSON.stringify(seller.data));
@@ -163,7 +188,7 @@ async function run() {
     });
     assert.equal(buyerNotVerified.response.status, 400);
     assert.equal(buyerNotVerified.data.code, 'BUYER_NOT_VERIFIED');
-    assert.match(buyerNotVerified.data.displayMessage, /^BUYER_NOT_VERIFIED：/);
+    assert.match(buyerNotVerified.data.displayMessage, /购买方企业信息/);
 
     const zeroAmount = await request(baseUrl, '/v1/invoice-requests', {
       method: 'POST',
@@ -183,7 +208,7 @@ async function run() {
     });
     assert.equal(zeroAmount.response.status, 400);
     assert.equal(zeroAmount.data.code, 'INVOICE_AMOUNT_INVALID');
-    assert.match(zeroAmount.data.displayMessage, /^INVOICE_AMOUNT_INVALID：/);
+    assert.match(zeroAmount.data.displayMessage, /价税合计/);
 
     const attachment = await request(baseUrl, '/v1/attachments', {
       method: 'POST',
@@ -217,7 +242,7 @@ async function run() {
     });
     assert.equal(duplicate.response.status, 409);
     assert.equal(duplicate.data.code, 'INVOICE_DUPLICATE_RISK');
-    assert.match(duplicate.data.displayMessage, /^INVOICE_DUPLICATE_RISK：/);
+    assert.match(duplicate.data.displayMessage, /重复开票申请/);
 
     const isolated = await request(baseUrl, '/v1/invoice-requests', { headers: otherHeaders });
     assert.equal(isolated.response.status, 200);
@@ -306,7 +331,9 @@ async function run() {
       })
     });
     assert.equal(adminLogin.response.status, 200);
-    const adminHeaders = jsonHeaders({ Authorization: `Bearer ${adminLogin.data.token}` });
+    const adminHeaders = adminRequestHeaders(adminSessionFromLogin(adminLogin), 'POST', {
+      'Content-Type': 'application/json'
+    });
 
     const member = await request(baseUrl, '/admin/api/members', {
       method: 'POST',
@@ -330,17 +357,18 @@ async function run() {
       })
     });
     assert.equal(issuerLogin.response.status, 200);
+    const issuerHeaders = adminRequestHeaders(adminSessionFromLogin(issuerLogin));
     const issuerRequestList = await request(baseUrl, '/issuer/api/requests', {
-      headers: { Authorization: `Bearer ${issuerLogin.data.token}` }
+      headers: issuerHeaders
     });
     assert.equal(issuerRequestList.response.status, 200);
 
     const forbidden = await request(baseUrl, '/admin/api/members', {
-      headers: { Authorization: `Bearer ${issuerLogin.data.token}` }
+      headers: issuerHeaders
     });
     assert.equal(forbidden.response.status, 403);
     assert.equal(forbidden.data.code, 'RBAC_FORBIDDEN');
-    assert.match(forbidden.data.displayMessage, /^RBAC_FORBIDDEN：/);
+    assert.match(forbidden.data.displayMessage, /没有权限|权限/);
 
     const batch = await request(baseUrl, '/v1/batches/demo', {
       method: 'POST',

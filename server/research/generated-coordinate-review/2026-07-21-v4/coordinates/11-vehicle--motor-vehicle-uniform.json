@@ -1,0 +1,278 @@
+{
+  "schemaVersion": 1,
+  "artifactKind": "generated_sample_coordinate_annotation",
+  "evidenceClass": "visual_only",
+  "officialEvidence": false,
+  "status": "agent_a_annotated",
+  "measurementMethod": "agent_visual_annotation_against_generated_background",
+  "generatedBy": {
+    "kind": "agent"
+  },
+  "annotator": "Codex Root Agent",
+  "annotatorAgentTaskId": "/root:generated-coordinate-v4",
+  "coordinateContractVersion": "generated-visual-coordinate-v4",
+  "fieldCrosswalkSha256": "79b6c1b851b3bbd0f2ef966479473a5ecc81f6cc3040e8cc210cbfc5a4c5db9c",
+  "coverageKey": "机动车销售统一发票::normal",
+  "coverage": {
+    "invoiceType": "机动车销售统一发票",
+    "businessScenario": "normal"
+  },
+  "templateKey": "vehicle",
+  "variantKey": "motor-vehicle-uniform",
+  "pageSizeMm": {
+    "width": 241,
+    "height": 177.8,
+    "unit": "mm"
+  },
+  "runtimeImage": "/assets/invoice-samples/generated/motor-vehicle-uniform.png",
+  "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd",
+  "pixelSize": {
+    "width": 1536,
+    "height": 1024
+  },
+  "coordinateCount": 11,
+  "coordinates": [
+    {
+      "id": "F001",
+      "fieldPath": "form.companyName",
+      "label": "购买方名称",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 19.28,
+        "y": 32.004,
+        "w": 96.4,
+        "h": 4.978
+      },
+      "pixelRect": {
+        "x": 122.88,
+        "y": 184.32,
+        "w": 614.4,
+        "h": 28.67
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd"
+    },
+    {
+      "id": "F002",
+      "fieldPath": "form.special.vehicleModel",
+      "label": "车辆型号",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 31.33,
+        "y": 80.543,
+        "w": 84.35,
+        "h": 4.978
+      },
+      "pixelRect": {
+        "x": 199.68,
+        "y": 463.87,
+        "w": 537.6,
+        "h": 28.67
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd"
+    },
+    {
+      "id": "F003",
+      "fieldPath": "form.special.vin",
+      "label": "VIN",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 144.6,
+        "y": 75.209,
+        "w": 84.35,
+        "h": 4.978
+      },
+      "pixelRect": {
+        "x": 921.6,
+        "y": 433.15,
+        "w": 537.6,
+        "h": 28.67
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd"
+    },
+    {
+      "id": "F004",
+      "fieldPath": "form.special.engineNumber",
+      "label": "发动机号",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 144.6,
+        "y": 80.543,
+        "w": 84.35,
+        "h": 4.978
+      },
+      "pixelRect": {
+        "x": 921.6,
+        "y": 463.87,
+        "w": 537.6,
+        "h": 28.67
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd"
+    },
+    {
+      "id": "F005",
+      "fieldPath": "form.special.vehiclePlateNumber",
+      "label": "车牌号",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 31.33,
+        "y": 86.233,
+        "w": 84.35,
+        "h": 4.978
+      },
+      "pixelRect": {
+        "x": 199.68,
+        "y": 496.64,
+        "w": 537.6,
+        "h": 28.67
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd"
+    },
+    {
+      "id": "F006",
+      "fieldPath": "items.0.unitPrice",
+      "label": "金额",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 180.75,
+        "y": 114.681,
+        "w": 48.2,
+        "h": 5.334
+      },
+      "pixelRect": {
+        "x": 1152,
+        "y": 660.48,
+        "w": 307.2,
+        "h": 30.72
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd"
+    },
+    {
+      "id": "F007",
+      "fieldPath": "form.taxNumber",
+      "label": "taxNumber",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 48.2,
+        "y": 38.227,
+        "w": 67.48,
+        "h": 4.978
+      },
+      "pixelRect": {
+        "x": 307.2,
+        "y": 220.16,
+        "w": 430.08,
+        "h": 28.67
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd"
+    },
+    {
+      "id": "F008",
+      "fieldPath": "seller.companyName",
+      "label": "companyName",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 134.96,
+        "y": 32.004,
+        "w": 93.99,
+        "h": 4.978
+      },
+      "pixelRect": {
+        "x": 860.16,
+        "y": 184.32,
+        "w": 599.04,
+        "h": 28.67
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd"
+    },
+    {
+      "id": "F009",
+      "fieldPath": "seller.taxNumber",
+      "label": "taxNumber",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 161.47,
+        "y": 38.227,
+        "w": 67.48,
+        "h": 4.978
+      },
+      "pixelRect": {
+        "x": 1029.12,
+        "y": 220.16,
+        "w": 430.08,
+        "h": 28.67
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd"
+    },
+    {
+      "id": "F010",
+      "fieldPath": "items.0.taxRate",
+      "label": "taxRate",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 180.75,
+        "y": 120.904,
+        "w": 48.2,
+        "h": 5.334
+      },
+      "pixelRect": {
+        "x": 1152,
+        "y": 696.32,
+        "w": 307.2,
+        "h": 30.72
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd"
+    },
+    {
+      "id": "F011",
+      "fieldPath": "totals.amountWithTax",
+      "label": "amountWithTax",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 180.75,
+        "y": 128.905,
+        "w": 48.2,
+        "h": 5.69
+      },
+      "pixelRect": {
+        "x": 1152,
+        "y": 742.4,
+        "w": 307.2,
+        "h": 32.77
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd"
+    }
+  ]
+}

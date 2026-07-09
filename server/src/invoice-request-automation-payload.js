@@ -4,9 +4,13 @@ const {
   getIssuerRequest
 } = require('./invoice-request-query');
 const { updateIssuerRequest } = require('./invoice-request-builder');
+const { publicTaxPortalLogin } = require('./tax-portal-secret-service');
+const { assertRealIssuanceAllowed } = require('./product-mode');
 
 async function getIssuerAutomationPayload(requestId, identity = {}) {
+  assertRealIssuanceAllowed();
   const request = await getIssuerRequest(requestId, identity);
+  assertRealIssuanceAllowed(request);
   const automationContext = buildAutomationContext(request);
   const payload = {
       id: request.id,
@@ -20,6 +24,7 @@ async function getIssuerAutomationPayload(requestId, identity = {}) {
       sourceChannel: request.sourceChannel,
       sourceBatchId: request.sourceBatchId,
       sourceTaskId: request.sourceTaskId,
+      batchSequence: request.batchSequence,
       entryCode: request.entryCode,
       customerId: request.customerId,
       businessScenario: request.businessScenario,
@@ -41,6 +46,7 @@ async function getIssuerAutomationPayload(requestId, identity = {}) {
       buyer: request.buyer,
       buyerMeta: request.buyerMeta || {},
       seller: request.seller,
+      taxPortalLogin: publicTaxPortalLogin(request.taxPortalLogin || {}),
       items: request.items,
       menuSelections: request.menuSelections || [],
       totals: {
@@ -67,6 +73,7 @@ async function getIssuerAutomationPayload(requestId, identity = {}) {
 }
 
 async function applyIssuerAutomationResult(requestId, input = {}, identity = {}) {
+  assertRealIssuanceAllowed();
   const status = String(input.status || '').trim();
   const operator = input.operator || identity.displayName || identity.accountId || 'automation';
   if (status === 'issued' || input.success === true) {

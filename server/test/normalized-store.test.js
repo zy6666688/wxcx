@@ -22,6 +22,14 @@ const {
   verifyStorage
 } = require('../src/db/storage-admin');
 const { closeSqliteStore, importJsonStore } = require('../src/db/sqlite-store');
+const { collectionRows } = require('../src/db/normalized-store-schema');
+
+const numericTimestampRows = collectionRows({
+  ...EMPTY_STORE,
+  auditEvents: [{ id: 'epoch_ms', createdAt: 1784687074698, updatedAt: 1784687074 }]
+}).get('audit_events');
+assert.equal(numericTimestampRows[0].createdAt, '2026-07-22T02:24:34.698Z');
+assert.equal(numericTimestampRows[0].updatedAt, '2026-07-22T02:24:34.000Z');
 
 function createSeedStore(idSuffix = 'a') {
   return {
@@ -43,6 +51,23 @@ function createSeedStore(idSuffix = 'a') {
       status: 'active',
       createdAt: '2026-06-22T00:00:00.000Z',
       updatedAt: '2026-06-22T00:00:00.000Z'
+    }],
+    userConsents: [{
+      id: `consent_${idSuffix}`,
+      tenantId: 'tenant_normalized',
+      accountId: `owner_${idSuffix}`,
+      documentType: 'privacy_policy',
+      version: idSuffix,
+      createdAt: '2026-06-22T00:00:00.000Z'
+    }],
+    auditEvents: [{
+      id: `audit_event_${idSuffix}`,
+      tenantId: 'tenant_normalized',
+      accountId: `owner_${idSuffix}`,
+      action: `seed_${idSuffix}`,
+      targetType: 'normalized_store_test',
+      targetId: idSuffix,
+      createdAt: '2026-06-22T00:00:00.000Z'
     }],
     tenantCompanies: [{
       tenantId: 'tenant_normalized',
@@ -215,7 +240,16 @@ async function run() {
   assert.equal(verified.actual.attachments, 1);
   assert.equal(verified.actual.invoiceFiles, 1);
 
-  await fs.writeFile(legacyJsonFile, JSON.stringify(createSeedStore('b'), null, 2), 'utf8');
+  const replacementStore = createSeedStore('b');
+  replacementStore.userConsents.unshift({
+    ...createSeedStore('a').userConsents[0],
+    version: 'tampered'
+  });
+  replacementStore.auditEvents.unshift({
+    ...createSeedStore('a').auditEvents[0],
+    action: 'tampered'
+  });
+  await fs.writeFile(legacyJsonFile, JSON.stringify(replacementStore, null, 2), 'utf8');
   const importedJson = await importJsonStore(legacyJsonFile, EMPTY_STORE);
   assert.equal(importedJson.ok, true);
   await importJsonStore(legacyJsonFile, EMPTY_STORE);
@@ -225,10 +259,14 @@ async function run() {
   assert.equal(verifiedJson.actual.invoiceRequestItems, 2);
   const afterJsonImport = await readStore();
   assert.equal(afterJsonImport.invoiceRequests[0].id, 'request_b');
+  assert.equal(afterJsonImport.userConsents.length, 2);
+  assert.equal(afterJsonImport.userConsents.find((item) => item.id === 'consent_a').version, 'a');
+  assert.equal(afterJsonImport.auditEvents.length, 2);
+  assert.equal(afterJsonImport.auditEvents.find((item) => item.id === 'audit_event_a').action, 'seed_a');
 
   closeSqliteStore();
   await fs.rm(temporaryDirectory, { recursive: true, force: true });
-  console.log('正规化存储测试通过：app_state 迁移、JSON 幂等导入、正式表校验均正常。');
+  console.log('正规化存储测试通过：app_state 迁移、JSON 幂等导入、正式表校验及审计证据只追加均正常。');
 }
 
 run().catch(async (error) => {

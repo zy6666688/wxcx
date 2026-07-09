@@ -1,0 +1,168 @@
+.scan-page {
+  min-height: 100vh;
+  padding: 0 24rpx 72rpx;
+  background: #f6f7fb;
+  box-sizing: border-box;
+}
+
+.nav {
+  display: flex;
+  height: var(--qc-capsule-nav);
+  padding: 76rpx var(--qc-capsule-right) 20rpx 0;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.back,
+.spacer {
+  width: 70rpx;
+}
+
+.back {
+  color: #172033;
+  font-size: 58rpx;
+  line-height: 1;
+}
+
+.title {
+  flex: 1;
+  text-align: center;
+  color: #172033;
+  font-size: 38rpx;
+  font-weight: 900;
+}
+
+.hero {
+  padding: 34rpx 30rpx;
+  border-radius: 12rpx;
+  color: #fff;
+  background: #14213d;
+}
+
+.hero-title {
+  font-size: 38rpx;
+  font-weight: 900;
+}
+
+.hero-desc {
+  margin-top: 12rpx;
+  color: rgba(255, 255, 255, .78);
+  font-size: 26rpx;
+}
+
+.qr-card {
+  margin-top: 22rpx;
+  padding: 34rpx 28rpx;
+  border-radius: 12rpx;
+  background: #fff;
+  text-align: center;
+}
+
+.qr-image,
+.qr-placeholder {
+  width: 360rpx;
+  height: 360rpx;
+  margin: 0 auto;
+}
+
+.qr-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #8a94a6;
+  border-radius: 12rpx;
+  background: #f1f4f8;
+}
+
+.qr-mark {
+  display: flex;
+  width: 132rpx;
+  height: 132rpx;
+  margin-bottom: 20rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28rpx;
+  color: #fff;
+  font-size: 44rpx;
+  font-weight: 900;
+  background: #ff5a0a;
+}
+
+.scene {
+  margin-top: 20rpx;
+  color: #66748a;
+  font-size: 24rpx;
+}
+
+.qr-card button,
+.manual-button {
+  height: 82rpx;
+  margin-top: 28rpx;
+  border-radius: 999rpx;
+  color: #fff;
+  font-size: 30rpx;
+  line-height: 82rpx;
+  background: #ff5a0a;
+}
+
+.qr-card button::after,
+.manual-button::after {
+  border: 0;
+}
+
+.steps {
+  margin-top: 22rpx;
+  padding: 24rpx 28rpx;
+  border-radius: 12rpx;
+  color: #526173;
+  font-size: 26rpx;
+  line-height: 1.9;
+  background: #fff;
+}
+
+/* UX refresh: QR entry as operational handoff */
+.scan-page {
+  background: #f3f6fa;
+}
+
+.nav {
+  background: #fff;
+  border-bottom: 1rpx solid #e3ebf3;
+}
+
+.hero,
+.qr-card,
+.steps {
+  border: 1rpx solid #e3ebf3;
+  border-radius: 10rpx;
+  background: #fff;
+  box-shadow: 0 8rpx 22rpx rgba(23, 32, 51, .035);
+}
+
+.hero {
+  color: #172033;
+  border-left: 8rpx solid #1f5f8b;
+}
+
+.hero-title {
+  color: #172033;
+}
+
+.hero-desc,
+.scene,
+.steps {
+  color: #66748a;
+}
+
+.qr-mark,
+.qr-card button,
+.manual-button {
+  background: #1f5f8b;
+}
+
+.qr-placeholder {
+  border: 1rpx dashed #cbd7e4;
+  background: #f8fbfe;
+}

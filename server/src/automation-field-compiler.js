@@ -82,6 +82,22 @@ function compileAutomationFields(payload = {}) {
     addField(fields, { fieldKey: `${prefix}.unitPrice`, label: `项目${index + 1}单价`, value: item.unitPrice || item.enteredUnitPrice, required: true, source: 'item' });
     addField(fields, { fieldKey: `${prefix}.taxRate`, label: `项目${index + 1}税率`, value: item.taxRate, required: true, source: 'item' });
   });
+  if (payload.sourceChannel === 'red_letter') {
+    addField(fields, {
+      fieldKey: 'blueInvoice.number',
+      label: '蓝字发票号码',
+      value: payload.special && payload.special.originalInvoiceNumber,
+      required: true,
+      source: 'red-letter'
+    });
+    addField(fields, {
+      fieldKey: 'redLetter.reason',
+      label: '红冲原因',
+      value: payload.special && payload.special.reason,
+      required: true,
+      source: 'red-letter'
+    });
+  }
 
   return fields;
 }

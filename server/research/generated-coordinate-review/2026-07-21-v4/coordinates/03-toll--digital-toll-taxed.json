@@ -1,0 +1,322 @@
+{
+  "schemaVersion": 1,
+  "artifactKind": "generated_sample_coordinate_annotation",
+  "evidenceClass": "visual_only",
+  "officialEvidence": false,
+  "status": "agent_a_annotated",
+  "measurementMethod": "agent_visual_annotation_against_generated_background",
+  "generatedBy": {
+    "kind": "agent"
+  },
+  "annotator": "Codex Root Agent",
+  "annotatorAgentTaskId": "/root:generated-coordinate-v4",
+  "coordinateContractVersion": "generated-visual-coordinate-v4",
+  "fieldCrosswalkSha256": "79b6c1b851b3bbd0f2ef966479473a5ecc81f6cc3040e8cc210cbfc5a4c5db9c",
+  "coverageKey": "数电票（通行费）::normal",
+  "coverage": {
+    "invoiceType": "数电票（通行费）",
+    "businessScenario": "normal"
+  },
+  "templateKey": "toll",
+  "variantKey": "digital-toll-taxed",
+  "pageSizeMm": {
+    "width": 210,
+    "height": 99,
+    "unit": "mm"
+  },
+  "runtimeImage": "/assets/invoice-samples/generated/digital-toll-taxed.png",
+  "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91",
+  "pixelSize": {
+    "width": 1536,
+    "height": 1024
+  },
+  "coordinateCount": 13,
+  "coordinates": [
+    {
+      "id": "F001",
+      "fieldPath": "transport.vehicleType",
+      "label": "车型",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 119.7,
+        "y": 44.55,
+        "w": 79.8,
+        "h": 3.465
+      },
+      "pixelRect": {
+        "x": 875.52,
+        "y": 460.8,
+        "w": 583.68,
+        "h": 35.84
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F002",
+      "fieldPath": "transport.vehicleNumber",
+      "label": "车牌号",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 31.5,
+        "y": 44.55,
+        "w": 52.5,
+        "h": 3.465
+      },
+      "pixelRect": {
+        "x": 230.4,
+        "y": 460.8,
+        "w": 384,
+        "h": 35.84
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F003",
+      "fieldPath": "form.special.passDateStart",
+      "label": "通行日期起",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 31.5,
+        "y": 51.48,
+        "w": 65.1,
+        "h": 3.465
+      },
+      "pixelRect": {
+        "x": 230.4,
+        "y": 532.48,
+        "w": 476.16,
+        "h": 35.84
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F004",
+      "fieldPath": "form.special.passDateEnd",
+      "label": "通行日期止",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 140.7,
+        "y": 51.48,
+        "w": 58.8,
+        "h": 3.465
+      },
+      "pixelRect": {
+        "x": 1029.12,
+        "y": 532.48,
+        "w": 430.08,
+        "h": 35.84
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F005",
+      "fieldPath": "form.companyName",
+      "label": "购买方",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 18.9,
+        "y": 21.78,
+        "w": 79.8,
+        "h": 2.97
+      },
+      "pixelRect": {
+        "x": 138.24,
+        "y": 225.28,
+        "w": 583.68,
+        "h": 30.72
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F006",
+      "fieldPath": "items.0.amount",
+      "label": "amount",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 37.8,
+        "y": 65.34,
+        "w": 63,
+        "h": 3.96
+      },
+      "pixelRect": {
+        "x": 276.48,
+        "y": 675.84,
+        "w": 460.8,
+        "h": 40.96
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F007",
+      "fieldPath": "form.taxNumber",
+      "label": "taxNumber",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 18.9,
+        "y": 25.74,
+        "w": 79.8,
+        "h": 2.97
+      },
+      "pixelRect": {
+        "x": 138.24,
+        "y": 266.24,
+        "w": 583.68,
+        "h": 30.72
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F008",
+      "fieldPath": "seller.companyName",
+      "label": "companyName",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 121.8,
+        "y": 21.78,
+        "w": 79.8,
+        "h": 2.97
+      },
+      "pixelRect": {
+        "x": 890.88,
+        "y": 225.28,
+        "w": 583.68,
+        "h": 30.72
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F009",
+      "fieldPath": "seller.taxNumber",
+      "label": "taxNumber",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 121.8,
+        "y": 25.74,
+        "w": 79.8,
+        "h": 2.97
+      },
+      "pixelRect": {
+        "x": 890.88,
+        "y": 266.24,
+        "w": 583.68,
+        "h": 30.72
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F010",
+      "fieldPath": "items.0.name",
+      "label": "name",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 31.5,
+        "y": 37.62,
+        "w": 168,
+        "h": 3.465
+      },
+      "pixelRect": {
+        "x": 230.4,
+        "y": 389.12,
+        "w": 1228.8,
+        "h": 35.84
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F011",
+      "fieldPath": "items.0.taxRate",
+      "label": "taxRate",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 109.2,
+        "y": 65.34,
+        "w": 29.4,
+        "h": 3.96
+      },
+      "pixelRect": {
+        "x": 798.72,
+        "y": 675.84,
+        "w": 215.04,
+        "h": 40.96
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F012",
+      "fieldPath": "items.0.taxAmount",
+      "label": "taxAmount",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 142.8,
+        "y": 65.34,
+        "w": 29.4,
+        "h": 3.96
+      },
+      "pixelRect": {
+        "x": 1044.48,
+        "y": 675.84,
+        "w": 215.04,
+        "h": 40.96
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    },
+    {
+      "id": "F013",
+      "fieldPath": "totals.amountWithTax",
+      "label": "amountWithTax",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 176.4,
+        "y": 65.34,
+        "w": 25.2,
+        "h": 3.96
+      },
+      "pixelRect": {
+        "x": 1290.24,
+        "y": 675.84,
+        "w": 184.32,
+        "h": 40.96
+      },
+      "coordinateProfile": "toll-specialized",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91"
+    }
+  ]
+}

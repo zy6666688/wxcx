@@ -1,0 +1,139 @@
+name: bootstrap sample-only production data plane
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-sample-only-data-plane
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    name: prove empty data plane and create the two platform accounts
+    runs-on: [self-hosted, linux, sample-only-release, cloudbase-vpc]
+    environment: production-sample-only-bootstrap
+    timeout-minutes: 30
+    env:
+      SAMPLE_ONLY_DATABASE_URL: ${{ secrets.SAMPLE_ONLY_DATABASE_URL }}
+      SAMPLE_ONLY_POSTGRES_CA_PEM: ${{ secrets.SAMPLE_ONLY_POSTGRES_CA_PEM }}
+      SAMPLE_ONLY_POSTGRES_CA_SHA256: ${{ vars.SAMPLE_ONLY_POSTGRES_CA_SHA256 }}
+      SAMPLE_ONLY_S3_BUCKET: ${{ vars.SAMPLE_ONLY_S3_BUCKET }}
+      SAMPLE_ONLY_S3_ACCESS_KEY_ID: ${{ secrets.SAMPLE_ONLY_S3_ACCESS_KEY_ID }}
+      SAMPLE_ONLY_S3_SECRET_ACCESS_KEY: ${{ secrets.SAMPLE_ONLY_S3_SECRET_ACCESS_KEY }}
+      PLATFORM_RELEASE_ACCOUNT: ${{ vars.PLATFORM_RELEASE_ACCOUNT }}
+      PLATFORM_RELEASE_PASSWORD: ${{ secrets.PLATFORM_RELEASE_PASSWORD }}
+      PLATFORM_ONBOARDING_ACCOUNT: ${{ vars.PLATFORM_ONBOARDING_ACCOUNT }}
+      PLATFORM_ONBOARDING_PASSWORD: ${{ secrets.PLATFORM_ONBOARDING_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Fail closed when bootstrap configuration is absent or shared
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(SAMPLE_ONLY_DATABASE_URL SAMPLE_ONLY_POSTGRES_CA_PEM SAMPLE_ONLY_POSTGRES_CA_SHA256 SAMPLE_ONLY_S3_BUCKET SAMPLE_ONLY_S3_ACCESS_KEY_ID SAMPLE_ONLY_S3_SECRET_ACCESS_KEY PLATFORM_RELEASE_ACCOUNT PLATFORM_RELEASE_PASSWORD PLATFORM_ONBOARDING_ACCOUNT PLATFORM_ONBOARDING_PASSWORD)
+          for name in "${required[@]}"; do
+            [[ -n "${!name:-}" ]] || { echo "Missing bootstrap configuration: $name" >&2; exit 1; }
+          done
+          [[ "$PLATFORM_RELEASE_ACCOUNT" != "$PLATFORM_ONBOARDING_ACCOUNT" ]] || { echo 'Platform accounts must be different.' >&2; exit 1; }
+          [[ "$PLATFORM_RELEASE_PASSWORD" != "$PLATFORM_ONBOARDING_PASSWORD" ]] || { echo 'Platform passwords must be different.' >&2; exit 1; }
+          [[ ${#PLATFORM_RELEASE_PASSWORD} -ge 16 && ${#PLATFORM_ONBOARDING_PASSWORD} -ge 16 ]] || { echo 'Platform passwords must contain at least 16 characters.' >&2; exit 1; }
+          node - <<'NODE'
+          const database = new URL(process.env.SAMPLE_ONLY_DATABASE_URL);
+          if (!['postgres:', 'postgresql:'].includes(database.protocol)
+            || database.searchParams.get('sslmode') !== 'verify-full') {
+            throw new Error('SAMPLE_ONLY_DATABASE_URL must use PostgreSQL sslmode=verify-full');
+          }
+          if (!/^[a-f0-9]{64}$/i.test(process.env.SAMPLE_ONLY_POSTGRES_CA_SHA256)) {
+            throw new Error('SAMPLE_ONLY_POSTGRES_CA_SHA256 must be a 64-character SHA-256');
+          }
+          NODE
+
+      - name: Install locked runtime dependencies and PostgreSQL trust root
+        working-directory: server
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --omit=dev --ignore-scripts
+          install -d -m 700 "$RUNNER_TEMP/sample-only-bootstrap"
+          export POSTGRES_CA_FILE="$RUNNER_TEMP/sample-only-bootstrap/postgres-ca.pem"
+          node - <<'NODE'
+          const crypto = require('node:crypto');
+          const fs = require('node:fs');
+          const pem = String(process.env.SAMPLE_ONLY_POSTGRES_CA_PEM || '').replace(/\r\n/g, '\n').trim() + '\n';
+          if ((pem.match(/-----BEGIN CERTIFICATE-----/g) || []).length !== 1
+            || (pem.match(/-----END CERTIFICATE-----/g) || []).length !== 1) {
+            throw new Error('SAMPLE_ONLY_POSTGRES_CA_PEM must contain exactly one certificate');
+          }
+          new crypto.X509Certificate(pem);
+          const actual = crypto.createHash('sha256').update(pem).digest('hex');
+          if (actual !== process.env.SAMPLE_ONLY_POSTGRES_CA_SHA256.toLowerCase()) {
+            throw new Error('SAMPLE_ONLY_POSTGRES_CA_PEM SHA-256 mismatch');
+          }
+          fs.writeFileSync(process.env.POSTGRES_CA_FILE, pem, { mode: 0o600 });
+          NODE
+          chmod 600 "$RUNNER_TEMP/sample-only-bootstrap/postgres-ca.pem"
+
+      - name: Migrate and prove the live PostgreSQL and COS data plane is empty
+        working-directory: server
+        shell: bash
+        env:
+          NODE_ENV: production
+          DEPLOYMENT_TARGET: wechat_cloudrun
+          PRODUCT_MODE: sample_only
+          BUILD_CHANNEL: production_sample_only
+          STORAGE_BACKEND: postgres
+          CORE_STORE_MODE: typed
+          DATABASE_URL: ${{ secrets.SAMPLE_ONLY_DATABASE_URL }}
+          PGSSLROOTCERT: ${{ runner.temp }}/sample-only-bootstrap/postgres-ca.pem
+          FILE_STORAGE_PROVIDER: s3
+          S3_ENDPOINT: https://cos.ap-shanghai.myqcloud.com
+          S3_BUCKET: ${{ vars.SAMPLE_ONLY_S3_BUCKET }}
+          S3_REGION: ap-shanghai
+          S3_ACCESS_KEY_ID: ${{ secrets.SAMPLE_ONLY_S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.SAMPLE_ONLY_S3_SECRET_ACCESS_KEY }}
+          S3_FORCE_PATH_STYLE: '0'
+          S3_SERVER_SIDE_ENCRYPTION: AES256
+        run: |
+          set -euo pipefail
+          node src/db/migrate.js
+          node src/ops/assert-empty-production.js --output="$RUNNER_TEMP/sample-only-bootstrap/empty-production-report.json"
+
+      - name: Create the release manager and onboarding reviewer once
+        working-directory: server
+        shell: bash
+        env:
+          NODE_ENV: production
+          PRODUCT_MODE: sample_only
+          STORAGE_BACKEND: postgres
+          CORE_STORE_MODE: typed
+          DATABASE_URL: ${{ secrets.SAMPLE_ONLY_DATABASE_URL }}
+          PGSSLROOTCERT: ${{ runner.temp }}/sample-only-bootstrap/postgres-ca.pem
+          ADMIN_TENANT_ID: platform
+        run: |
+          set -euo pipefail
+          ADMIN_ACCOUNT="$PLATFORM_RELEASE_ACCOUNT" ADMIN_PASSWORD="$PLATFORM_RELEASE_PASSWORD" ADMIN_DISPLAY_NAME='Platform release manager' ADMIN_ROLE=platform_release_manager node src/db/seed-admin.js
+          ADMIN_ACCOUNT="$PLATFORM_ONBOARDING_ACCOUNT" ADMIN_PASSWORD="$PLATFORM_ONBOARDING_PASSWORD" ADMIN_DISPLAY_NAME='Platform onboarding reviewer' ADMIN_ROLE=platform_onboarding_reviewer node src/db/seed-admin.js
+          node src/ops/assert-platform-bootstrap.js
+
+      - name: Archive the one-time empty-production report for data-owner signature
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-only-empty-production-${{ github.sha }}
+          path: ${{ runner.temp }}/sample-only-bootstrap/empty-production-report.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Remove credentials and local report copy
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/sample-only-bootstrap"

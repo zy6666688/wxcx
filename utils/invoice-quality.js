@@ -121,8 +121,13 @@ function auditInvoice(input) {
     if (text(item.name) && !text(item.name).startsWith('*')) {
       warnings.push(`${label}商品名称未包含税收分类简称，请确认开票系统可识别`);
     }
-    if (!text(item.taxClassificationCode) || !text(item.accountSubjectCode)) {
-      warnings.push(`${label}未匹配税收分类编码或会计科目，请开票员确认`);
+    if (!text(item.taxClassificationCode) || !text(item.taxClassificationName)) {
+      errors.push(`${label}缺少明确的官方税收分类编码或分类名称`);
+    } else if (item.taxClassificationAmbiguous === true || item.mappingAmbiguous === true) {
+      errors.push(`${label}税收分类存在歧义，必须由开票员确认唯一分类后再提交`);
+    }
+    if (!text(item.accountSubjectCode) || !text(item.accountSubjectName)) {
+      warnings.push(`${label}未维护可选会计科目映射；不阻断开票，记账时再补充`);
     }
   });
 

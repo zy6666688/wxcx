@@ -2,6 +2,8 @@ const crypto = require('node:crypto');
 const config = require('./config');
 const { readStore, updateStore } = require('./store');
 const { exchangeCode } = require('./wechat-auth-provider');
+const { appendAuditEventInStore } = require('./audit-event-service');
+const { ensureClientTenantInStore } = require('./rbac-service');
 
 function hash(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex');
@@ -9,6 +11,17 @@ function hash(value) {
 
 function validDemoId(value) {
   return /^[A-Za-z0-9_-]{8,80}$/.test(String(value || ''));
+}
+
+function isSharedDemoAccount(accountId) {
+  return String(accountId || '') === config.demoSharedAccountId;
+}
+
+function tenantIdForNewUser(mode, input, providerKey) {
+  if (mode === 'demo' && isSharedDemoAccount(input.legacyAccountId)) {
+    return config.demoSharedTenantId;
+  }
+  return `tenant_${hash(providerKey).slice(0, 24)}`;
 }
 
 function publicSession(session, token) {
@@ -54,6 +67,9 @@ async function login(input = {}) {
     const existingUser = Object.values(store.users).find(
       (user) => user.providerKey === providerKey
     );
+    if (existingUser && existingUser.status === 'locked') {
+      throw Object.assign(new Error('账号不可用'), { statusCode: 403, code: 'ACCOUNT_LOCKED' });
+    }
     const accountId = existingUser
       ? existingUser.accountId
       : mode === 'demo' && validDemoId(input.legacyAccountId)
@@ -61,19 +77,46 @@ async function login(input = {}) {
         : `acct_${hash(providerKey).slice(0, 24)}`;
     const tenantId = existingUser
       ? existingUser.tenantId
-      : `tenant_${hash(providerKey).slice(0, 24)}`;
+      : tenantIdForNewUser(mode, input, providerKey);
     const now = Date.now();
     const user = {
       accountId,
       tenantId,
       provider: mode,
       providerKey,
-      unionid,
-      status: 'active',
+      unionid: unionid || (existingUser && existingUser.unionid) || '',
+      status: existingUser ? existingUser.status : 'active',
       createdAt: existingUser ? existingUser.createdAt : new Date(now).toISOString(),
       lastLoginAt: new Date(now).toISOString()
     };
     store.users[accountId] = user;
+    ensureClientTenantInStore(store, {
+      accountId,
+      tenantId,
+      displayName: input.displayName || accountId
+    });
+
+    if (!existingUser) {
+      appendAuditEventInStore(store, {
+        tenantId,
+        accountId,
+        actorRole: 'tenant_owner',
+        action: 'user_registered',
+        targetType: 'user',
+        targetId: accountId,
+        requestId: input.requestId,
+        metadata: { provider: mode }
+      });
+    }
+    appendAuditEventInStore(store, {
+      tenantId,
+      accountId,
+      actorRole: 'tenant_owner',
+      action: 'user_login',
+      targetType: 'session',
+      requestId: input.requestId,
+      metadata: { provider: mode }
+    });
 
     const token = crypto.randomBytes(32).toString('base64url');
     const tokenHash = hash(token);

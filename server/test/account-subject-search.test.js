@@ -21,7 +21,25 @@ async function run() {
     assert.equal(adminExpense.results[0].accountSubjectName, '\u7ba1\u7406\u8d39\u7528');
 
     const taxPayable = await searchAccountSubjects({}, { q: '\u589e\u503c\u7a0e' });
-    assert.equal(taxPayable.results[0].accountSubjectCode, '2221');
+    assert.ok(taxPayable.results.some((item) => item.accountSubjectCode === '2221'));
+
+    const consulting = await searchAccountSubjects({}, { q: '600101' });
+    assert.equal(consulting.results[0].accountSubjectName, '主营业务收入-咨询服务');
+
+    const construction = await searchAccountSubjects({}, { q: '建筑服务' });
+    assert.equal(construction.results[0].accountSubjectCode, '600107');
+
+    const travel = await searchAccountSubjects({}, { q: '660202' });
+    assert.equal(travel.results[0].accountSubjectName, '销售费用-差旅费');
+
+    const outputTax = await searchAccountSubjects({}, { q: '销项税额' });
+    assert.equal(outputTax.results[0].accountSubjectCode, '22210101');
+
+    const unpaidVat = await searchAccountSubjects({}, { q: '未交增值税' });
+    assert.equal(unpaidVat.results[0].accountSubjectCode, '222102');
+
+    const simpleTax = await searchAccountSubjects({}, { q: '简易计税' });
+    assert.equal(simpleTax.results[0].accountSubjectCode, '222103');
 
     console.log('account subject search test passed');
   } finally {

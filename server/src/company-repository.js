@@ -28,6 +28,7 @@ function normalizeCompany(company, source, tenantId) {
   return {
     id: firstText(company.id, company.taxNumber, company.creditCode, company.KeyNo, company.CreditCode),
     name: firstText(company.name, company.companyName, company.Name),
+    shortName: firstText(company.shortName, company.abbreviation, company.alias),
     taxNumber: firstText(company.taxNumber, company.creditCode, company.CreditCode).toUpperCase(),
     address: firstText(company.address, company.registeredAddress, company.Address),
     phone: firstText(company.phone, company.registeredPhone, company.Phone, company.Tel, company.ContactNo),

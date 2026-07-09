@@ -1,0 +1,182 @@
+<view class="terminal-page">
+  <view class="nav">
+    <view class="back" bindtap="goBack">‹</view>
+    <view class="title">{{title}}</view>
+    <view class="spacer"></view>
+  </view>
+
+  <view class="hero">
+    <view>
+      <view class="eyebrow">当前进度</view>
+      <view class="terminal-name">{{profile.companyName || '请完善企业资料'}}</view>
+      <view class="terminal-sub">免费样票版 · 每日最多新建 100 张 · 不产生正式票据</view>
+    </view>
+    <view class="status {{onboarding.status === 'sample_enabled' ? 'ok' : 'warn'}}">{{statusText}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="section state-card">正在同步协议、主体和样票权限…</view>
+
+  <view wx:elif="{{onboarding.status === 'agreements_required'}}" class="section">
+    <view class="section-title">先确认协议</view>
+    <view class="section-desc">请阅读并接受当前协议，之后即可提交企业资料。协议更新后需重新确认。</view>
+    <view wx:for="{{onboarding.documents}}" wx:key="documentType" class="legal-row" data-type="{{item.documentType}}" bindtap="openAgreement">
+      <view>
+        <view class="legal-title">{{item.documentType === 'service_agreement' ? '服务协议' : '隐私政策'}}</view>
+        <view class="legal-version">当前版本</view>
+      </view>
+      <text class="legal-action">查看 ›</text>
+    </view>
+    <checkbox-group class="consent" bindchange="changeAgreementChecked">
+      <label><checkbox value="accepted" checked="{{agreementChecked}}" />我已阅读并同意以上当前版本</label>
+    </checkbox-group>
+    <button class="primary-button" loading="{{submitting}}" bindtap="acceptAgreements">同意并继续</button>
+  </view>
+
+  <view wx:if="{{onboarding.status === 'subject_rejected'}}" class="warning">
+    审核未通过：{{rejectReason || '请根据审核意见修正资料后重新提交'}}
+  </view>
+  <view wx:if="{{onboarding.status === 'suspended'}}" class="warning">
+    当前企业服务已暂停，只能查看已有资料和样票，不能新建或编辑。
+  </view>
+
+  <view wx:if="{{onboarding.status === 'subject_pending'}}" class="section">
+    <view class="section-title">企业资料审核中</view>
+    <view class="section-desc">审核期间可先保存手工样票，审核通过后开放扫码和批量功能。</view>
+    <view class="pending-badge">审核中，仅可制作样票（非正式发票）</view>
+  </view>
+
+  <view wx:if="{{onboarding.status === 'profile_required' || onboarding.status === 'subject_rejected' || editingChange}}" class="section form-section">
+    <view class="section-head">
+      <view>
+        <view class="section-title">{{editingChange ? '申请变更企业资料' : '提交企业资料'}}</view>
+        <view class="section-desc">提交后由工作人员审核，通过后才会用于样票。</view>
+      </view>
+      <button wx:if="{{onboarding.providerCapabilities.licenseOcr.enabled}}" class="ghost-button" loading="{{ocrLoading}}" bindtap="recognizeLicense">营业执照识别</button>
+    </view>
+    <view class="form-assurance">
+      <view>带 * 为必填，税务负责人信息可选填。</view>
+      <view>填写内容会自动保存在本机，可返回后继续。</view>
+    </view>
+
+    <view id="company-form-business" class="form-group-title">企业与税务信息</view>
+    <view class="form-row"><text class="form-label required">企业全称</text><input class="form-control" value="{{form.companyName}}" data-field="companyName" bindinput="updateFormField" placeholder="营业执照全称" /></view>
+    <view class="form-row"><text class="form-label required">统一社会信用代码</text><input class="form-control" value="{{form.taxNumber}}" data-field="taxNumber" bindinput="updateFormField" placeholder="18位信用代码" /></view>
+    <view class="form-row"><text class="form-label required">纳税人类型</text><picker class="form-control" range="{{pickers.taxpayerType}}" range-key="label" data-field="taxpayerType" bindchange="updatePicker"><view class="picker-value">{{pickerText.taxpayerType}} ›</view></picker></view>
+    <view class="form-row"><text class="form-label required">计税方式</text><picker class="form-control" range="{{pickers.taxMethod}}" range-key="label" data-field="taxMethod" bindchange="updatePicker"><view class="picker-value">{{pickerText.taxMethod}} ›</view></picker></view>
+    <view class="form-row"><text class="form-label required">所属行业</text><input class="form-control" value="{{form.industry}}" data-field="industry" bindinput="updateFormField" placeholder="例如：餐饮服务" /></view>
+    <view class="form-row"><text class="form-label required">税务地区</text><input class="form-control" value="{{form.taxRegion}}" data-field="taxRegion" bindinput="updateFormField" placeholder="例如：江苏苏州" /></view>
+
+    <view id="company-form-preference" class="form-group-title">样票偏好</view>
+    <view class="form-row"><text class="form-label required">票据介质</text><picker class="form-control" range="{{pickers.defaultInvoiceMedium}}" range-key="label" data-field="defaultInvoiceMedium" bindchange="updatePicker"><view class="picker-value">{{pickerText.defaultInvoiceMedium}} ›</view></picker></view>
+    <view class="form-row"><text class="form-label required">票据种类</text><picker class="form-control" range="{{pickers.defaultInvoiceKind}}" range-key="label" data-field="defaultInvoiceKind" bindchange="updatePicker"><view class="picker-value">{{pickerText.defaultInvoiceKind}} ›</view></picker></view>
+    <view class="form-row"><text class="form-label required">默认场景</text><picker class="form-control" range="{{pickers.defaultBusinessScenario}}" range-key="label" data-field="defaultBusinessScenario" bindchange="updatePicker"><view class="picker-value">{{pickerText.defaultBusinessScenario}} ›</view></picker></view>
+
+    <view id="company-form-contact" class="form-group-title">票面与联系人</view>
+    <view class="form-row"><text class="form-label required">地址</text><input class="form-control" value="{{form.address}}" data-field="address" bindinput="updateFormField" placeholder="注册地址或经营地址" /></view>
+    <view class="form-row"><text class="form-label required">电话</text><input class="form-control" value="{{form.phone}}" data-field="phone" bindinput="updateFormField" placeholder="企业电话" /></view>
+    <view class="form-row"><text class="form-label required">开户银行</text><input class="form-control" value="{{form.bankName}}" data-field="bankName" bindinput="updateFormField" placeholder="开户行全称" /></view>
+    <view class="form-row"><text class="form-label required">银行账号</text><input class="form-control" value="{{form.bankAccount}}" data-field="bankAccount" bindinput="updateFormField" placeholder="企业银行账号" /></view>
+    <view class="form-row"><text class="form-label required">开票人</text><input class="form-control" value="{{form.drawer}}" data-field="drawer" bindinput="updateFormField" placeholder="姓名" /></view>
+    <view class="form-row"><text class="form-label required">复核人</text><input class="form-control" value="{{form.reviewer}}" data-field="reviewer" bindinput="updateFormField" placeholder="姓名" /></view>
+    <view class="form-row"><text class="form-label required">收款人</text><input class="form-control" value="{{form.payee}}" data-field="payee" bindinput="updateFormField" placeholder="姓名" /></view>
+    <view class="form-row"><text class="form-label">税务负责人（选填）</text><input class="form-control" value="{{form.taxResponsibleName}}" data-field="taxResponsibleName" bindinput="updateFormField" placeholder="企业办税责任人" /></view>
+    <view class="form-row"><text class="form-label">负责人电话（选填）</text><input class="form-control" value="{{form.taxResponsiblePhone}}" data-field="taxResponsiblePhone" bindinput="updateFormField" placeholder="与税务负责人同时填写" /></view>
+    <view class="form-row"><text class="form-label required">联系人</text><input class="form-control" value="{{form.contactName}}" data-field="contactName" bindinput="updateFormField" placeholder="审核联系姓名" /></view>
+    <view class="form-row"><text class="form-label required">联系电话</text><input class="form-control" value="{{form.contactPhone}}" data-field="contactPhone" bindinput="updateFormField" placeholder="手机或座机" /></view>
+    <view class="switch-row"><text class="form-label">申请人是法定代表人</text><switch checked="{{form.applicantIsLegalRepresentative}}" bindchange="changeLegalRepresentative" color="#1f5f8b" /></view>
+    <view class="form-row"><text class="form-label required">申请说明</text><input class="form-control" value="{{form.reason}}" data-field="reason" bindinput="updateFormField" placeholder="首次申请或变更原因" /></view>
+
+    <view id="company-form-evidence" class="form-group-title">证明材料</view>
+    <view class="upload-row">
+      <view class="upload-info"><view class="required">营业执照</view><text class="upload-hint">{{evidence.business_license.fileName || 'PDF / JPG / PNG'}}</text></view>
+      <button class="upload-button" data-type="business_license" loading="{{uploadingEvidence === 'business_license'}}" bindtap="uploadEvidence">{{evidence.business_license ? '重新上传' : '上传'}}</button>
+    </view>
+    <view class="upload-row">
+      <view class="upload-info"><view class="required">纳税人资格证明</view><text class="upload-hint">{{evidence.taxpayer_status.fileName || '必传'}}</text></view>
+      <button class="upload-button" data-type="taxpayer_status" loading="{{uploadingEvidence === 'taxpayer_status'}}" bindtap="uploadEvidence">{{evidence.taxpayer_status ? '重新上传' : '上传'}}</button>
+    </view>
+    <view wx:if="{{!form.applicantIsLegalRepresentative}}" class="upload-row">
+      <view class="upload-info"><view class="required">授权材料</view><text class="upload-hint">{{evidence.applicant_authorization.fileName || '非法定代表人申请时必传'}}</text></view>
+      <button class="upload-button" data-type="applicant_authorization" loading="{{uploadingEvidence === 'applicant_authorization'}}" bindtap="uploadEvidence">{{evidence.applicant_authorization ? '重新上传' : '上传'}}</button>
+    </view>
+    <view class="form-tip">材料将进行安全检查，未通过的文件无法提交审核。</view>
+    <view class="submit-row">
+      <button wx:if="{{editingChange}}" class="secondary-button" bindtap="cancelChange">取消</button>
+      <button class="primary-button" loading="{{submitting}}" bindtap="submitProfile">提交审核</button>
+    </view>
+  </view>
+
+  <view wx:if="{{onboarding.status === 'sample_enabled' || onboarding.status === 'subject_pending' || onboarding.status === 'suspended'}}" class="section">
+    <view class="section-head">
+      <view class="section-title">销方资料</view>
+      <button wx:if="{{onboarding.status === 'sample_enabled' && !editingChange}}" class="ghost-button" bindtap="startChange">申请变更</button>
+    </view>
+    <view wx:for="{{sellerRows}}" wx:key="label" class="row"><text class="row-label">{{item.label}}</text><view class="row-value">{{item.value}}</view></view>
+    <view wx:for="{{issuerRows}}" wx:key="label" class="row"><text class="row-label">{{item.label}}</text><view class="row-value">{{item.value}}</view></view>
+  </view>
+
+  <view wx:if="{{controlCenterAccess.accountId}}" class="section control-center-access">
+    <view class="control-center-summary" bindtap="toggleControlCenter">
+      <view class="control-center-copy">
+        <view class="section-title">电脑端管理</view>
+        <view class="section-desc">{{controlCenterAccess.hasPassword ? '登录密码已设置' : '需要时再设置登录密码'}}</view>
+      </view>
+      <text class="expand-link">{{controlCenterExpanded ? '收起' : '设置 ›'}}</text>
+    </view>
+    <view wx:if="{{controlCenterExpanded}}" class="control-center-detail">
+      <view class="access-row">
+        <text class="access-label">电脑端地址</text>
+        <view class="access-value">{{controlCenterAccess.controlCenterUrl ? '已开通' : '暂未开通'}}</view>
+        <text wx:if="{{controlCenterAccess.controlCenterUrl}}" class="copy-link" data-value="{{controlCenterAccess.controlCenterUrl}}" bindtap="copyControlCenterValue">复制</text>
+      </view>
+      <view class="access-row">
+        <text class="access-label">企业编号</text>
+        <view class="access-value">已生成</view>
+        <text class="copy-link" data-value="{{controlCenterAccess.tenantId}}" bindtap="copyControlCenterValue">复制</text>
+      </view>
+      <view class="access-row">
+        <text class="access-label">登录账号</text>
+        <view class="access-value">已生成</view>
+        <text class="copy-link" data-value="{{controlCenterAccess.accountId}}" bindtap="copyControlCenterValue">复制</text>
+      </view>
+      <view class="access-state {{controlCenterAccess.hasPassword ? 'ready' : 'pending'}}">
+        {{controlCenterAccess.hasPassword ? '登录密码已设置' : '尚未设置登录密码'}}{{controlCenterAccess.hasPassword ? ' · ' + controlCenterPasswordUpdatedText : ''}}
+      </view>
+      <view class="password-field">
+        <text class="password-label">新密码</text>
+        <input class="password-input" password maxlength="128" value="{{controlCenterPassword}}" bindinput="updateControlCenterPassword" placeholder="至少 12 位，包含三类字符" />
+      </view>
+      <view class="password-field">
+        <text class="password-label">确认密码</text>
+        <input class="password-input" password maxlength="128" confirm-type="done" value="{{controlCenterPasswordConfirm}}" bindinput="updateControlCenterPasswordConfirm" placeholder="再次输入新密码" />
+      </view>
+      <view class="form-tip">保存后，请使用企业编号、登录账号和新密码登录电脑端。</view>
+      <button class="primary-button" loading="{{savingControlCenterPassword}}" disabled="{{savingControlCenterPassword}}" bindtap="saveControlCenterPassword">
+        {{controlCenterAccess.hasPassword ? '重置电脑端密码' : '设置电脑端密码'}}
+      </button>
+    </view>
+  </view>
+
+  <view wx:if="{{workActions.length}}" class="section">
+    <view class="section-title">可用样票入口</view>
+    <view class="action-grid">
+      <view wx:for="{{workActions}}" wx:key="key" class="action-card" data-url="{{item.url}}" bindtap="openWorkAction">
+        <view class="action-title">{{item.title}}</view>
+        <view class="action-desc">{{item.desc}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{onboarding.allowedActions.viewSamples}}" class="section compact-section" bindtap="openRecords">
+    <view class="row action-row"><text class="row-label">已有样票</text><view class="row-value">查看历史样票</view><text class="arrow">›</text></view>
+  </view>
+
+  <view wx:if="{{onboarding.allowedActions.createScanSample}}" class="section qr-section">
+    <view class="section-title">客户通用码牌</view>
+    <view class="qr-box">
+      <image wx:if="{{qrImageUrl}}" class="qr-image" src="{{qrImageUrl}}" mode="aspectFit" />
+      <view wx:else class="qr-empty">{{qrError || '生成只收集购买方资料的通用扫码入口'}}</view>
+    </view>
+    <button class="primary-button" loading="{{qrLoading}}" bindtap="generateQr">{{qrImageUrl ? '重新生成' : '生成码牌'}}</button>
+  </view>
+</view>

@@ -219,7 +219,23 @@ const batchEditorMethods = {
     this.setData({ [`editorTask.special.${field}`]: event.detail.value });
   },
 
-  async saveTask() {
+  updateEditorSpecialPickerField(event) {
+    const field = event.currentTarget.dataset.field;
+    const definition = (this.data.editorSpecialFields || []).find((item) => item.key === field) || {};
+    const index = Number(event.detail.value);
+    const value = (definition.optionValues || definition.options || [])[index] || '';
+    this.setData({ [`editorTask.special.${field}`]: value });
+  },
+
+  findNextInvalidTask(batch, currentId) {
+    const tasks = (batch && batch.tasks) || [];
+    if (!tasks.length) return null;
+    const currentIndex = Math.max(tasks.findIndex((task) => task.id === currentId), 0);
+    const rotated = tasks.slice(currentIndex + 1).concat(tasks.slice(0, currentIndex + 1));
+    return rotated.find((task) => task.status === 'invalid') || null;
+  },
+
+  async saveEditorTask(continueNext) {
     wx.showLoading({ title: '重新校验' });
     try {
       const result = await batchService.updateTask(
@@ -227,6 +243,16 @@ const batchEditorMethods = {
         this.data.editorTask.id,
         this.data.editorTask
       );
+      const nextTask = continueNext ? this.findNextInvalidTask(result.batch, this.data.editorTask.id) : null;
+      if (nextTask) {
+        this.setBatch(result.batch);
+        this.setData({
+          editorVisible: true,
+          ...buildEditorState(nextTask)
+        });
+        wx.showToast({ title: '已跳到下一张', icon: 'success' });
+        return;
+      }
       this.setData({ editorVisible: false });
       this.setBatch(result.batch);
       wx.showToast({ title: '已更新', icon: 'success' });
@@ -235,6 +261,14 @@ const batchEditorMethods = {
     } finally {
       wx.hideLoading();
     }
+  },
+
+  async saveTask() {
+    return this.saveEditorTask(false);
+  },
+
+  async saveTaskAndNext() {
+    return this.saveEditorTask(true);
   }
 };
 

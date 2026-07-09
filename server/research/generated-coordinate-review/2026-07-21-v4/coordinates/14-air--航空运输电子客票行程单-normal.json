@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "artifactKind": "generated_sample_coordinate_annotation",
+  "evidenceClass": "visual_only",
+  "officialEvidence": false,
+  "status": "agent_a_annotated",
+  "measurementMethod": "agent_visual_annotation_against_generated_background",
+  "generatedBy": {
+    "kind": "agent"
+  },
+  "annotator": "Codex Root Agent",
+  "annotatorAgentTaskId": "/root:generated-coordinate-v4",
+  "coordinateContractVersion": "generated-visual-coordinate-v4",
+  "fieldCrosswalkSha256": "79b6c1b851b3bbd0f2ef966479473a5ecc81f6cc3040e8cc210cbfc5a4c5db9c",
+  "coverageKey": "航空运输电子客票行程单::normal",
+  "coverage": {
+    "invoiceType": "航空运输电子客票行程单",
+    "businessScenario": "normal"
+  },
+  "templateKey": "air",
+  "variantKey": "航空运输电子客票行程单::normal",
+  "pageSizeMm": {
+    "width": 210,
+    "height": 105,
+    "unit": "mm"
+  },
+  "runtimeImage": "/assets/invoice-samples/generated/air.png",
+  "runtimeImageSha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea",
+  "pixelSize": {
+    "width": 1536,
+    "height": 1024
+  },
+  "coordinateCount": 8,
+  "coordinates": [
+    {
+      "id": "F001",
+      "fieldPath": "form.special.passengerName",
+      "label": "旅客",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 37.8,
+        "y": 15.225,
+        "w": 77.7,
+        "h": 3.675
+      },
+      "pixelRect": {
+        "x": 276.48,
+        "y": 148.48,
+        "w": 568.32,
+        "h": 35.84
+      },
+      "coordinateProfile": "air",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea"
+    },
+    {
+      "id": "F002",
+      "fieldPath": "form.special.idNumber",
+      "label": "证件",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 37.8,
+        "y": 23.625,
+        "w": 77.7,
+        "h": 3.675
+      },
+      "pixelRect": {
+        "x": 276.48,
+        "y": 230.4,
+        "w": 568.32,
+        "h": 35.84
+      },
+      "coordinateProfile": "air",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea"
+    },
+    {
+      "id": "F003",
+      "fieldPath": "form.special.departureAirport",
+      "label": "始发地",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 17.43,
+        "y": 47.25,
+        "w": 18.9,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 127.488,
+        "y": 460.8,
+        "w": 138.24,
+        "h": 40.96
+      },
+      "coordinateProfile": "air",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea"
+    },
+    {
+      "id": "F004",
+      "fieldPath": "form.special.arrivalAirport",
+      "label": "目的地",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 37.8,
+        "y": 47.25,
+        "w": 18.9,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 276.48,
+        "y": 460.8,
+        "w": 138.24,
+        "h": 40.96
+      },
+      "coordinateProfile": "air",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea"
+    },
+    {
+      "id": "F005",
+      "fieldPath": "form.special.flightNumber",
+      "label": "航班",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 79.8,
+        "y": 47.25,
+        "w": 16.8,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 583.68,
+        "y": 460.8,
+        "w": 122.88,
+        "h": 40.96
+      },
+      "coordinateProfile": "air",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea"
+    },
+    {
+      "id": "F006",
+      "fieldPath": "form.special.departureTime",
+      "label": "时间",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 115.5,
+        "y": 47.25,
+        "w": 16.8,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 844.8,
+        "y": 460.8,
+        "w": 122.88,
+        "h": 40.96
+      },
+      "coordinateProfile": "air",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea"
+    },
+    {
+      "id": "F007",
+      "fieldPath": "form.special.seatClass",
+      "label": "舱位",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 149.1,
+        "y": 47.25,
+        "w": 15.75,
+        "h": 4.2
+      },
+      "pixelRect": {
+        "x": 1090.56,
+        "y": 460.8,
+        "w": 115.2,
+        "h": 40.96
+      },
+      "coordinateProfile": "air",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea"
+    },
+    {
+      "id": "F008",
+      "fieldPath": "form.special.fare",
+      "label": "金额",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 171.15,
+        "y": 79.8,
+        "w": 30.45,
+        "h": 3.99
+      },
+      "pixelRect": {
+        "x": 1251.84,
+        "y": 778.24,
+        "w": 222.72,
+        "h": 38.912
+      },
+      "coordinateProfile": "air",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea"
+    }
+  ]
+}

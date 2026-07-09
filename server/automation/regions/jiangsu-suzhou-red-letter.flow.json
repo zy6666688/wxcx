@@ -1,0 +1,49 @@
+{
+  "region": "jiangsu-suzhou-red-letter",
+  "version": "2026-07-10.v2",
+  "name": "江苏/苏州税局红字预提交流程",
+  "mode": "precheck_only",
+  "evidenceTypes": ["tax_login", "enterprise_match", "red_confirmation", "counterparty_confirmation", "pre_submit_screenshot", "human_final_confirmation", "red_invoice_number", "formal_invoice_file"],
+  "viewport": { "width": 1366, "height": 900 },
+  "loginSuccessSelector": "[data-tax-login-success=\"true\"]",
+  "enterpriseTaxNumberSelector": "[data-seller-tax-number]",
+  "invoicePageReadySelector": "[data-red-invoice-page-ready=\"true\"]",
+  "redConfirmationPageSelector": "[data-red-confirmation-page-ready=\"true\"]",
+  "redConfirmationSubmitSelector": "[data-red-confirmation-submit]",
+  "redConfirmationNumberSelector": "[data-red-confirmation-number]",
+  "counterpartyStatusSelector": "[data-counterparty-status]",
+  "counterpartyConfirmedValue": "confirmed",
+  "finalSubmitSelector": "[data-final-submit]",
+  "resultSuccessSelector": "[data-issue-success=\"true\"]",
+  "invoiceNumberSelector": "[data-formal-invoice-number]",
+  "formalFileDownloads": [
+    { "role": "formal_invoice_pdf", "selector": "[data-download-pdf]", "mimeType": "application/pdf" }
+  ],
+  "steps": [
+    { "key": "open_portal", "type": "navigate", "description": "打开江苏税务数字账户" },
+    { "key": "wait_login", "type": "human_gate", "description": "等待扫码、人脸、短信或企业授权" },
+    { "key": "verify_enterprise", "type": "screenshot_assert", "description": "核对当前企业税号" },
+    { "key": "open_red_confirmation", "type": "manual_or_selector", "description": "进入红字发票信息确认单" },
+    { "key": "verify_counterparty_confirmation", "type": "human_gate", "description": "已用途确认或入账确认时等待对方确认" },
+    { "key": "fill_blue_invoice", "type": "fill_group", "fieldPrefix": "blueInvoice." },
+    { "key": "fill_red_reason", "type": "fill_group", "fieldPrefix": "redLetter." },
+    { "key": "precheck", "type": "screenshot_assert", "description": "确认单和红字票提交前截图比对" },
+    { "key": "final_submit", "type": "human_confirmed_click", "description": "人工最终确认后提交" },
+    { "key": "capture_result", "type": "capture", "description": "抓取确认单编号、红字票号和正式文件" }
+  ],
+  "assertions": [
+    { "key": "seller_tax_number", "type": "field_echo", "fieldKey": "seller.taxNumber", "expect": "payload" },
+    { "key": "blue_invoice_number", "type": "field_echo", "fieldKey": "blueInvoice.number", "expect": "payload" },
+    { "key": "red_amount", "type": "field_echo", "fieldKey": "totals.amountWithTax", "expect": "payload" }
+  ],
+  "finalSubmitText": "提交",
+  "fieldTargets": {
+    "buyer.companyName": { "label": "购买方名称", "ocrAnchor": "购买方名称" },
+    "buyer.taxNumber": { "label": "购买方纳税人识别号", "ocrAnchor": "纳税人识别号" },
+    "seller.companyName": { "label": "销售方名称", "ocrAnchor": "销售方名称" },
+    "seller.taxNumber": { "label": "销售方纳税人识别号", "ocrAnchor": "销售方纳税人识别号" },
+    "blueInvoice.number": { "label": "蓝字发票号码", "ocrAnchor": "蓝字发票号码" },
+    "redLetter.reason": { "label": "红冲原因", "ocrAnchor": "红冲原因" },
+    "totals.amountWithTax": { "label": "价税合计", "ocrAnchor": "价税合计" }
+  }
+}

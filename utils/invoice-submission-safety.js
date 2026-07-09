@@ -9,14 +9,64 @@ function toAmount(value) {
   return Number.isFinite(number) ? number : 0;
 }
 
-function createCheck(key, title, status, detail) {
+const GROUP_LABELS = {
+  required: '必须补齐',
+  boss_fact: '老板确认事实',
+  accountant_review: '会计复核税务',
+  system_hint: '系统提示'
+};
+
+function createCheck(key, title, status, detail, extra = {}) {
+  const severity = extra.severity || (status === 'blocked' ? 'blocking' : (status === 'warning' ? 'warning' : 'info'));
+  const owner = extra.owner || (severity === 'accountant_review' ? 'accountant' : (severity === 'info' ? 'system' : 'customer'));
   return {
     key,
     title,
     status,
     detail,
-    blocking: status === 'blocked'
+    blocking: status === 'blocked',
+    owner,
+    severity,
+    category: extra.category || 'quality',
+    fieldPaths: Array.isArray(extra.fieldPaths) ? extra.fieldPaths : [],
+    sourceIds: Array.isArray(extra.sourceIds) ? extra.sourceIds : [],
+    ackRequired: Boolean(extra.ackRequired),
+    group: extra.group || groupFor({ status, owner, severity })
   };
+}
+
+function groupFor(check = {}) {
+  if (check.status === 'blocked' || check.blocking || check.severity === 'blocking') return 'required';
+  if (check.severity === 'accountant_review' || check.owner === 'accountant') return 'accountant_review';
+  if (check.owner === 'customer' || check.ackRequired) return 'boss_fact';
+  return 'system_hint';
+}
+
+function normalizeCheck(check = {}) {
+  return createCheck(
+    check.key,
+    check.title,
+    check.status || (check.blocking ? 'blocked' : 'passed'),
+    check.detail,
+    check
+  );
+}
+
+function isAccountantQualityWarning(message) {
+  return /税收分类|会计科目|税率|政策|抵扣|简易|差额|免税|零税率/.test(String(message || ''));
+}
+
+function buildBossFactDetail(form = {}, items = [], totalAmount = '') {
+  const itemText = (items || [])
+    .filter((item) => hasText(item.name))
+    .slice(0, 3)
+    .map((item) => `${item.name} ${item.quantity || 1}${item.unit || ''}，¥${item.amount || item.amountWithTax || item.unitPrice || ''}`)
+    .join('；');
+  return [
+    `购买方：${form.companyName || '待补'}`,
+    itemText ? `项目：${itemText}` : '',
+    `价税合计：${totalAmount || '0.00'} 元`
+  ].filter(Boolean).join('；');
 }
 
 function sameText(left, right) {
@@ -54,7 +104,8 @@ function buildSubmissionChecks(input = {}) {
     sellerReady ? 'passed' : 'blocked',
     sellerReady
       ? '已读取当前账号登记的销售方企业信息。'
-      : '请先在后台维护企业开票身份证。'
+      : '请先在后台维护企业开票身份证。',
+    { category: 'identity', fieldPaths: ['seller.companyName', 'seller.taxNumber'] }
   ));
 
   if (form.headerType === 'personal') {
@@ -64,7 +115,8 @@ function buildSubmissionChecks(input = {}) {
       hasText(form.companyName) ? 'passed' : 'blocked',
       hasText(form.companyName)
         ? '个人抬头已填写；个人发票通常不需要税号。'
-        : '请填写购买方姓名。'
+        : '请填写购买方姓名。',
+      { category: 'identity', fieldPaths: ['buyer.companyName'] }
     ));
   } else {
     const buyerReady = hasText(form.companyName) && hasText(form.taxNumber);
@@ -75,7 +127,8 @@ function buildSubmissionChecks(input = {}) {
       buyerReady && buyerVerified ? 'passed' : 'blocked',
       buyerReady && buyerVerified
         ? `已通过${searchSourceLabel || '企业查询/OCR'}确认企业全称和税号。`
-        : '请点击“查询企业”选择结果，或用营业执照 OCR 确认购买方，避免手输简称误开。'
+        : '请点击“查询企业”选择结果，或用营业执照 OCR 确认购买方，避免手输简称误开。',
+      { category: 'identity', fieldPaths: ['buyer.companyName', 'buyer.taxNumber', 'buyerMeta.verified'] }
     ));
   }
 
@@ -92,7 +145,8 @@ function buildSubmissionChecks(input = {}) {
     itemReady ? 'passed' : 'blocked',
     itemReady
       ? `已填写 ${items.length} 条商品/服务，含名称、单位、数量、单价和税率。`
-      : '请补齐商品/服务名称、单位、数量、单价和税率，金额为 0 不能提交。'
+      : '请补齐商品/服务名称、单位、数量、单价和税率，金额为 0 不能提交。',
+    { category: 'invoice_field', fieldPaths: ['items'] }
   ));
 
   checks.push(createCheck(
@@ -101,7 +155,8 @@ function buildSubmissionChecks(input = {}) {
     toAmount(totalAmount) > 0 ? 'passed' : 'blocked',
     toAmount(totalAmount) > 0
       ? `价税合计为 ${totalAmount} 元，请与交易资料核对。`
-      : '价税合计必须大于 0。'
+      : '价税合计必须大于 0。',
+    { category: 'invoice_field', fieldPaths: ['totalAmount'] }
   ));
 
   const qualityErrors = Array.isArray(quality.errors) ? quality.errors : [];
@@ -109,11 +164,27 @@ function buildSubmissionChecks(input = {}) {
   checks.push(createCheck(
     'sample_quality',
     '样票质量',
-    qualityErrors.length ? 'blocked' : (qualityWarnings.length ? 'warning' : 'passed'),
+    qualityErrors.length ? 'blocked' : 'passed',
     qualityErrors.length
       ? `仍有 ${qualityErrors.length} 个错误需要修正。`
-      : (qualityWarnings.length ? `有 ${qualityWarnings.length} 个风险点，需要二次确认。` : '样票基础检查已通过。')
+      : (qualityWarnings.length ? `有 ${qualityWarnings.length} 个风险点，已按责任分层展示。` : '样票基础检查已通过。'),
+    { owner: 'system', severity: qualityErrors.length ? 'blocking' : 'info', category: 'quality' }
   ));
+  qualityWarnings.forEach((message, index) => {
+    const accountant = isAccountantQualityWarning(message);
+    checks.push(createCheck(
+      `sample_quality_warning_${index + 1}`,
+      accountant ? '样票税务复核' : '样票风险确认',
+      'warning',
+      String(message || ''),
+      {
+        owner: accountant ? 'accountant' : 'customer',
+        severity: accountant ? 'accountant_review' : 'warning',
+        category: accountant ? 'account_subject' : 'quality',
+        ackRequired: !accountant
+      }
+    ));
+  });
 
   checks.push(createCheck(
     'materials',
@@ -121,7 +192,13 @@ function buildSubmissionChecks(input = {}) {
     attachments.length ? 'passed' : 'warning',
     attachments.length
       ? `已上传 ${attachments.length} 个资料，接收端可下载核对。`
-      : '未上传合同、截图或付款凭证；可继续提交，但接收端可能需要补充材料。'
+      : '未上传合同、截图或付款凭证；可继续提交，但接收端可能需要补充材料。',
+    {
+      owner: attachments.length ? 'system' : 'customer',
+      severity: attachments.length ? 'info' : 'warning',
+      category: 'materials',
+      ackRequired: !attachments.length
+    }
   ));
 
   if (isPotentialDuplicate({ form, totalAmount }, latestRequest)) {
@@ -129,29 +206,78 @@ function buildSubmissionChecks(input = {}) {
       'duplicate_hint',
       '重复申请风险',
       'blocked',
-      `最近已有相同购买方、发票类型和金额的申请：${latestRequest.requestNo}，请先确认不是重复开票。`
+      `最近已有相同购买方、发票类型和金额的申请：${latestRequest.requestNo}，请先确认不是重复开票。`,
+      { category: 'duplicate' }
     ));
   } else {
     checks.push(createCheck(
       'duplicate_hint',
       '重复申请风险',
       'passed',
-      '未发现与最近申请完全一致的重复提交。'
+      '未发现与最近申请完全一致的重复提交。',
+      { owner: 'system', severity: 'info', category: 'duplicate' }
     ));
   }
+
+  checks.push(createCheck(
+    'boss_fact_confirmation',
+    '经营事实确认',
+    'warning',
+    buildBossFactDetail(form, items, totalAmount),
+    {
+      owner: 'customer',
+      severity: 'warning',
+      category: 'business_fact',
+      fieldPaths: ['buyer', 'items', 'totalAmount'],
+      ackRequired: true
+    }
+  ));
 
   return checks;
 }
 
 function summarizeSubmissionChecks(checks = []) {
-  const blockingCount = checks.filter((item) => item.status === 'blocked').length;
-  const warningCount = checks.filter((item) => item.status === 'warning').length;
+  const normalized = checks.map(normalizeCheck);
+  const blockingCount = normalized.filter((item) => item.status === 'blocked' || item.blocking || item.severity === 'blocking').length;
+  const accountantReviewCount = normalized.filter((item) => item.severity === 'accountant_review' || item.owner === 'accountant').length;
+  const warningCount = normalized.filter((item) => item.status === 'warning' && item.severity !== 'accountant_review').length;
+  const infoCount = normalized.filter((item) => item.severity === 'info').length;
+  const customerActionCount = normalized.filter((item) => item.owner === 'customer' && item.status !== 'passed').length;
+  const customerAckRequiredCount = normalized.filter((item) => item.ackRequired && item.status !== 'passed').length;
   return {
     blockingCount,
     warningCount,
-    passedCount: checks.length - blockingCount - warningCount,
-    allPassed: blockingCount === 0
+    accountantReviewCount,
+    infoCount,
+    customerActionCount,
+    customerAckRequiredCount,
+    passedCount: normalized.length - blockingCount - warningCount - accountantReviewCount,
+    allPassed: blockingCount === 0,
+    canSubmit: blockingCount === 0,
+    canProceedToAutomation: blockingCount === 0,
+    canProceedToRealSubmit: blockingCount === 0 && accountantReviewCount === 0
   };
+}
+
+function groupSubmissionChecks(checks = []) {
+  const groups = ['required', 'boss_fact', 'accountant_review', 'system_hint'].map((key) => ({
+    key,
+    title: GROUP_LABELS[key],
+    items: [],
+    count: 0
+  }));
+  const byKey = Object.fromEntries(groups.map((group) => [group.key, group]));
+  checks.map(normalizeCheck).forEach((check) => {
+    const key = groupFor(check);
+    byKey[key].items.push({ ...check, group: key });
+  });
+  groups.forEach((group) => {
+    group.count = group.items.length;
+    group.emptyText = group.key === 'required'
+      ? '没有必须补齐项'
+      : (group.key === 'accountant_review' ? '没有会计复核项' : '暂无');
+  });
+  return groups;
 }
 
 function buildDuplicateKey(request = {}) {
@@ -182,5 +308,6 @@ function buildDuplicateKey(request = {}) {
 module.exports = {
   buildDuplicateKey,
   buildSubmissionChecks,
+  groupSubmissionChecks,
   summarizeSubmissionChecks
 };

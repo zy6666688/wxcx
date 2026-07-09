@@ -1,0 +1,200 @@
+name: sample-only production backup and restore drill
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Run a production backup or an isolated restore drill
+        required: true
+        type: choice
+        options:
+          - backup
+          - restore
+      pitr_latest_recovery_point_at:
+        description: Current TencentDB PITR recovery point in ISO-8601 (required for backup)
+        required: false
+        type: string
+      pitr_evidence_ref:
+        description: Immutable cloud-control evidence reference for that recovery point (required for backup)
+        required: false
+        type: string
+      restore_backup_uri:
+        description: Immutable s3:// backup bundle URI (required for restore)
+        required: false
+        type: string
+      restore_backup_report_id:
+        description: Successful backup ops report ID (required for restore)
+        required: false
+        type: string
+      restore_backup_id:
+        description: backupId from the immutable manifest (required for restore)
+        required: false
+        type: string
+      restore_backup_manifest_sha256:
+        description: Externally recorded SHA-256 of manifest.json (required for restore)
+        required: false
+        type: string
+      restore_backup_version_id:
+        description: COS VersionId of manifest.json (required for restore)
+        required: false
+        type: string
+      restore_object_prefix:
+        description: Empty prefix in the isolated restore bucket
+        required: false
+        default: restore-drill/manual
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-sample-only-data-plane
+  cancel-in-progress: false
+
+jobs:
+  operate:
+    runs-on: [self-hosted, linux, sample-only-ops, cloudbase-vpc]
+    environment: production-sample-only-ops
+    timeout-minutes: 120
+    env:
+      NODE_ENV: production
+      PRODUCT_MODE: sample_only
+      STORAGE_BACKEND: postgres
+      CORE_STORE_MODE: typed
+      DATABASE_URL: ${{ secrets.SAMPLE_ONLY_DATABASE_URL }}
+      S3_ENDPOINT: https://cos.ap-shanghai.myqcloud.com
+      S3_REGION: ap-shanghai
+      S3_BUCKET: ${{ vars.SAMPLE_ONLY_S3_BUCKET }}
+      S3_ACCESS_KEY_ID: ${{ secrets.SAMPLE_ONLY_S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.SAMPLE_ONLY_S3_SECRET_ACCESS_KEY }}
+      S3_FORCE_PATH_STYLE: '0'
+      S3_SERVER_SIDE_ENCRYPTION: AES256
+      FILE_STORAGE_PROVIDER: s3
+      BACKUP_S3_ENDPOINT: https://cos.ap-guangzhou.myqcloud.com
+      BACKUP_S3_BUCKET: ${{ vars.SAMPLE_ONLY_BACKUP_S3_BUCKET }}
+      BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.SAMPLE_ONLY_BACKUP_S3_ACCESS_KEY_ID }}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.SAMPLE_ONLY_BACKUP_S3_SECRET_ACCESS_KEY }}
+      RESTORE_DATABASE_URL: ${{ secrets.SAMPLE_ONLY_RESTORE_DATABASE_URL }}
+      RESTORE_S3_ENDPOINT: https://cos.ap-guangzhou.myqcloud.com
+      RESTORE_S3_BUCKET: ${{ vars.SAMPLE_ONLY_RESTORE_S3_BUCKET }}
+      RESTORE_S3_ACCESS_KEY_ID: ${{ secrets.SAMPLE_ONLY_RESTORE_S3_ACCESS_KEY_ID }}
+      RESTORE_S3_SECRET_ACCESS_KEY: ${{ secrets.SAMPLE_ONLY_RESTORE_S3_SECRET_ACCESS_KEY }}
+      POSTGRES_TOOL_IMAGE: ${{ vars.POSTGRES_TOOL_IMAGE }}
+      MINIO_MC_TOOL_IMAGE: ${{ vars.MINIO_MC_TOOL_IMAGE }}
+      RPO_TARGET_MINUTES: '15'
+      RTO_TARGET_MINUTES: '120'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Validate the isolated operations contract
+        shell: bash
+        env:
+          OPERATION: ${{ inputs.operation }}
+          PITR_LATEST_RECOVERY_POINT_AT: ${{ inputs.pitr_latest_recovery_point_at }}
+          PITR_EVIDENCE_REF: ${{ inputs.pitr_evidence_ref }}
+          RESTORE_BACKUP_URI: ${{ inputs.restore_backup_uri }}
+          RESTORE_BACKUP_REPORT_ID: ${{ inputs.restore_backup_report_id }}
+          RESTORE_BACKUP_ID: ${{ inputs.restore_backup_id }}
+          RESTORE_BACKUP_MANIFEST_SHA256: ${{ inputs.restore_backup_manifest_sha256 }}
+          RESTORE_BACKUP_VERSION_ID: ${{ inputs.restore_backup_version_id }}
+          RESTORE_OBJECT_PREFIX: ${{ inputs.restore_object_prefix }}
+          POSTGRES_CA_PEM: ${{ secrets.SAMPLE_ONLY_POSTGRES_CA_PEM }}
+          POSTGRES_CA_SHA256: ${{ vars.SAMPLE_ONLY_POSTGRES_CA_SHA256 }}
+          RESTORE_POSTGRES_CA_PEM: ${{ secrets.SAMPLE_ONLY_RESTORE_POSTGRES_CA_PEM }}
+          RESTORE_POSTGRES_CA_SHA256: ${{ vars.SAMPLE_ONLY_RESTORE_POSTGRES_CA_SHA256 }}
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const required = [
+            'DATABASE_URL', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY',
+            'BACKUP_S3_BUCKET', 'BACKUP_S3_ACCESS_KEY_ID', 'BACKUP_S3_SECRET_ACCESS_KEY',
+            'POSTGRES_TOOL_IMAGE', 'MINIO_MC_TOOL_IMAGE', 'POSTGRES_CA_PEM', 'POSTGRES_CA_SHA256'
+          ];
+          if (process.env.OPERATION === 'backup') required.push('PITR_LATEST_RECOVERY_POINT_AT', 'PITR_EVIDENCE_REF');
+          if (process.env.OPERATION === 'restore') required.push(
+            'RESTORE_BACKUP_URI', 'RESTORE_OBJECT_PREFIX', 'RESTORE_DATABASE_URL',
+            'RESTORE_BACKUP_REPORT_ID', 'RESTORE_BACKUP_ID',
+            'RESTORE_BACKUP_MANIFEST_SHA256', 'RESTORE_BACKUP_VERSION_ID',
+            'RESTORE_S3_BUCKET', 'RESTORE_S3_ACCESS_KEY_ID', 'RESTORE_S3_SECRET_ACCESS_KEY',
+            'RESTORE_POSTGRES_CA_PEM', 'RESTORE_POSTGRES_CA_SHA256'
+          );
+          const missing = required.filter((name) => !String(process.env[name] || '').trim());
+          if (missing.length) throw new Error(`Missing operations configuration: ${missing.join(', ')}`);
+          for (const name of ['POSTGRES_TOOL_IMAGE', 'MINIO_MC_TOOL_IMAGE']) {
+            if (!/^[a-z0-9][a-z0-9._/-]*(?::[a-z0-9._-]+)?@sha256:[a-f0-9]{64}$/i.test(process.env[name])) {
+              throw new Error(`${name} must be repository@sha256:<64hex>`);
+            }
+          }
+          if (process.env.S3_BUCKET === process.env.BACKUP_S3_BUCKET
+            || process.env.S3_ACCESS_KEY_ID === process.env.BACKUP_S3_ACCESS_KEY_ID
+            || process.env.S3_SECRET_ACCESS_KEY === process.env.BACKUP_S3_SECRET_ACCESS_KEY) {
+            throw new Error('Production and backup COS must use separate buckets and credentials');
+          }
+          if (process.env.OPERATION === 'restore') {
+            if (!/^s3:\/\/[a-z0-9._-]+\/.+/i.test(process.env.RESTORE_BACKUP_URI)) throw new Error('RESTORE_BACKUP_URI is invalid');
+            if ([process.env.S3_BUCKET, process.env.BACKUP_S3_BUCKET].includes(process.env.RESTORE_S3_BUCKET)
+              || [process.env.S3_ACCESS_KEY_ID, process.env.BACKUP_S3_ACCESS_KEY_ID].includes(process.env.RESTORE_S3_ACCESS_KEY_ID)
+              || [process.env.S3_SECRET_ACCESS_KEY, process.env.BACKUP_S3_SECRET_ACCESS_KEY].includes(process.env.RESTORE_S3_SECRET_ACCESS_KEY)) {
+              throw new Error('Restore COS must use a third bucket and credential set');
+            }
+          }
+          NODE
+          install -d -m 700 "$RUNNER_TEMP/sample-only-ops"
+          export OPS_CA_DIR="$RUNNER_TEMP/sample-only-ops"
+          node - <<'NODE'
+          const crypto = require('node:crypto');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          for (const [pemName, hashName, filename] of [
+            ['POSTGRES_CA_PEM', 'POSTGRES_CA_SHA256', 'postgres-ca.pem'],
+            ...(process.env.OPERATION === 'restore' ? [['RESTORE_POSTGRES_CA_PEM', 'RESTORE_POSTGRES_CA_SHA256', 'restore-postgres-ca.pem']] : [])
+          ]) {
+            const normalized = process.env[pemName].replace(/\r\n/g, '\n').trim() + '\n';
+            const actual = crypto.createHash('sha256').update(normalized).digest('hex');
+            if (!/^[a-f0-9]{64}$/i.test(process.env[hashName]) || actual !== process.env[hashName].toLowerCase()) {
+              throw new Error(`${pemName} SHA-256 mismatch`);
+            }
+            fs.writeFileSync(path.join(process.env.OPS_CA_DIR, filename), normalized, { mode: 0o600 });
+          }
+          NODE
+
+      - name: Install locked runtime dependencies
+        working-directory: server
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Run the production backup
+        if: ${{ inputs.operation == 'backup' }}
+        working-directory: server
+        env:
+          PGSSLROOTCERT: ${{ runner.temp }}/sample-only-ops/postgres-ca.pem
+          BACKUP_DIR: ${{ runner.temp }}/sample-only-ops/backups
+          S3_BACKUP_URI: s3://${{ vars.SAMPLE_ONLY_BACKUP_S3_BUCKET }}/sample-only
+          PITR_LATEST_RECOVERY_POINT_AT: ${{ inputs.pitr_latest_recovery_point_at }}
+          PITR_EVIDENCE_REF: ${{ inputs.pitr_evidence_ref }}
+        run: node src/ops/backup-production.js
+
+      - name: Run the isolated restore drill
+        if: ${{ inputs.operation == 'restore' }}
+        working-directory: server
+        env:
+          PGSSLROOTCERT: ${{ runner.temp }}/sample-only-ops/postgres-ca.pem
+          RESTORE_PGSSLROOTCERT: ${{ runner.temp }}/sample-only-ops/restore-postgres-ca.pem
+          RESTORE_BACKUP_URI: ${{ inputs.restore_backup_uri }}
+          RESTORE_BACKUP_REPORT_ID: ${{ inputs.restore_backup_report_id }}
+          RESTORE_BACKUP_ID: ${{ inputs.restore_backup_id }}
+          RESTORE_BACKUP_MANIFEST_SHA256: ${{ inputs.restore_backup_manifest_sha256 }}
+          RESTORE_BACKUP_VERSION_ID: ${{ inputs.restore_backup_version_id }}
+          RESTORE_OBJECT_PREFIX: ${{ inputs.restore_object_prefix }}
+          RESTORE_CONFIRM_ISOLATED: '1'
+        run: node src/ops/restore-production.js
+
+      - name: Remove local dumps and credentials
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/sample-only-ops"

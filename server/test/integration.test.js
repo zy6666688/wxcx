@@ -3,6 +3,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const { adminHeaders, adminSessionFromLogin } = require('./admin-auth-test-helper');
 const { DEFAULT_TAX_MAPPINGS } = require('../../utils/tax-mapping-config');
 const { DEFAULT_TAX_POLICY_RULES } = require('../../utils/tax-policy-rules');
 
@@ -15,11 +16,17 @@ process.env.OCR_PROVIDER = 'demo';
 process.env.DAILY_LIMIT = '2';
 
 const { createServer } = require('../src/server');
+const { updateBusinessState } = require('../src/repositories/business-repository');
 
 async function request(baseUrl, pathname, options = {}) {
   const response = await fetch(`${baseUrl}${pathname}`, options);
   const data = await response.json();
   return { response, data };
+}
+
+function withoutSellerFields(input = {}) {
+  const { seller, sellerTaxpayerType, taxMethod, taxPortalLogin, ...safe } = input;
+  return safe;
 }
 
 async function rawRequest(baseUrl, pathname, options = {}) {
@@ -59,7 +66,7 @@ async function run() {
     const unauthenticated = await request(baseUrl, '/v1/batches');
     assert.equal(unauthenticated.response.status, 401);
     assert.equal(unauthenticated.data.code, 'AUTH_REQUIRED');
-    assert.match(unauthenticated.data.displayMessage, /^AUTH_REQUIRED：/);
+    assert.match(unauthenticated.data.displayMessage, /登录/);
 
     const blockedSellerWrite = await request(baseUrl, '/v1/tenant/seller-profile', {
       method: 'PUT',
@@ -68,8 +75,18 @@ async function run() {
         companyName: '测试租户甲有限公司',
         taxNumber: '91320594MA21TE5TA1',
         address: '苏州市测试路1号',
+        phone: '0512-88889999',
+        bankName: '招商银行苏州分行',
+        bankAccount: '6214830210000000000',
+        payee: '测试收款人',
+        reviewer: '测试复核人',
+        drawer: '测试开票人',
         taxpayerType: 'general',
+        industry: '现代服务',
+        taxRegion: '江苏苏州',
         taxMethod: 'general',
+        defaultInvoiceMedium: 'digital',
+        defaultInvoiceKind: 'normal',
         defaultBusinessScenario: 'normal'
       })
     });
@@ -84,8 +101,18 @@ async function run() {
         companyName: '测试租户甲有限公司',
         taxNumber: '91320594MA21TE5TA1',
         address: '苏州市测试路1号',
+        phone: '0512-88889999',
+        bankName: '招商银行苏州分行',
+        bankAccount: '6214830210000000000',
+        payee: '测试收款人',
+        reviewer: '测试复核人',
+        drawer: '测试开票人',
         taxpayerType: 'general',
+        industry: '现代服务',
+        taxRegion: '江苏苏州',
         taxMethod: 'general',
+        defaultInvoiceMedium: 'digital',
+        defaultInvoiceKind: 'normal',
         defaultBusinessScenario: 'normal'
       })
     });
@@ -119,12 +146,12 @@ async function run() {
       })
     });
     assert.equal(issuerLogin.response.status, 200);
+    const issuerHeaders = adminHeaders(adminSessionFromLogin(issuerLogin), 'POST', {
+      'Content-Type': 'application/json'
+    });
     const forbiddenSellerUpdate = await request(baseUrl, '/admin/api/tenant/seller-profile', {
       method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${issuerLogin.data.token}`,
-        'Content-Type': 'application/json'
-      },
+      headers: issuerHeaders,
       body: JSON.stringify({
         companyName: '无权修改有限公司',
         taxNumber: '91320594MA21TE5TA2'
@@ -152,7 +179,7 @@ async function run() {
           allowedTaxRates: ['5%'],
           requiresIssuerConfirmation: true,
           reason: '集成测试：会计端政策库覆盖税率',
-          sources: ['https://example.invalid/policy'],
+          sourceIds: ['cn_vat_law_2026', 'latest_vat_rate_table_2026'],
           enabled: true,
           sortOrder: 1
         }, ...DEFAULT_TAX_POLICY_RULES]
@@ -225,6 +252,16 @@ async function run() {
     assert.equal(customerEntry.response.status, 200);
     assert.equal(customerEntry.data.buyer.companyName, '入口码测试建设有限公司');
     assert.equal(customerEntry.data.defaults.businessScenario, 'construction');
+    assert.equal(customerEntry.data.sellerProfileReady, true);
+    assert.equal(customerEntry.data.taxDecisionBasis.defaultTaxRate, '9%');
+
+    const explicitTenantEntry = await request(
+      baseUrl,
+      `/v1/customer-entry?tenantId=${encodeURIComponent(testTenantId)}&code=${encodeURIComponent(entryCodeResult.data.entryCode)}`,
+      { headers: accountHeaders }
+    );
+    assert.equal(explicitTenantEntry.response.status, 200);
+    assert.equal(explicitTenantEntry.data.scannedTenantDiffers, false);
 
     const resolvedDraft = await request(baseUrl, '/v1/invoice-drafts/resolve', {
       method: 'POST',
@@ -247,8 +284,10 @@ async function run() {
       method: 'POST',
       headers: accountHeaders,
       body: JSON.stringify({
-        ...resolvedDraft.data.draft,
+        ...withoutSellerFields(resolvedDraft.data.draft),
         sourceChannel: 'history_memory',
+        recipientEmail: 'entry-buyer@example.com',
+        recipientPhone: '13900001111',
         scenarioFields: {
           constructionLocation: '江苏省苏州市工业园区',
           constructionProjectName: '入口码项目',
@@ -267,6 +306,14 @@ async function run() {
     assert.equal(entryAutomationPayload.response.status, 200);
     assert.equal(entryAutomationPayload.data.payload.customer.companyName, '入口码测试建设有限公司');
     assert.equal(entryAutomationPayload.data.payload.customer.taxNumber, '91320594MA21ENTRY1');
+    const rememberedEntry = await request(
+      baseUrl,
+      `/v1/customer-entry?code=${encodeURIComponent(entryCodeResult.data.entryCode)}`,
+      { headers: accountHeaders }
+    );
+    assert.equal(rememberedEntry.response.status, 200);
+    assert.equal(rememberedEntry.data.defaults.recipientEmail, 'entry-buyer@example.com');
+    assert.equal(rememberedEntry.data.defaults.recipientPhone, '13900001111');
 
     const taxServiceDraft = await request(baseUrl, '/v1/invoice-drafts/resolve', {
       method: 'POST',
@@ -336,6 +383,20 @@ async function run() {
       false,
       '项目模糊搜索不能因为同场景把无关税收分类映射混入结果'
     );
+    const catalogSearch = await request(
+      baseUrl,
+      '/v1/invoice-items/search?source=tax_catalog&q=3040303&offset=0&limit=3',
+      { headers: accountHeaders }
+    );
+    assert.equal(catalogSearch.response.status, 200);
+    assert.equal(catalogSearch.data.results.length, 3);
+    assert.equal(catalogSearch.data.hasMore, true);
+    assert.ok(catalogSearch.data.total > catalogSearch.data.results.length);
+    assert.ok(catalogSearch.data.results.every((item) => (
+      item.source === 'tax_catalog'
+      && item.taxClassificationCode.startsWith('3040303')
+      && item.defaultTaxRate === '6%'
+    )));
 
     const taxPolicies = await request(baseUrl, '/issuer/api/tax-policies', {
       headers: { 'X-Admin-Key': 'test-admin-key' }
@@ -432,7 +493,7 @@ async function run() {
       body: JSON.stringify({
         fileName: '语音备注.mp3',
         mimeType: 'audio/mpeg',
-        contentBase64: Buffer.from('fake audio bytes', 'utf8').toString('base64'),
+        contentBase64: Buffer.concat([Buffer.from('ID3', 'ascii'), Buffer.from('test audio bytes', 'utf8')]).toString('base64'),
         source: 'client-material',
         note: '客户语音备注'
       })
@@ -450,7 +511,6 @@ async function run() {
           companyName: '单张开票测试客户有限公司',
           taxNumber: '91320594MA21ABCD01'
         },
-        seller: seller.data.profile,
         items: [{
           name: '*现代服务*咨询服务费',
           unit: '项',
@@ -559,10 +619,23 @@ async function run() {
     assert.equal(ownSingleRequest.nextActionDetail, '会计将核对购买方、项目、税率、科目和附件。');
     assert.equal(ownSingleRequest.canSupplement, false);
     assert.equal(ownSingleRequest.canDownloadInvoice, false);
+    await updateBusinessState((store) => {
+      Object.values(store.sessions)
+        .filter((session) => session.accountId === 'demo_other_account')
+        .forEach((session) => { session.tenantId = testTenantId; });
+      return true;
+    });
     const isolatedRequests = await request(baseUrl, '/v1/invoice-requests', {
       headers: otherHeaders
     });
+    assert.equal(isolatedRequests.response.status, 200);
     assert.equal(isolatedRequests.data.requests.length, 0);
+    await updateBusinessState((store) => {
+      Object.values(store.sessions)
+        .filter((session) => session.accountId === 'demo_other_account')
+        .forEach((session) => { session.tenantId = demoTenantId('demo_other_account'); });
+      return true;
+    });
 
     const lazyDraft = await request(baseUrl, '/v1/lazy-invoice/draft', {
       method: 'POST',
@@ -612,10 +685,15 @@ async function run() {
     assert.equal(remarkOnlyDiscount.data.adjustment.canApply, false);
 
     const issuerList = await request(baseUrl, '/issuer/api/requests', {
-      headers: { 'X-Admin-Key': 'test-admin-key' }
+      headers: issuerHeaders
     });
     assert.equal(issuerList.response.status, 200);
     assert.ok(issuerList.data.requests.some((item) => item.id === singleRequest.data.request.id));
+    const issuerDetail = await request(baseUrl, `/issuer/api/requests/${singleRequest.data.request.id}`, {
+      headers: issuerHeaders
+    });
+    assert.equal(issuerDetail.response.status, 200);
+    assert.equal(issuerDetail.data.request.id, singleRequest.data.request.id);
 
     const claimed = await request(
       baseUrl,
@@ -707,7 +785,8 @@ async function run() {
 
     const issuerAttachmentDownload = await rawRequest(
       baseUrl,
-      `/issuer/api/attachments/${attachment.data.attachment.id}/download?adminKey=test-admin-key`
+      `/issuer/api/attachments/${attachment.data.attachment.id}/download`,
+      { headers: { 'X-Admin-Key': 'test-admin-key' } }
     );
     assert.equal(issuerAttachmentDownload.status, 200);
     assert.equal(await issuerAttachmentDownload.text(), '客户提供的合同和付款截图说明');
@@ -930,7 +1009,9 @@ async function run() {
     const otherSeller = await request(baseUrl, '/v1/tenant/seller-profile', {
       headers: otherHeaders
     });
+    assert.equal(otherSeller.response.status, 200);
     assert.equal(otherSeller.data.profile, null);
+    assert.equal(otherSeller.data.sellerVerification.status, 'missing');
 
     const first = await request(
       baseUrl,
@@ -956,6 +1037,17 @@ async function run() {
     });
     assert.equal(ocr.response.status, 200);
     assert.ok(ocr.data.company.taxNumber);
+
+    const invoiceOcr = await request(baseUrl, '/v1/invoices/ocr', {
+      method: 'POST',
+      headers: { ...accountHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageBase64: '123456789012345678901234567890', mimeType: 'image/jpeg' })
+    });
+    assert.equal(invoiceOcr.response.status, 200);
+    assert.equal(invoiceOcr.data.success, true);
+    assert.equal(invoiceOcr.data.provider, 'demo');
+    assert.ok(invoiceOcr.data.data.buyer.taxNumber);
+    assert.ok(invoiceOcr.data.data.items.length >= 1);
 
     const saved = await request(baseUrl, '/v1/companies/history', {
       method: 'POST',
@@ -1017,7 +1109,7 @@ async function run() {
       body: JSON.stringify({ batchId: warningBatch.data.batch.id })
     });
     assert.equal(unacknowledgedRisk.response.status, 409);
-    assert.equal(unacknowledgedRisk.data.code, 'RISK_ACKNOWLEDGEMENT_REQUIRED');
+    assert.equal(unacknowledgedRisk.data.code, 'PER_INVOICE_PAYMENT_REMOVED');
 
     const acknowledgedRisk = await request(baseUrl, '/v1/payments/orders', {
       method: 'POST',
@@ -1027,7 +1119,8 @@ async function run() {
         riskAccepted: true
       })
     });
-    assert.equal(acknowledgedRisk.response.status, 201);
+    assert.equal(acknowledgedRisk.response.status, 409);
+    assert.equal(acknowledgedRisk.data.code, 'PER_INVOICE_PAYMENT_REMOVED');
 
     const demoBatch = await request(baseUrl, '/v1/batches/demo', {
       method: 'POST',
@@ -1067,56 +1160,24 @@ async function run() {
     );
     assert.equal(repaired.response.status, 200);
     assert.equal(repaired.data.batch.invalidCount, 0);
-    assert.equal(repaired.data.batch.quote.totalFee, '6.00');
+    assert.equal(repaired.data.batch.quote.billingMode, 'subscription_quota');
 
     const payment = await request(baseUrl, '/v1/payments/orders', {
       method: 'POST',
       headers: accountHeaders,
       body: JSON.stringify({ batchId })
     });
-    assert.equal(payment.response.status, 201);
-    assert.equal(payment.data.order.status, 'CREATED');
-    assert.equal(payment.data.order.amount, '6.00');
-    const paymentOrderId = payment.data.order.id;
-
-    const unpaidSubmission = await request(baseUrl, `/v1/batches/${batchId}/confirm`, {
-      method: 'POST',
-      headers: accountHeaders,
-      body: JSON.stringify({ paymentOrderId })
-    });
-    assert.equal(unpaidSubmission.response.status, 402);
-    assert.equal(unpaidSubmission.data.code, 'PAYMENT_REQUIRED');
-
-    const crossTenantPayment = await request(
-      baseUrl,
-      `/v1/payments/orders/${paymentOrderId}`,
-      { headers: otherHeaders }
-    );
-    assert.equal(crossTenantPayment.response.status, 404);
-
-    const paid = await request(
-      baseUrl,
-      `/v1/payments/orders/${paymentOrderId}/demo-pay`,
-      { method: 'POST', headers: accountHeaders }
-    );
-    assert.equal(paid.response.status, 200, JSON.stringify(paid.data));
-    assert.equal(paid.data.order.status, 'PAID');
-
-    const paidAgain = await request(
-      baseUrl,
-      `/v1/payments/orders/${paymentOrderId}/demo-pay`,
-      { method: 'POST', headers: accountHeaders }
-    );
-    assert.equal(paidAgain.data.order.status, 'PAID');
+    assert.equal(payment.response.status, 409);
+    assert.equal(payment.data.code, 'PER_INVOICE_PAYMENT_REMOVED');
 
     const submitted = await request(baseUrl, `/v1/batches/${batchId}/confirm`, {
       method: 'POST',
       headers: accountHeaders,
-      body: JSON.stringify({ paymentOrderId })
+      body: JSON.stringify({})
     });
     assert.equal(submitted.response.status, 200);
-    assert.equal(submitted.data.charged, true);
-    assert.equal(submitted.data.payment.amount, '6.00');
+    assert.equal(submitted.data.charged, false);
+    assert.equal(submitted.data.payment, null);
     assert.equal(submitted.data.invoiceRequests.length, 3);
     assert.equal(submitted.data.invoiceRequests[0].sourceChannel, 'batch');
     assert.equal(submitted.data.invoiceRequests[0].buyerMeta.verified, true);
@@ -1125,7 +1186,7 @@ async function run() {
     const submittedAgain = await request(baseUrl, `/v1/batches/${batchId}/confirm`, {
       method: 'POST',
       headers: accountHeaders,
-      body: JSON.stringify({ paymentOrderId })
+      body: JSON.stringify({})
     });
     assert.equal(submittedAgain.data.charged, false);
 
@@ -1150,7 +1211,6 @@ async function run() {
           companyName: '涉税字段测试客户有限公司',
           taxNumber: '91320594MA21TAX001'
         },
-        seller: seller.data.profile,
         buyerMeta: {
           headerType: 'company',
           verified: true,
@@ -1199,7 +1259,7 @@ async function run() {
     );
     assert.equal(blocked.response.status, 403);
 
-    console.log('端到端测试通过：登录、租户隔离、支付订单、未支付拦截、支付幂等和批量提交均正常。');
+    console.log('端到端测试通过：登录、租户隔离、按张支付关闭和批量提交均正常。');
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await fs.rm(temporaryDirectory, { recursive: true, force: true });

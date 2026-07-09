@@ -1,0 +1,178 @@
+.todo-page {
+  min-height: 100vh;
+  padding: var(--qc-capsule-top) 24rpx 140rpx;
+  background: #f3f6fa;
+  color: #172033;
+  box-sizing: border-box;
+}
+
+.hero,
+.stat,
+.tabs,
+.task,
+.empty {
+  border: 1rpx solid #e1e8f0;
+  border-radius: 10rpx;
+  background: #fff;
+  box-shadow: 0 10rpx 28rpx rgba(23, 32, 51, .05);
+}
+
+.hero {
+  display: flex;
+  min-height: 150rpx;
+  padding: 28rpx;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.eyebrow,
+.sub,
+.type,
+.time {
+  color: #66748a;
+  font-size: 23rpx;
+}
+
+.title {
+  margin-top: 8rpx;
+  color: #172033;
+  font-size: 36rpx;
+  font-weight: 900;
+}
+
+.sub {
+  margin-top: 10rpx;
+  line-height: 1.45;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12rpx;
+  margin-top: 18rpx;
+}
+
+.stat {
+  padding: 18rpx 8rpx;
+  text-align: center;
+}
+
+.stat view {
+  color: #1f5f8b;
+  font-size: 34rpx;
+  font-weight: 900;
+}
+
+.stat text {
+  display: block;
+  margin-top: 6rpx;
+  color: #66748a;
+  font-size: 22rpx;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6rpx;
+  margin: 18rpx 0;
+  padding: 6rpx;
+}
+
+.tabs view {
+  height: 58rpx;
+  border-radius: 8rpx;
+  color: #66748a;
+  font-size: 23rpx;
+  font-weight: 800;
+  line-height: 58rpx;
+  text-align: center;
+}
+
+.tabs .active {
+  color: #fff;
+  background: #1f5f8b;
+}
+
+.task {
+  display: flex;
+  min-height: 118rpx;
+  gap: 18rpx;
+  margin-bottom: 16rpx;
+  padding: 22rpx;
+  align-items: flex-start;
+}
+
+.task-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.company {
+  color: #172033;
+  font-size: 29rpx;
+  font-weight: 900;
+  line-height: 1.35;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.type,
+.reason,
+.time {
+  margin-top: 8rpx;
+  line-height: 1.45;
+}
+
+.reason {
+  color: #2f3b4f;
+  font-size: 24rpx;
+  word-break: break-word;
+}
+
+.status {
+  flex: 0 0 auto;
+  max-width: 150rpx;
+  padding: 8rpx 14rpx;
+  border-radius: 8rpx;
+  font-size: 22rpx;
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status.todo {
+  color: #1f5f8b;
+  background: #eaf3fb;
+}
+
+.status.warn {
+  color: #b42318;
+  background: #fff0ed;
+}
+
+.status.ok {
+  color: #067647;
+  background: #e8f6ef;
+}
+
+.empty {
+  padding: 90rpx 0;
+  text-align: center;
+}
+
+.empty-text {
+  color: #8a94a6;
+  font-size: 27rpx;
+}
+
+.empty-icon {
+  width: 96rpx;
+  height: 96rpx;
+  margin: 34rpx auto 0;
+  border-radius: 10rpx;
+  background: #eaf3fb;
+}

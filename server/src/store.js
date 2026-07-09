@@ -19,12 +19,18 @@ const EMPTY_STORE = {
   roles: [],
   memberRoles: [],
   tenantSettings: {},
+  userConsents: [],
+  auditEvents: [],
+  sampleCoordinateDrafts: [],
+  sellerProfileChangeRequests: [],
   tenantInvitations: [],
   tenantCustomers: [],
   fileArchiveJobs: [],
   fileScanEvents: [],
   opsRunReports: [],
+  supportAccessAudit: [],
   invoiceMenus: {},
+  clientInvoiceMenuItems: [],
   taxMappings: {},
   accountSubjects: {},
   batches: [],
@@ -33,8 +39,12 @@ const EMPTY_STORE = {
   invoiceRequestEvents: [],
   invoiceJobs: [],
   invoiceProviderLogs: [],
+  executionPermits: [],
   automationJobs: [],
   automationApprovals: [],
+  automationPolicyEvents: [],
+  automationCapabilities: [],
+  taxTerminals: [],
   vmPool: [],
   vmAgents: [],
   exceptionTasks: [],
@@ -51,6 +61,12 @@ const EMPTY_STORE = {
 let writeQueue = Promise.resolve();
 let sqliteStoreModule;
 let postgresStoreModule;
+const DIRECT_HOT_COLLECTIONS = [
+  'invoiceRequests',
+  'invoiceRequestEvents',
+  'automationJobs',
+  'invoiceFiles'
+];
 
 function sqliteStore() {
   if (!sqliteStoreModule) {
@@ -85,27 +101,56 @@ async function readStore() {
   return { ...EMPTY_STORE, ...JSON.parse(content) };
 }
 
+function assertNoDirectHotCollectionMutation(before, after) {
+  for (const collection of DIRECT_HOT_COLLECTIONS) {
+    if (JSON.stringify(before[collection]) === JSON.stringify(after[collection])) continue;
+    const error = new Error(`Direct mode requires the PostgreSQL repository for ${collection}`);
+    error.code = 'HOT_COLLECTION_REQUIRES_REPOSITORY';
+    error.statusCode = 500;
+    error.collection = collection;
+    throw error;
+  }
+}
+
 function updateStore(mutator) {
-  const operation = writeQueue.catch(() => {}).then(async () => {
-    const store = await readStore();
-    const result = await mutator(store);
-    if (config.storageBackend === 'sqlite') {
-      await sqliteStore().writeSqliteStore(store);
-    } else if (config.storageBackend === 'postgres') {
-      await postgresStore().writePostgresStore(store);
-    } else {
-      const temporaryFile = `${config.dataFile}.tmp`;
-      await fsp.writeFile(temporaryFile, JSON.stringify(store, null, 2), 'utf8');
-      await fsp.rename(temporaryFile, config.dataFile);
+  const run = async () => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const store = await readStore();
+      const previousStore = config.storageBackend === 'postgres' ? structuredClone(store) : null;
+      const result = await mutator(store);
+      if (config.storageBackend === 'postgres' && config.hotStoreMode === 'direct') {
+        assertNoDirectHotCollectionMutation(previousStore, store);
+      }
+      try {
+        if (config.storageBackend === 'sqlite') {
+          await sqliteStore().writeSqliteStore(store);
+        } else if (config.storageBackend === 'postgres') {
+          await postgresStore().writePostgresStore(store, { previousStore });
+        } else {
+          const temporaryFile = `${config.dataFile}.tmp`;
+          await fsp.writeFile(temporaryFile, JSON.stringify(store, null, 2), 'utf8');
+          await fsp.rename(temporaryFile, config.dataFile);
+        }
+        return result;
+      } catch (error) {
+        if (!['STORE_WRITE_CONFLICT', 'EPERM', 'EBUSY'].includes(error.code) || attempt === 9) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 10 + Math.floor(Math.random() * 40)));
+      }
     }
-    return result;
-  });
+    throw new Error('存储写入重试失败');
+  };
+  if (config.storageBackend === 'postgres' && config.hotStoreMode === 'direct') {
+    return run();
+  }
+  const operation = writeQueue.catch(() => {}).then(run);
   writeQueue = operation.catch(() => {});
   return operation;
 }
 
 module.exports = {
+  DIRECT_HOT_COLLECTIONS,
   EMPTY_STORE,
+  assertNoDirectHotCollectionMutation,
   readStore,
   updateStore
 };

@@ -198,9 +198,27 @@ const SPECIAL_FIELD_DEFINITIONS = {
   startMileage: { label: '起始里程', placeholder: '请输入起始里程' },
   endMileage: { label: '结束里程', placeholder: '请输入结束里程' },
   fare: { label: '车费金额', placeholder: '请输入车费金额' },
-  tollEntry: { label: '入口收费站', placeholder: '请输入入口收费站' },
-  tollExit: { label: '出口收费站', placeholder: '请输入出口收费站' },
-  passDate: { label: '通行日期', placeholder: '例如：2026-06-12' }
+  tollTaxTreatment: {
+    label: '通行费税务处理',
+    placeholder: '请选择征税或不征税',
+    inputType: 'select',
+    options: ['征税', '不征税'],
+    optionValues: ['taxed', 'non_taxed'],
+    required: true
+  },
+  tollEntry: { label: '入口收费站', placeholder: '请输入入口收费站', sampleVisibility: 'workflow_only' },
+  tollExit: { label: '出口收费站', placeholder: '请输入出口收费站', sampleVisibility: 'workflow_only' },
+  passDate: { label: '通行日期', placeholder: '例如：2026-06-12' },
+  passDateStart: { label: '通行日期起', placeholder: '例如：2026-06-01' },
+  passDateEnd: { label: '通行日期止', placeholder: '例如：2026-06-30' },
+  usedVehicleTradeMode: {
+    label: '二手车交易模式',
+    placeholder: '首期仅支持经销企业自营销售',
+    inputType: 'select',
+    options: ['经销企业自营销售'],
+    optionValues: ['dealer_self_sale'],
+    sampleVisibility: 'variant_selector'
+  }
 };
 
 const BUSINESS_TAGS = [
@@ -270,8 +288,9 @@ const INVOICE_TYPES = {
     keywords: ['数电票通行费', '通行费', '公路通行费', '通行费电子发票'],
     defaultTaxRate: '3%',
     showTransport: true,
-    transportFields: ['vehicleType', 'vehicleNumber', 'departure', 'destination', 'cargoName'],
-    specialFields: ['passDate', 'tollEntry', 'tollExit']
+    transportFields: ['vehicleType', 'vehicleNumber'],
+    specialFields: ['tollTaxTreatment', 'passDateStart', 'passDateEnd', 'tollEntry', 'tollExit'],
+    requiredSpecialFields: ['tollTaxTreatment', 'passDateStart', 'passDateEnd']
   },
   '数电票（机动车）': {
     group: 'vehicle',
@@ -360,7 +379,7 @@ const INVOICE_TYPES = {
     hasQRCode: true,
     taxRates: ['3%', '1%', '0%'],
     requiredExtraFields: [],
-    description: '增值税普通发票（卷票），热敏纸卷式，57mm/76mm两种规格，单联',
+    description: '增值税普通发票（卷票），首期仅支持 76mm×177.8mm 热敏纸卷式，单联',
     keywords: ['增值税普通发票（卷票）', '卷票', '卷式发票', '增值税卷票'],
     defaultTaxRate: '3%',
     showTransport: false
@@ -392,14 +411,14 @@ const INVOICE_TYPES = {
     canDeduct: false,
     hasPasswordArea: false,
     hasQRCode: false,
-    taxRates: ['3%', '2%', '1%', '0%'],
+    taxRates: ['3%', '2%', '1%', '0.5%', '0%'],
     requiredExtraFields: [],
-    description: '二手车销售统一发票，用于二手车经销、拍卖，不可抵扣',
+    description: '二手车销售统一发票，首期仅支持经销企业自营销售，不可抵扣',
     keywords: ['二手车销售统一发票', '二手车统一发票', '二手车发票'],
     defaultTaxRate: '2%',
     showTransport: false,
-    specialFields: ['vehiclePlateNumber', 'vehicleModel', 'vin', 'engineNumber', 'buyerIdNumber', 'buyerPhone'],
-    requiredSpecialFields: ['vehicleModel', 'vin']
+    specialFields: ['usedVehicleTradeMode', 'vehiclePlateNumber', 'vehicleModel', 'vin', 'buyerIdNumber'],
+    requiredSpecialFields: ['usedVehicleTradeMode', 'vehicleModel', 'vin']
   },
 
   // ═══════════════════════════════════════════════════════════════
@@ -418,8 +437,8 @@ const INVOICE_TYPES = {
     keywords: ['火车票', '铁路客票', '动车票', '高铁票'],
     defaultTaxRate: '9%',
     showTransport: false,
-    specialFields: ['passengerName', 'idNumber', 'trainNumber', 'seatClass', 'departureStation', 'arrivalStation', 'departureTime'],
-    requiredSpecialFields: ['passengerName', 'trainNumber', 'departureStation', 'arrivalStation', 'departureTime']
+    specialFields: ['passengerName', 'idNumber', 'trainNumber', 'seatClass', 'departureStation', 'arrivalStation', 'departureTime', 'fare'],
+    requiredSpecialFields: ['passengerName', 'trainNumber', 'departureStation', 'arrivalStation', 'departureTime', 'fare']
   },
   '航空运输电子客票行程单': {
     group: 'air',
@@ -434,8 +453,8 @@ const INVOICE_TYPES = {
     keywords: ['行程单', '飞机票', '航空电子客票', '机票', '航空行程单'],
     defaultTaxRate: '9%',
     showTransport: false,
-    specialFields: ['passengerName', 'idNumber', 'flightNumber', 'seatClass', 'departureAirport', 'arrivalAirport', 'departureTime'],
-    requiredSpecialFields: ['passengerName', 'flightNumber', 'departureAirport', 'arrivalAirport', 'departureTime']
+    specialFields: ['passengerName', 'idNumber', 'flightNumber', 'seatClass', 'departureAirport', 'arrivalAirport', 'departureTime', 'fare'],
+    requiredSpecialFields: ['passengerName', 'flightNumber', 'departureAirport', 'arrivalAirport', 'departureTime', 'fare']
   },
   '出租车发票': {
     group: 'taxi',

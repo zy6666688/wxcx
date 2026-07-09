@@ -2,7 +2,13 @@ if (!process.env.STORAGE_BACKEND) {
   process.env.STORAGE_BACKEND = 'sqlite';
 }
 
-const { ROLE_PERMISSIONS, hashPassword } = require('../rbac-service');
+const {
+  PLATFORM_RELEASE_ROLE,
+  PLATFORM_ONBOARDING_ROLE,
+  PLATFORM_TENANT_ID,
+  ROLE_PERMISSIONS,
+  hashPassword
+} = require('../rbac-service');
 const { updateStore } = require('../store');
 
 function createId(prefix) {
@@ -14,10 +20,26 @@ function nowIso() {
 }
 
 async function main() {
-  const tenantId = process.env.ADMIN_TENANT_ID || 'default';
-  const accountId = process.env.ADMIN_ACCOUNT || 'owner';
-  const password = process.env.ADMIN_PASSWORD || 'ChangeMe123!';
-  const displayName = process.env.ADMIN_DISPLAY_NAME || '企业管理员';
+  const production = process.env.NODE_ENV === 'production';
+  const requiredProductionValue = (name) => {
+    const value = String(process.env[name] || '').trim();
+    if (production && !value) throw new Error(`生产环境必须显式配置 ${name}`);
+    return value;
+  };
+  const tenantId = requiredProductionValue('ADMIN_TENANT_ID') || 'default';
+  const accountId = requiredProductionValue('ADMIN_ACCOUNT') || 'owner';
+  const password = requiredProductionValue('ADMIN_PASSWORD') || 'ChangeMe123!';
+  const displayName = requiredProductionValue('ADMIN_DISPLAY_NAME') || '企业管理员';
+  const roleName = requiredProductionValue('ADMIN_ROLE') || 'tenant_owner';
+  if (!Object.prototype.hasOwnProperty.call(ROLE_PERMISSIONS, roleName)) {
+    throw new Error(`ADMIN_ROLE 不支持: ${roleName}`);
+  }
+  if (production && ![PLATFORM_RELEASE_ROLE, PLATFORM_ONBOARDING_ROLE].includes(roleName)) {
+    throw new Error('生产种子命令仅允许创建 platform_release_manager 或 platform_onboarding_reviewer');
+  }
+  if ([PLATFORM_RELEASE_ROLE, PLATFORM_ONBOARDING_ROLE].includes(roleName) && tenantId !== PLATFORM_TENANT_ID) {
+    throw new Error(`ADMIN_ROLE=${roleName} 只能用于 ADMIN_TENANT_ID=${PLATFORM_TENANT_ID}`);
+  }
   const passwordHash = await hashPassword(password);
 
   const result = await updateStore((store) => {
@@ -37,8 +59,13 @@ async function main() {
     }
 
     Object.entries(ROLE_PERMISSIONS).forEach(([roleName, permissions]) => {
+      if ([PLATFORM_RELEASE_ROLE, PLATFORM_ONBOARDING_ROLE].includes(roleName) && tenantId !== PLATFORM_TENANT_ID) return;
       const roleId = `${tenantId}:${roleName}`;
-      if (!store.roles.some((role) => role.id === roleId)) {
+      const existingRole = store.roles.find((role) => role.id === roleId);
+      if (existingRole) {
+        existingRole.permissions = permissions;
+        existingRole.updatedAt = nowIso();
+      } else {
         store.roles.push({
           id: roleId,
           tenantId,
@@ -77,22 +104,21 @@ async function main() {
       member.updatedAt = nowIso();
     }
 
-    const ownerRoleId = `${tenantId}:tenant_owner`;
-    if (!store.memberRoles.some((item) => item.memberId === member.id && item.roleId === ownerRoleId)) {
-      store.memberRoles.push({
-        id: createId('member_role'),
-        tenantId,
-        memberId: member.id,
-        roleId: ownerRoleId,
-        createdAt: nowIso()
-      });
-    }
+    const roleId = `${tenantId}:${roleName}`;
+    store.memberRoles = store.memberRoles.filter((item) => item.memberId !== member.id);
+    store.memberRoles.push({
+      id: createId('member_role'),
+      tenantId,
+      memberId: member.id,
+      roleId,
+      createdAt: nowIso()
+    });
 
     return {
       tenantId,
       accountId,
       displayName,
-      role: 'tenant_owner'
+      role: roleName
     };
   });
 
@@ -101,8 +127,7 @@ async function main() {
     ...result,
     login: {
       tenantId,
-      accountId,
-      password
+      accountId
     }
   }, null, 2));
 }

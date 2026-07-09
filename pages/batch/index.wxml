@@ -3,8 +3,8 @@
   <view class="batch-hero">
     <view class="hero-top">
       <view>
-        <view class="hero-title">批量开票中心</view>
-        <view class="hero-subtitle">批量导入 · 自动校验 · 逐张票样 · 一次确认</view>
+        <view class="hero-title">{{pageTitle || '批量导入'}}</view>
+        <view class="hero-subtitle">{{pageSubtitle || 'Excel/CSV/TSV 导入 · 自动校验 · 逐张票样'}}</view>
       </view>
       <view class="single-entry" bindtap="backToSingle">返回主页</view>
     </view>
@@ -13,32 +13,33 @@
     </view>
   </view>
 
-  <view class="price-section">
-    <view class="section-heading">
-      <text class="section-title">收费标准</text>
-      <text class="section-note">按实际可提交张数计费</text>
-    </view>
-    <scroll-view scroll-x class="price-scroll">
-      <view class="price-list">
-        <view class="price-card" wx:for="{{pricing}}" wx:key="range">
-          <view class="price-label">{{item.label}}</view>
-          <view class="price-range">{{item.range}}</view>
-          <view class="price-value">{{item.price}}</view>
-        </view>
-      </view>
-    </scroll-view>
-    <view class="billing-note">
-      企业历史资料命中免费；企查查和 OCR 成本单独列示。当前为模拟支付，不产生真实扣款。
-    </view>
+  <view class="import-steps">
+    <view class="step active"><text>1</text><view>导入</view></view>
+    <view class="step-line"></view>
+    <view class="step"><text>2</text><view>修正</view></view>
+    <view class="step-line"></view>
+    <view class="step"><text>3</text><view>预览</view></view>
+    <view class="step-line"></view>
+    <view class="step"><text>4</text><view>提交申请</view></view>
   </view>
 
-  <view class="import-card">
-    <view class="import-icon">表</view>
-    <view class="import-copy">
-      <view class="import-title">导入批量开票表</view>
-      <view class="import-desc">支持 .xlsx/.csv/.tsv，单批最多 500 张，按发票序号自动分组</view>
+  <view class="import-workbench">
+    <view class="import-card">
+      <view class="import-icon">表</view>
+      <view class="import-copy">
+        <view class="import-title">导入 Excel/CSV/TSV</view>
+        <view class="import-desc">单批最多 500 张，自动识别购买方、项目明细、金额、税率和未知列</view>
+      </view>
     </view>
-    <button class="import-button" loading="{{loading}}" bindtap="showImportInfo">导入</button>
+    <view class="import-actions">
+      <button class="import-primary" loading="{{loading}}" bindtap="chooseImportFile">选择文件</button>
+      <button loading="{{loading}}" bindtap="downloadImportTemplate">下载模板</button>
+    </view>
+    <view class="import-checks">
+      <view>导入后自动生成逐张票样</view>
+      <view>错误行进入待修正，警告项需确认后提交</view>
+      <view>未知列保留到自定义字段，不再塞进备注</view>
+    </view>
   </view>
 
   <block wx:if="{{batch}}">
@@ -46,7 +47,7 @@
       <view class="batch-heading">
         <view>
           <view class="batch-name">{{batch.name}}</view>
-          <view class="batch-id">批次号：{{batch.id}}</view>
+          <view class="batch-id">批量样票核对</view>
         </view>
         <view class="batch-status status-{{batch.status}}">
           {{batch.status === 'submitted' ? '已提交' : batch.invalidCount ? '待修正' : '可提交'}}
@@ -58,9 +59,35 @@
         <view><text class="red">{{batch.invalidCount}}</text><label>有错误</label></view>
         <view><text class="orange">{{batch.warningCount}}</text><label>需留意</label></view>
       </view>
-      <view class="amount-metrics">
-        <view><label>价税合计</label><text>¥{{batch.totalAmount}}</text></view>
-        <view><label>预计服务费</label><text class="fee">¥{{batch.quote.totalFee}}</text></view>
+    </view>
+
+    <view class="priority-title">优先修正任务</view>
+
+    <view wx:if="{{batch.importReport.hasReport}}" class="import-report">
+      <view class="section-heading" bindtap="toggleImportReport">
+        <text class="section-title">导入报告</text>
+        <text class="section-note">{{importReportVisible ? '收起' : '展开'}}</text>
+      </view>
+      <view wx:if="{{importReportVisible}}">
+        <view class="report-metrics">
+          <view><text>{{batch.importReport.totalRows || 0}}</text><label>业务行</label></view>
+          <view><text>{{batch.importReport.createdInvoiceCount || 0}}</text><label>生成票数</label></view>
+          <view><text class="red">{{batch.importReport.errorCount}}</text><label>错误行</label></view>
+          <view><text class="orange">{{batch.importReport.warningCount}}</text><label>警告行</label></view>
+        </view>
+        <view class="report-line">未知列：{{batch.importReport.unknownColumnText}}</view>
+        <view wx:if="{{batch.importReport.errorRows.length}}" class="report-block">
+          <view class="report-title">必须修正</view>
+          <view wx:for="{{batch.importReport.errorRows}}" wx:key="rowNumber" class="report-row">
+            第 {{item.rowNumber}} 行：{{item.messageText}}
+          </view>
+        </view>
+        <view wx:if="{{batch.importReport.warningRows.length}}" class="report-block">
+          <view class="report-title">导入提醒</view>
+          <view wx:for="{{batch.importReport.warningRows}}" wx:key="rowNumber" class="report-row">
+            第 {{item.rowNumber}} 行：{{item.messageText}}
+          </view>
+        </view>
       </view>
     </view>
 
@@ -71,12 +98,45 @@
       <view class="{{filter === 'warning' ? 'filter-active' : ''}}" data-value="warning" bindtap="changeFilter">需留意</view>
     </view>
 
+    <view wx:if="{{batch.status !== 'submitted'}}" class="bulk-panel">
+      <view class="section-heading">
+        <text class="section-title">批量套字段</text>
+        <text class="section-note">作用于当前筛选 {{filteredTasks.length}} 张</text>
+      </view>
+      <view class="bulk-row">
+        <view class="bulk-chip {{bulkPatch.invoiceMedium === 'digital' ? 'active' : ''}}" data-field="invoiceMedium" data-value="digital" bindtap="setBulkField">数电</view>
+        <view class="bulk-chip {{bulkPatch.invoiceMedium === 'paper' ? 'active' : ''}}" data-field="invoiceMedium" data-value="paper" bindtap="setBulkField">纸质</view>
+        <view class="bulk-chip {{bulkPatch.invoiceKind === 'normal' ? 'active' : ''}}" data-field="invoiceKind" data-value="normal" bindtap="setBulkField">普票</view>
+        <view class="bulk-chip {{bulkPatch.invoiceKind === 'special' ? 'active' : ''}}" data-field="invoiceKind" data-value="special" bindtap="setBulkField">专票</view>
+      </view>
+      <view class="bulk-row">
+        <view class="bulk-chip {{bulkPatch.priceMode === 'tax_included' ? 'active' : ''}}" data-field="priceMode" data-value="tax_included" bindtap="setBulkField">含税口径</view>
+        <view class="bulk-chip {{bulkPatch.priceMode === 'tax_excluded' ? 'active' : ''}}" data-field="priceMode" data-value="tax_excluded" bindtap="setBulkField">不含税口径</view>
+      </view>
+      <view class="bulk-row">
+        <view
+          wx:for="{{batchBusinessScenarioOptions}}"
+          wx:key="key"
+          class="bulk-chip {{bulkPatch.businessScenario === item.key ? 'active' : ''}}"
+          data-field="businessScenario"
+          data-value="{{item.key}}"
+          bindtap="setBulkField"
+        >{{item.label}}</view>
+      </view>
+      <button class="bulk-apply" loading="{{bulkApplying}}" bindtap="applyBulkPatch">应用到当前筛选</button>
+    </view>
+
+    <view class="preview-title">
+      <text>批次预览</text>
+      <view>查看全部（{{filteredTasks.length}}）›</view>
+    </view>
+
     <view class="task-list">
       <view class="task-card" wx:for="{{filteredTasks}}" wx:key="id">
         <view class="task-top">
           <view class="task-sequence">{{item.sequence}}</view>
           <view class="task-main">
-            <view class="task-name">{{item.buyerName || '未填写购买方'}}</view>
+            <view class="task-name">{{item.displayBuyerName || '未填写购买方'}}</view>
             <view class="task-tax">{{item.buyerTaxNumber || '未填写信用代码'}}</view>
           </view>
           <view class="task-status {{item.status}}">
@@ -86,7 +146,7 @@
         <view class="task-item">{{item.items[0].name || '商品/服务名称未填写'}}</view>
         <view wx:if="{{item.items[0].taxClassificationCode || item.items[0].accountSubjectCode}}" class="task-mapping">
           <text>税收分类：{{item.items[0].taxClassificationCode || '待确认'}}</text>
-          <text>会计科目：{{item.items[0].accountSubjectName || item.items[0].accountSubjectCode || '待确认'}}</text>
+          <text>项目服务：{{item.items[0].accountSubjectName || item.items[0].accountSubjectCode || '待确认'}}</text>
         </view>
         <view class="task-amount">
           <text>税额 ¥{{item.totalTax}}</text>
@@ -95,8 +155,17 @@
         <view wx:if="{{item.errors.length}}" class="message error-message">
           <text wx:for="{{item.errors}}" wx:key="*this">· {{item}}</text>
         </view>
-        <view wx:if="{{item.warnings.length}}" class="message warning-message">
-          <text wx:for="{{item.warnings}}" wx:key="*this">· {{item}}</text>
+        <view wx:if="{{item.riskGroups.boss.length}}" class="message boss-message">
+          <view class="message-title">老板确认</view>
+          <text wx:for="{{item.riskGroups.boss}}" wx:key="*this">· {{item}}</text>
+        </view>
+        <view wx:if="{{item.riskGroups.accountant.length}}" class="message accountant-message">
+          <view class="message-title">会计关注</view>
+          <text wx:for="{{item.riskGroups.accountant}}" wx:key="*this">· {{item}}</text>
+        </view>
+        <view wx:if="{{item.riskGroups.system.length}}" class="message warning-message">
+          <view class="message-title">系统提示</view>
+          <text wx:for="{{item.riskGroups.system}}" wx:key="*this">· {{item}}</text>
         </view>
         <view class="task-actions">
           <button class="ghost-button" data-id="{{item.id}}" bindtap="openPreview">查看票样</button>
@@ -113,13 +182,13 @@
     >
       <label>
         <checkbox value="acknowledged" checked="{{batchWarningsAcknowledged}}" />
-        <text>我已查看“需留意”项目并确认继续支付提交</text>
+        <text>我已核对老板确认项；会计关注项已知晓，后续由开票/会计人员复核。</text>
       </label>
     </checkbox-group>
     <view class="batch-bottom safe-bottom">
       <view>
         <view class="bottom-count">{{batch.readyCount}} 张可提交</view>
-        <view class="bottom-fee">服务费 ¥{{batch.quote.totalFee}}</view>
+        <view class="bottom-fee">样票合计 ¥{{batch.totalAmount}}</view>
       </view>
       <button
         class="submit-button {{batch.invalidCount || (batch.warningCount && !batchWarningsAcknowledged) || batch.status === 'submitted' ? 'disabled' : ''}}"
@@ -127,7 +196,7 @@
         loading="{{submitting}}"
         bindtap="confirmBatch"
       >
-        {{batch.status === 'submitted' ? '批次已提交' : '审核并批量提交'}}
+        {{batch.status === 'submitted' ? '批次已提交' : '提交批量样票申请'}}
       </button>
     </view>
   </block>
@@ -292,11 +361,24 @@
           <view class="edit-special-title">{{editorTask.invoiceType}}专属信息</view>
           <view class="edit-field" wx:for="{{editorSpecialFields}}" wx:key="key">
             <text><text wx:if="{{item.required}}" class="required">*</text> {{item.label}}</text>
-            <input value="{{editorTask.special[item.key]}}" placeholder="{{item.placeholder}}" data-field="{{item.key}}" bindinput="updateEditorSpecialField" />
+            <picker
+              wx:if="{{item.inputType === 'select'}}"
+              mode="selector"
+              range="{{item.options}}"
+              value="{{editorTask.special[item.key] === 'non_taxed' ? 1 : 0}}"
+              data-field="{{item.key}}"
+              bindchange="updateEditorSpecialPickerField"
+            >
+              <view class="picker-value">{{editorTask.special[item.key] === 'taxed' ? '征税' : (editorTask.special[item.key] === 'non_taxed' ? '不征税' : item.placeholder)}}</view>
+            </picker>
+            <input wx:else value="{{editorTask.special[item.key]}}" placeholder="{{item.placeholder}}" data-field="{{item.key}}" bindinput="updateEditorSpecialField" />
           </view>
         </view>
       </scroll-view>
-      <button class="save-button" bindtap="saveTask">保存并重新校验</button>
+      <view class="editor-actions">
+        <button class="save-button secondary" bindtap="saveTaskAndNext">保存并下一张待修正</button>
+        <button class="save-button" bindtap="saveTask">保存并重新校验</button>
+      </view>
     </view>
   </view>
 </view>

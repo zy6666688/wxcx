@@ -23,9 +23,36 @@ async function request(baseUrl, pathname, options = {}) {
   return { response, data };
 }
 
+async function uploadPdf(baseUrl, pdfPath) {
+  const login = await request(baseUrl, '/v1/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId: 'automation_bypass_pdf_device', legacyAccountId: 'automation_bypass_pdf' })
+  });
+  assert.equal(login.response.status, 200, JSON.stringify(login.data));
+  const uploaded = await request(baseUrl, '/v1/attachments', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${login.data.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fileName: path.basename(pdfPath),
+      mimeType: 'application/pdf',
+      contentBase64: (await fs.readFile(pdfPath)).toString('base64'),
+      source: 'automation-bypass-test'
+    })
+  });
+  assert.equal(uploaded.response.status, 201, JSON.stringify(uploaded.data));
+  return uploaded.data.attachment.id;
+}
+
 async function run() {
-  const pdfPath = 'C:\\Users\\13742\\Desktop\\dzfp_26322000004886005216_苏州衡玻包装有限公司_20260617174313.pdf';
-  await fs.access(pdfPath);
+  const pdfPath = process.env.AUTOMATION_SAMPLE_PDF
+    || 'C:\\Users\\13742\\Desktop\\dzfp_26322000004886005216_苏州衡玻包装有限公司_20260617174313.pdf';
+  try {
+    await fs.access(pdfPath);
+  } catch (_) {
+    console.log('未配置 AUTOMATION_SAMPLE_PDF，跳过 PDF 样本授权安全测试。');
+    return;
+  }
 
   const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -33,10 +60,11 @@ async function run() {
   const issuerHeaders = { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' };
 
   try {
+    const fileId = await uploadPdf(baseUrl, pdfPath);
     const imported = await request(baseUrl, '/issuer/api/automation-samples/pdf', {
       method: 'POST',
       headers: issuerHeaders,
-      body: JSON.stringify({ pdfPath, operator: 'PDF样本测试' })
+      body: JSON.stringify({ fileId, operator: 'PDF样本测试' })
     });
     assert.equal(imported.response.status, 201, JSON.stringify(imported.data));
 
@@ -88,13 +116,28 @@ async function run() {
     assert.equal(claimed.response.status, 200, JSON.stringify(claimed.data));
     assert.equal(claimed.data.job.id, started.data.job.id);
 
+    const uploadedPrecheck = await request(baseUrl, `/agent/api/jobs/${started.data.job.id}/files`, {
+      method: 'POST',
+      headers: agentHeaders,
+      body: JSON.stringify({
+        agentId: 'agent-001',
+        role: 'precheck_evidence',
+        fileName: 'real-precheck.png',
+        mimeType: 'image/png',
+        contentBase64: Buffer.concat([
+          Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+          Buffer.from('real-precheck-evidence')
+        ]).toString('base64')
+      })
+    });
+    assert.equal(uploadedPrecheck.response.status, 201, JSON.stringify(uploadedPrecheck.data));
     const eventBodies = [
       { status: 'waiting_tax_auth', step: 'open_tax_portal', screenshotPath: 'C:\\tmp\\real-login.png' },
       { status: 'filling', step: 'tax_auth_passed', taxAuthPassed: true },
       {
         status: 'precheck_waiting_confirm',
         step: 'precheck',
-        screenshotPath: 'C:\\tmp\\real-precheck.png',
+        evidenceFileId: uploadedPrecheck.data.file.id,
         fieldComparisonPassed: true
       }
     ];
@@ -121,15 +164,48 @@ async function run() {
     });
     assert.equal(confirmed.response.status, 200, JSON.stringify(confirmed.data));
 
+    const agentView = await request(baseUrl, `/agent/api/jobs/${started.data.job.id}?agentId=agent-001`, {
+      headers: agentHeaders
+    });
+    assert.equal(agentView.response.status, 200, JSON.stringify(agentView.data));
+    assert.ok(agentView.data.submitAuthorization.submitPermitId);
+    const resultEvidence = await request(baseUrl, `/agent/api/jobs/${started.data.job.id}/files`, {
+      method: 'POST',
+      headers: agentHeaders,
+      body: JSON.stringify({
+        agentId: 'agent-001',
+        role: 'result_evidence',
+        fileName: 'issued.png',
+        mimeType: 'image/png',
+        contentBase64: Buffer.concat([
+          Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+          Buffer.from('issued-result-evidence')
+        ]).toString('base64')
+      })
+    });
+    assert.equal(resultEvidence.response.status, 201, JSON.stringify(resultEvidence.data));
+    const formalFile = await request(baseUrl, `/agent/api/jobs/${started.data.job.id}/files`, {
+      method: 'POST',
+      headers: agentHeaders,
+      body: JSON.stringify({
+        agentId: 'agent-001',
+        role: 'formal_invoice_pdf',
+        fileName: 'issued.pdf',
+        mimeType: 'application/pdf',
+        contentBase64: Buffer.from('%PDF-1.4 issued-test').toString('base64')
+      })
+    });
+    assert.equal(formalFile.response.status, 201, JSON.stringify(formalFile.data));
     const reusedOriginalNumber = await request(baseUrl, `/agent/api/jobs/${started.data.job.id}/result`, {
       method: 'POST',
       headers: agentHeaders,
       body: JSON.stringify({
         agentId: 'agent-001',
         success: true,
+        submitPermitId: agentView.data.submitAuthorization.submitPermitId,
         formalInvoiceNumber: imported.data.request.special.originalInvoiceNumber,
-        formalInvoiceUrl: 'https://etax.example.invalid/invoice',
-        screenshotPath: 'C:\\tmp\\issued.png'
+        formalInvoiceFileIds: [formalFile.data.file.id],
+        resultEvidenceFileId: resultEvidence.data.file.id
       })
     });
     assert.equal(reusedOriginalNumber.response.status, 409, JSON.stringify(reusedOriginalNumber.data));

@@ -1,0 +1,7 @@
+.legal-page { min-height: 100vh; background: #f4f6f9; color: #172033; }
+.nav { display: flex; height: var(--qc-capsule-nav); padding: 76rpx var(--qc-capsule-right) 20rpx 20rpx; align-items: center; box-sizing: border-box; background: #fff; }
+.back, .spacer { width: 70rpx; }
+.back { font-size: 58rpx; line-height: 1; }
+.title { flex: 1; text-align: center; font-size: 34rpx; font-weight: 800; }
+.state { margin: 32rpx 20rpx; padding: 28rpx; border-radius: 12rpx; background: #fff; text-align: center; color: #66748a; }
+.state.error { color: #a14f17; background: #fff4ea; }

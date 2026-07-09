@@ -1,0 +1,16 @@
+{
+  "name": "sample-only-cloudbase-release",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fail-closed CloudBase release helper for the sample-only production surface",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "tencentcloud-sdk-nodejs-tcbr": "4.1.242"
+  },
+  "overrides": {
+    "uuid": "11.1.1"
+  }
+}

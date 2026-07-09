@@ -90,9 +90,11 @@ function companyMatches(company, keyword) {
   if (query.length < 2) return false;
   const queryCore = coreName(query);
   const name = compact(company && (company.name || company.companyName));
+  const shortName = compact(company && (company.shortName || company.abbreviation || company.alias));
   const core = coreName(name);
   const taxNumber = compact(company && (company.taxNumber || company.creditCode));
   return name.includes(query)
+    || shortName.includes(query)
     || core.includes(query)
     || (queryCore.length >= 2 && core.includes(queryCore))
     || taxNumber.includes(query)
@@ -103,8 +105,10 @@ function isStrongCompanyMatch(company, keyword) {
   const query = compact(keyword);
   const queryCore = coreName(query);
   const nameCore = coreName(company && (company.name || company.companyName));
+  const shortName = compact(company && (company.shortName || company.abbreviation || company.alias));
   const taxNumber = compact(company && (company.taxNumber || company.creditCode));
   return query.length >= 6 && taxNumber.includes(query)
+    || query.length >= 2 && shortName.includes(query)
     || queryCore.length >= 2 && nameCore.includes(queryCore);
 }
 

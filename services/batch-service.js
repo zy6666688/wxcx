@@ -28,8 +28,34 @@ function listBatches() {
   return request({ path: '/v1/batches', method: 'GET' });
 }
 
-function createDemoBatch() {
-  return request({ path: '/v1/batches/demo', method: 'POST', data: {} });
+async function downloadImportTemplate(retried = false) {
+  const session = await authService.ensureSession(retried);
+  if (apiConfig.isOfflineMode() || session.offline) throw createNetworkError({ errMsg: 'offline mode' });
+  return new Promise((resolve, reject) => {
+    wx.downloadFile({
+      url: apiConfig.buildUrl('/v1/batches/import-template'),
+      header: {
+        Authorization: `Bearer ${session.token}`
+      },
+      success(response) {
+        if (response.statusCode === 401 && !retried) {
+          authService.clearSession();
+          downloadImportTemplate(true).then(resolve, reject);
+          return;
+        }
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          const error = new Error(`模板下载失败：${response.statusCode}`);
+          error.statusCode = response.statusCode;
+          reject(error);
+          return;
+        }
+        resolve(response.tempFilePath);
+      },
+      fail(error) {
+        reject(createNetworkError(error));
+      }
+    });
+  });
 }
 
 async function importBatchFile(file, options = {}, retried = false) {
@@ -37,6 +63,7 @@ async function importBatchFile(file, options = {}, retried = false) {
   const fileName = typeof file === 'string' ? (options.fileName || '') : (file.name || file.fileName || '');
   if (!filePath) throw new Error('请选择要导入的 Excel/CSV 文件');
   const session = await authService.ensureSession(retried);
+  if (apiConfig.isOfflineMode() || session.offline) throw createNetworkError({ errMsg: 'offline mode' });
   return new Promise((resolve, reject) => {
     wx.uploadFile({
       url: apiConfig.buildUrl('/v1/batches/import'),
@@ -87,17 +114,27 @@ function updateTask(batchId, taskId, task) {
   });
 }
 
-function confirmBatch(batchId, paymentOrderId) {
+function bulkUpdateTasks(batchId, input) {
+  return request({
+    path: `/v1/batches/${batchId}/tasks/bulk`,
+    method: 'PATCH',
+    data: input
+  });
+}
+
+function confirmBatch(batchId) {
   return request({
     path: `/v1/batches/${batchId}/confirm`,
     method: 'POST',
-    data: { paymentOrderId }
+    data: {},
+    header: { 'Idempotency-Key': `batch-confirm-${batchId}` }
   });
 }
 
 module.exports = {
+  bulkUpdateTasks,
   confirmBatch,
-  createDemoBatch,
+  downloadImportTemplate,
   getBatch,
   importBatchFile,
   listBatches,

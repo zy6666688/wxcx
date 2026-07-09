@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "artifactKind": "generated_sample_coordinate_annotation",
+  "evidenceClass": "visual_only",
+  "officialEvidence": false,
+  "status": "agent_a_annotated",
+  "measurementMethod": "agent_visual_annotation_against_generated_background",
+  "generatedBy": {
+    "kind": "agent"
+  },
+  "annotator": "Codex Root Agent",
+  "annotatorAgentTaskId": "/root:generated-coordinate-v4",
+  "coordinateContractVersion": "generated-visual-coordinate-v4",
+  "fieldCrosswalkSha256": "79b6c1b851b3bbd0f2ef966479473a5ecc81f6cc3040e8cc210cbfc5a4c5db9c",
+  "coverageKey": "出租车发票::normal",
+  "coverage": {
+    "invoiceType": "出租车发票",
+    "businessScenario": "normal"
+  },
+  "templateKey": "taxi",
+  "variantKey": "taxi-cn-32",
+  "pageSizeMm": {
+    "width": 127,
+    "height": 44,
+    "unit": "mm"
+  },
+  "runtimeImage": "/assets/invoice-samples/generated/taxi-cn-32.png",
+  "runtimeImageSha256": "299df057ec12a5163479a1430f8743b700d3dbbb69e80503fbd174cfa4e5183f",
+  "pixelSize": {
+    "width": 2134,
+    "height": 737
+  },
+  "coordinateCount": 5,
+  "coordinates": [
+    {
+      "id": "F001",
+      "fieldPath": "form.special.date",
+      "label": "日期",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 64.77,
+        "y": 11.44,
+        "w": 12.7,
+        "h": 4.84
+      },
+      "pixelRect": {
+        "x": 1088.34,
+        "y": 191.62,
+        "w": 213.4,
+        "h": 81.07
+      },
+      "coordinateProfile": "taxi",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "299df057ec12a5163479a1430f8743b700d3dbbb69e80503fbd174cfa4e5183f"
+    },
+    {
+      "id": "F002",
+      "fieldPath": "form.special.taxiNumber",
+      "label": "车辆编号",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 15.24,
+        "y": 11.44,
+        "w": 31.75,
+        "h": 4.84
+      },
+      "pixelRect": {
+        "x": 256.08,
+        "y": 191.62,
+        "w": 533.5,
+        "h": 81.07
+      },
+      "coordinateProfile": "taxi",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "299df057ec12a5163479a1430f8743b700d3dbbb69e80503fbd174cfa4e5183f"
+    },
+    {
+      "id": "F003",
+      "fieldPath": "form.special.startMileage",
+      "label": "起始里程",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 19.05,
+        "y": 24.2,
+        "w": 10.16,
+        "h": 5.28
+      },
+      "pixelRect": {
+        "x": 320.1,
+        "y": 405.35,
+        "w": 170.72,
+        "h": 88.44
+      },
+      "coordinateProfile": "taxi",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "299df057ec12a5163479a1430f8743b700d3dbbb69e80503fbd174cfa4e5183f"
+    },
+    {
+      "id": "F004",
+      "fieldPath": "form.special.endMileage",
+      "label": "结束里程",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 78.74,
+        "y": 24.2,
+        "w": 8.89,
+        "h": 5.28
+      },
+      "pixelRect": {
+        "x": 1323.08,
+        "y": 405.35,
+        "w": 149.38,
+        "h": 88.44
+      },
+      "coordinateProfile": "taxi",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "299df057ec12a5163479a1430f8743b700d3dbbb69e80503fbd174cfa4e5183f"
+    },
+    {
+      "id": "F005",
+      "fieldPath": "form.special.fare",
+      "label": "车费",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 107.95,
+        "y": 24.2,
+        "w": 12.7,
+        "h": 5.28
+      },
+      "pixelRect": {
+        "x": 1813.9,
+        "y": 405.35,
+        "w": 213.4,
+        "h": 88.44
+      },
+      "coordinateProfile": "taxi",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "299df057ec12a5163479a1430f8743b700d3dbbb69e80503fbd174cfa4e5183f"
+    }
+  ]
+}

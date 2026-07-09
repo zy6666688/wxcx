@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const { execFile } = require('node:child_process');
 const config = require('./config');
 const { readBusinessState, updateBusinessState } = require('./repositories/business-repository');
+const { assertRealIssuanceAllowed } = require('./product-mode');
 
 function nowIso() {
   return new Date().toISOString();
@@ -13,6 +14,14 @@ function cleanText(value, maxLength = 500) {
 
 function vmName(index) {
   return `invoice-vm-${String(index + 1).padStart(3, '0')}`;
+}
+
+function vmVisible(identity = {}, vm = {}) {
+  return identity.allTenants === true || Boolean(vm.tenantId && vm.tenantId === identity.tenantId);
+}
+
+function vmNotFound() {
+  return Object.assign(new Error('VM not found'), { statusCode: 404 });
 }
 
 function ps(command) {
@@ -71,11 +80,12 @@ async function inspectVmEnvironment() {
   };
 }
 
-function mergeVmAgents(vmPool, agents) {
+function mergeVmAgents(vmPool, agents, identity) {
   return vmPool.map((vm) => {
     const agent = agents.find((item) => item.vmId === vm.id || item.vmId === vm.name || item.id === vm.agentId);
     return {
       ...vm,
+      agentId: agent && agent.id || (identity.allTenants ? vm.agentId || '' : ''),
       agentStatus: agent && agent.status || 'offline',
       currentJobId: agent && agent.currentJobId || '',
       lastSeenAt: agent && agent.lastSeenAt || ''
@@ -83,15 +93,23 @@ function mergeVmAgents(vmPool, agents) {
   });
 }
 
-async function listVmPool() {
+async function listVmPool(identity = {}) {
   const [store, environment] = await Promise.all([readBusinessState(), inspectVmEnvironment()]);
+  const agents = (store.vmAgents || []).filter((agent) => vmVisible(identity, agent));
   return {
-    environment,
-    vms: mergeVmAgents(store.vmPool || [], store.vmAgents || [])
+    environment: identity.allTenants ? environment : { ok: environment.ok, provider: environment.provider },
+    vms: mergeVmAgents((store.vmPool || []).filter((vm) => vmVisible(identity, vm)), agents, identity)
   };
 }
 
-async function provisionVmPool(input = {}) {
+async function provisionVmPool(identity = {}, input = {}) {
+  assertRealIssuanceAllowed();
+  if (!identity.allTenants) {
+    throw Object.assign(new Error('Only platform operators can provision the global VM pool'), {
+      statusCode: 403,
+      code: 'PLATFORM_SCOPE_REQUIRED'
+    });
+  }
   const size = Math.max(1, Math.min(Number(input.size || config.vmPoolSize), 20));
   const environment = await inspectVmEnvironment();
   if (!['mock', 'local', 'agent'].includes(config.vmProvider) && (!environment.ok || !config.vmProvisionEnabled)) {
@@ -138,10 +156,11 @@ async function provisionVmPool(input = {}) {
   return { dryRun: false, environment, vms };
 }
 
-async function updateVmStatus(vmId, status) {
+async function updateVmStatus(identity, vmId, status) {
   return updateBusinessState((store) => {
     store.vmPool = store.vmPool || [];
     let vm = store.vmPool.find((item) => item.id === vmId || item.name === vmId);
+    if ((vm && !vmVisible(identity, vm)) || (!vm && !identity.allTenants)) throw vmNotFound();
     if (!vm) {
       vm = { id: vmId, name: vmId, provider: config.vmProvider, agentId: vmId, createdAt: nowIso() };
       store.vmPool.push(vm);
@@ -152,21 +171,32 @@ async function updateVmStatus(vmId, status) {
   });
 }
 
-async function startVm(vmId) {
+async function requireVmAccess(identity, vmId) {
+  if (identity.allTenants) return;
+  const store = await readBusinessState();
+  const vm = (store.vmPool || []).find((item) => item.id === vmId || item.name === vmId);
+  if (!vm || !vmVisible(identity, vm)) throw vmNotFound();
+}
+
+async function startVm(identity = {}, vmId) {
+  assertRealIssuanceAllowed();
   const id = cleanText(vmId, 120);
   if (!id) throw Object.assign(new Error('vmId 不能为空'), { statusCode: 400 });
+  await requireVmAccess(identity, id);
   if (!['mock', 'local', 'agent'].includes(config.vmProvider)) {
     const environment = await inspectVmEnvironment();
     if (!environment.ok) throw Object.assign(new Error(environment.errors.join('；')), { statusCode: 409, code: 'VM_ENVIRONMENT_NOT_READY' });
     const result = await ps(`Start-VM -Name "${id.replace(/"/g, '""')}"`);
     if (!result.ok) throw Object.assign(new Error(result.stderr || result.error || 'VM 启动失败'), { statusCode: 502, code: 'VM_START_FAILED' });
   }
-  return { vm: await updateVmStatus(id, 'idle') };
+  return { vm: await updateVmStatus(identity, id, 'idle') };
 }
 
-async function resetVm(vmId) {
+async function resetVm(identity = {}, vmId) {
+  assertRealIssuanceAllowed();
   const id = cleanText(vmId, 120);
   if (!id) throw Object.assign(new Error('vmId 不能为空'), { statusCode: 400 });
+  await requireVmAccess(identity, id);
   if (!['mock', 'local', 'agent'].includes(config.vmProvider)) {
     const environment = await inspectVmEnvironment();
     if (!environment.ok) throw Object.assign(new Error(environment.errors.join('；')), { statusCode: 409, code: 'VM_ENVIRONMENT_NOT_READY' });
@@ -174,7 +204,7 @@ async function resetVm(vmId) {
     const result = await ps(`Restore-VMSnapshot -VMName "${id.replace(/"/g, '""')}" -Name "${checkpoint}" -Confirm:$false`);
     if (!result.ok) throw Object.assign(new Error(result.stderr || result.error || 'VM 回滚失败'), { statusCode: 502, code: 'VM_RESET_FAILED' });
   }
-  return { vm: await updateVmStatus(id, 'idle') };
+  return { vm: await updateVmStatus(identity, id, 'idle') };
 }
 
 module.exports = {

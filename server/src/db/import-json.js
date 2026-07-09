@@ -10,6 +10,11 @@ const sqliteStore = require('./sqlite-store');
 const postgresStore = require('./postgres-store');
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    throw Object.assign(new Error('生产环境禁止导入 JSON/SQLite 开发数据；生产库只能执行 db:migrate'), {
+      code: 'PRODUCTION_DATA_IMPORT_FORBIDDEN'
+    });
+  }
   const source = process.argv[2]
     ? path.resolve(process.argv[2])
     : config.dataFile;

@@ -1,0 +1,228 @@
+.record-page {
+  min-height: 100vh;
+  padding-bottom: 72rpx;
+  background: #f7f7f7;
+  color: #222;
+  box-sizing: border-box;
+}
+
+.nav {
+  display: flex;
+  height: var(--qc-capsule-nav);
+  padding: 76rpx var(--qc-capsule-right) 20rpx 28rpx;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.back,
+.spacer {
+  width: 70rpx;
+}
+
+.back {
+  font-size: 58rpx;
+  line-height: 1;
+}
+
+.title {
+  flex: 1;
+  text-align: center;
+  font-size: 38rpx;
+  font-weight: 900;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4rpx;
+  padding: 28rpx 18rpx;
+}
+
+.tabs view {
+  height: 82rpx;
+  color: #c96a38;
+  font-size: 32rpx;
+  font-weight: 900;
+  line-height: 82rpx;
+  text-align: center;
+  background: #fff3ef;
+}
+
+.tabs .active {
+  color: #fff;
+  background: #ff5a0a;
+}
+
+.empty {
+  min-height: 760rpx;
+  padding-top: 200rpx;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.empty-text {
+  color: #e6a95e;
+  font-size: 32rpx;
+}
+
+.empty-icon {
+  width: 160rpx;
+  height: 150rpx;
+  margin: 50rpx auto 0;
+  border-radius: 14rpx 14rpx 4rpx 4rpx;
+  background: linear-gradient(180deg, #ffb34d, #ff8a16);
+  box-shadow: -110rpx 34rpx 0 -72rpx #ffd9a4, 110rpx 34rpx 0 -72rpx #ffd9a4;
+}
+
+.records {
+  padding: 0 24rpx 40rpx;
+}
+
+.record-card {
+  margin-bottom: 18rpx;
+  padding: 26rpx;
+  border-radius: 8rpx;
+  background: #fff;
+  box-shadow: 0 8rpx 22rpx rgba(35, 37, 48, .07);
+}
+
+.record-head,
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.request-no {
+  font-size: 28rpx;
+  font-weight: 900;
+}
+
+.status {
+  color: #ff5a0a;
+  font-size: 24rpx;
+  font-weight: 800;
+}
+
+.buyer {
+  margin-top: 16rpx;
+  color: #222;
+  font-size: 30rpx;
+  font-weight: 800;
+}
+
+.meta {
+  margin-top: 14rpx;
+  color: #7d8794;
+  font-size: 24rpx;
+}
+
+.invoice-no,
+.reason {
+  margin-top: 14rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 8rpx;
+  color: #6b4b20;
+  font-size: 24rpx;
+  background: #fff6e8;
+}
+
+.reason {
+  color: #b24124;
+  background: #fff0ec;
+}
+
+/* UX refresh: invoice records are scan-first, not decorative */
+.record-page {
+  background: #f3f6fa;
+  color: #172033;
+}
+
+.nav {
+  border-bottom: 1rpx solid #e3ebf3;
+}
+
+.tabs {
+  margin: 18rpx 24rpx;
+  padding: 6rpx;
+  border: 1rpx solid #e3ebf3;
+  border-radius: 10rpx;
+  background: #fff;
+}
+
+.tabs view {
+  height: 62rpx;
+  border-radius: 8rpx;
+  color: #66748a;
+  font-size: 25rpx;
+  line-height: 62rpx;
+  background: transparent;
+}
+
+.tabs .active {
+  color: #fff;
+  background: #1f5f8b;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10rpx;
+  margin: 0 24rpx 18rpx;
+}
+
+.summary-card {
+  min-width: 0;
+  padding: 18rpx 8rpx;
+  border: 1rpx solid #e3ebf3;
+  border-radius: 10rpx;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 8rpx 22rpx rgba(23, 32, 51, .035);
+}
+
+.summary-card view {
+  color: #1f5f8b;
+  font-size: 32rpx;
+  font-weight: 900;
+}
+
+.summary-card text {
+  display: block;
+  margin-top: 4rpx;
+  color: #66748a;
+  font-size: 21rpx;
+  white-space: nowrap;
+}
+
+.record-card,
+.empty {
+  border: 1rpx solid #e3ebf3;
+  border-radius: 10rpx;
+  background: #fff;
+  box-shadow: 0 8rpx 22rpx rgba(23, 32, 51, .035);
+}
+
+.status {
+  padding: 6rpx 14rpx;
+  border-radius: 8rpx;
+  color: #1f5f8b;
+  background: #eaf3fb;
+}
+
+.buyer,
+.request-no {
+  color: #172033;
+}
+
+.record-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #edf1f7;
+  color: #66748a;
+  font-size: 24rpx;
+}

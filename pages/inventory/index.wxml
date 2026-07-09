@@ -1,0 +1,52 @@
+<view class="ops-page">
+  <view class="nav">
+    <view class="back" bindtap="goBack">‹</view>
+    <view class="title">发票库存</view>
+    <view class="spacer"></view>
+  </view>
+
+  <view class="hero">
+    <view>
+      <view class="eyebrow">库存台账</view>
+      <view class="hero-title">票种、号码段、申领分发留痕</view>
+      <view class="hero-sub">登记库存作为盘点快照，申领增加，分发和空白作废扣减</view>
+    </view>
+  </view>
+
+  <view class="summary-grid">
+    <view class="summary-card">
+      <view class="summary-num">{{summary.available || 0}}</view>
+      <view class="summary-label">当前结余</view>
+    </view>
+    <view class="summary-card">
+      <view class="summary-num">{{operations.length}}</view>
+      <view class="summary-label">台账记录</view>
+    </view>
+  </view>
+
+  <view class="list">
+    <view class="section-title">库存管理</view>
+    <view wx:for="{{actions}}" wx:key="key" class="row" data-item="{{item}}" bindtap="openConsole">
+      <view>
+        <view class="name">{{item.title}}</view>
+        <view class="text">{{item.desc}} · {{summary.byType[item.key] || 0}} 条</view>
+      </view>
+      <view class="arrow">›</view>
+    </view>
+  </view>
+  <view class="ledger section">
+    <view class="section-title">最新台账</view>
+    <view wx:if="{{loading}}" class="empty">加载中...</view>
+    <view wx:elif="{{!operations.length}}" class="empty">暂无库存台账</view>
+    <block wx:else>
+      <view wx:for="{{operations}}" wx:key="id" class="ledger-card">
+        <view class="ledger-head">
+          <text>{{item.invoiceType}}</text>
+          <text>{{item.status}}</text>
+        </view>
+        <view class="ledger-main">{{item.quantity}} 份 · {{item.reason}}</view>
+        <view class="ledger-meta">{{item.operator}} · {{item.createdAt}}</view>
+      </view>
+    </block>
+  </view>
+</view>

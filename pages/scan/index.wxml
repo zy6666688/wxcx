@@ -1,0 +1,31 @@
+<view class="scan-page">
+  <view class="nav">
+    <view class="back" bindtap="goBack">‹</view>
+    <view class="title">扫码开票</view>
+    <view class="spacer"></view>
+  </view>
+
+  <view class="hero">
+    <view class="hero-title">客户扫码提交抬头</view>
+    <view class="hero-desc">{{companyName}}</view>
+  </view>
+
+  <view class="qr-card">
+    <image wx:if="{{qrImageUrl}}" class="qr-image" src="{{qrImageUrl}}" mode="aspectFit" />
+    <view wx:else class="qr-placeholder">
+      <view class="qr-mark">码</view>
+      <view>{{error || '生成客户扫码入口'}}</view>
+    </view>
+    <view class="scene">通用扫码入口</view>
+    <button loading="{{loading}}" bindtap="generateQr">{{qrImageUrl ? '重新生成' : '生成扫码入口'}}</button>
+  </view>
+
+  <view class="steps">
+    <view>1. 客户扫码后只填写购买方和收票信息</view>
+    <view>2. 系统生成待销售方补充的人工草稿</view>
+    <view>3. 商品、税率和金额由销售方确认</view>
+  </view>
+
+  <button class="manual-button" bindtap="openFill">预览购方填写</button>
+  <button class="manual-button" bindtap="openOrderBuilder">按订单生成锁定码</button>
+</view>

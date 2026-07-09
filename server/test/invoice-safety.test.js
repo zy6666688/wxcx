@@ -6,6 +6,7 @@ const path = require('node:path');
 const temporaryDirectory = path.join(os.tmpdir(), `invoice-safety-test-${Date.now()}`);
 process.env.DATA_FILE = path.join(temporaryDirectory, 'store.json');
 process.env.UPLOAD_DIR = path.join(temporaryDirectory, 'uploads');
+process.env.STORAGE_BACKEND = 'json';
 process.env.ADMIN_KEY = 'test-admin-key';
 process.env.COMPANY_PROVIDER = 'demo';
 process.env.OCR_PROVIDER = 'demo';
@@ -35,17 +36,36 @@ async function login(baseUrl) {
   };
 }
 
-function buildInvoiceInput(buyerName = '准生产安全测试客户有限公司') {
+const uniqueSuffix = String(Date.now()).slice(-6);
+
+function sellerProfile() {
+  return {
+    companyName: '测试销售方有限公司',
+    taxNumber: '91320594MA21EFGH01',
+    address: '江苏省苏州市工业园区测试路 1 号',
+    phone: '0512-88886666',
+    bankName: '招商银行苏州分行',
+    bankAccount: '6214830210000000000',
+    payee: '测试收款人',
+    reviewer: '测试复核人',
+    drawer: '测试开票人',
+    taxpayerType: 'general',
+    industry: '现代服务',
+    taxRegion: '江苏苏州',
+    taxMethod: 'general',
+    defaultInvoiceMedium: 'digital',
+    defaultInvoiceKind: 'normal',
+    defaultBusinessScenario: 'normal'
+  };
+}
+
+function buildInvoiceInput(buyerName = '准生产安全测试客户有限公司', buyerTaxNumber = `91320594MA21${uniqueSuffix}`) {
   return {
     invoiceType: '增值税电子普通发票',
     includeTax: true,
     buyer: {
       companyName: buyerName,
-      taxNumber: '91320594MA21ABCD02'
-    },
-    seller: {
-      companyName: '测试销售方有限公司',
-      taxNumber: '91320594MA21EFGH01'
+      taxNumber: buyerTaxNumber
     },
     items: [{
       name: '*现代服务*准生产测试服务费',
@@ -53,6 +73,8 @@ function buildInvoiceInput(buyerName = '准生产安全测试客户有限公司'
       quantity: 1,
       unitPrice: 106,
       taxRate: '6%',
+      taxClassificationCode: '3040603990000000000',
+      taxClassificationName: '生产生活服务',
       amountWithoutTax: '100.00',
       taxAmount: '6.00',
       amount: '106.00'
@@ -63,7 +85,7 @@ function buildInvoiceInput(buyerName = '准生产安全测试客户有限公司'
     buyerMeta: {
       headerType: 'company',
       verified: true,
-      selectedCompanyId: '91320594MA21ABCD02',
+      selectedCompanyId: buyerTaxNumber,
       sourceLabel: '测试企业查询',
       matchStatus: '已选择：准生产安全测试客户有限公司',
       verifiedAt: '2026-06-17T00:00:00.000Z'
@@ -90,6 +112,13 @@ async function run() {
 
   try {
     const headers = await login(baseUrl);
+    const preferences = await request(baseUrl, '/v1/tenant/preferences', { headers });
+    const savedSeller = await request(baseUrl, '/admin/api/tenant/seller-profile', {
+      method: 'PUT',
+      headers: { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenantId: preferences.data.account.tenantId, ...sellerProfile() })
+    });
+    assert.equal(savedSeller.response.status, 200, JSON.stringify(savedSeller.data));
 
     const clientSchema = await request(baseUrl, '/v1/invoice-schema?invoiceType=%E6%95%B0%E7%94%B5%E7%A5%A8%EF%BC%88%E4%B8%93%E7%94%A8%EF%BC%89&businessScenario=normal', {
       headers
@@ -97,6 +126,10 @@ async function run() {
     assert.equal(clientSchema.response.status, 200);
     assert.equal(clientSchema.data.schema.invoiceType, '数电票（专用）');
     assert.ok(clientSchema.data.schema.fields.some((field) => field.fieldPath === 'form.bankAccount'));
+    assert.equal(clientSchema.data.sampleTemplateRef.templateKey, 'digital');
+    assert.equal(clientSchema.data.sampleTemplateRef.variantKey, '数电票（专用）::normal');
+    assert.equal(clientSchema.data.sampleTemplateRef.contractSha256.length, 64);
+    assert.deepEqual(clientSchema.data.schema.sampleTemplateRef, clientSchema.data.sampleTemplateRef);
 
     const issuerSchema = await request(baseUrl, '/issuer/api/invoice-schema?invoiceType=%E5%A2%9E%E5%80%BC%E7%A8%8E%E4%B8%93%E7%94%A8%E5%8F%91%E7%A5%A8&businessScenario=normal', {
       headers: { 'X-Admin-Key': 'test-admin-key' }
@@ -129,14 +162,14 @@ async function run() {
     });
     assert.equal(blocked.response.status, 400);
     assert.equal(blocked.data.code, 'SUBMISSION_BLOCKED');
-    assert.match(blocked.data.displayMessage, /^SUBMISSION_BLOCKED：/);
+    assert.match(blocked.data.displayMessage, /提交前检查/);
 
     const created = await request(baseUrl, '/v1/invoice-requests', {
       method: 'POST',
       headers,
       body: JSON.stringify(buildInvoiceInput())
     });
-    assert.equal(created.response.status, 201);
+    assert.equal(created.response.status, 201, JSON.stringify(created.data));
     assert.equal(created.data.request.buyerMeta.verified, true);
     assert.equal(created.data.request.submissionChecks[0].status, 'passed');
     assert.ok(created.data.request.riskControl.duplicateKey);
@@ -171,7 +204,7 @@ async function run() {
     });
     assert.equal(unverified.response.status, 400);
     assert.equal(unverified.data.code, 'BUYER_NOT_VERIFIED');
-    assert.match(unverified.data.displayMessage, /^BUYER_NOT_VERIFIED：/);
+    assert.match(unverified.data.displayMessage, /购买方企业信息/);
 
     const duplicate = await request(baseUrl, '/v1/invoice-requests', {
       method: 'POST',
@@ -180,7 +213,7 @@ async function run() {
     });
     assert.equal(duplicate.response.status, 409);
     assert.equal(duplicate.data.code, 'INVOICE_DUPLICATE_RISK');
-    assert.match(duplicate.data.displayMessage, /^INVOICE_DUPLICATE_RISK：/);
+    assert.match(duplicate.data.displayMessage, /重复开票申请/);
 
     const detail = await request(
       baseUrl,

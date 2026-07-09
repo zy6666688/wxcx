@@ -1,0 +1,231 @@
+<view class="goods-page">
+  <view class="nav">
+    <view class="back" bindtap="goBack">‹</view>
+    <view class="title">商品管理</view>
+    <view class="spacer"></view>
+  </view>
+
+  <view class="hero">
+    <view>
+      <view class="eyebrow">客户项目库</view>
+      <view class="hero-title">商品和服务项目</view>
+      <view class="hero-sub">自定义项目可增删改；税收分类编码、会计科目和税率提交后仍由会计复核</view>
+    </view>
+    <button bindtap="openImportProject">新增</button>
+  </view>
+
+  <view wx:if="{{error}}" class="notice">{{error}}</view>
+
+  <view class="stats">
+    <view wx:for="{{stats}}" wx:key="label" class="stat">
+      <view>{{item.value}}</view>
+      <text>{{item.label}}</text>
+    </view>
+  </view>
+
+  <view class="search">
+    <input value="{{keyword}}" placeholder="搜索项目、编码、税率、会计科目" bindinput="updateKeyword" />
+  </view>
+
+  <scroll-view scroll-x class="tabs">
+    <view
+      wx:for="{{categories}}"
+      wx:key="id"
+      class="tab {{selectedCategory === (item.key || item.id) ? 'active' : ''}}"
+      data-key="{{item.key || item.id}}"
+      bindtap="selectCategory"
+    >{{item.name}}</view>
+  </scroll-view>
+
+  <view class="item-list">
+    <view wx:if="{{loading}}" class="empty">正在加载项目库...</view>
+    <view wx:elif="{{!visibleItems.length}}" class="empty">暂无匹配项目</view>
+    <block wx:else>
+      <view
+        wx:for="{{visibleItems}}"
+        wx:key="id"
+        class="item-card"
+        data-index="{{index}}"
+        bindtap="openProjectEditor"
+      >
+        <view class="item-head">
+          <view>
+            <view class="item-title">{{item.displayName}}</view>
+            <view class="item-sub">{{item.displayItemName}}</view>
+          </view>
+          <view class="rate">{{item.displayRate}}</view>
+        </view>
+        <view class="item-grid">
+          <view>
+            <text>编码</text>
+            <view>{{item.displayCode}}</view>
+          </view>
+          <view>
+            <text>单位</text>
+            <view>{{item.displayUnit}}</view>
+          </view>
+          <view>
+            <text>场景</text>
+            <view>{{item.displayScenario}}</view>
+          </view>
+          <view>
+            <text>资料</text>
+            <view>{{item.displayNeeds}}</view>
+          </view>
+        </view>
+        <view class="item-foot">
+          <text>{{item.editable ? '自定义可编辑' : '全局项目，点击复制后编辑'}}</text>
+          <text>{{item.enabledText}}</text>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <view class="bottom-actions">
+    <button bindtap="openImportProject">导入项目</button>
+    <button bindtap="chooseImportFile">批量导入</button>
+  </view>
+
+  <view wx:if="{{editorVisible}}" class="editor-mask">
+    <view class="editor-panel">
+      <view class="editor-head">
+        <view>{{editorTitle}}</view>
+        <text bindtap="closeEditor">×</text>
+      </view>
+      <scroll-view scroll-y class="editor-body">
+        <view class="editor-section-title">常用资料</view>
+        <view class="field">
+          <text>项目名称</text>
+          <input value="{{draft.title}}" data-field="title" bindinput="updateDraft" bindblur="autoFillDraft" />
+        </view>
+        <view class="field">
+          <text>票面商品服务名</text>
+          <input value="{{draft.itemName}}" data-field="itemName" bindinput="updateDraft" bindblur="autoFillDraft" />
+        </view>
+        <view class="match-row">
+          <text>{{matchTip || '输入项目名称后自动提示税收分类编码和会计科目'}}</text>
+          <button loading="{{matchLoading}}" bindtap="autoFillDraft">自动匹配</button>
+        </view>
+        <view class="field">
+          <text>单位</text>
+          <input value="{{draft.unit}}" data-field="unit" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>税率</text>
+          <input value="{{draft.defaultTaxRate}}" data-field="defaultTaxRate" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>业务场景</text>
+          <input value="{{draft.businessScenario}}" data-field="businessScenario" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>税收分类编码</text>
+          <input value="{{draft.taxClassificationCode}}" data-field="taxClassificationCode" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>税收分类名称</text>
+          <input value="{{draft.taxClassificationName}}" data-field="taxClassificationName" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>会计科目编码</text>
+          <input value="{{draft.accountSubjectCode}}" data-field="accountSubjectCode" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>会计科目名称</text>
+          <input value="{{draft.accountSubjectName}}" data-field="accountSubjectName" bindinput="updateDraft" />
+        </view>
+        <view class="switch-row">
+          <text>启用</text>
+          <switch checked="{{draft.enabled}}" data-field="enabled" bindchange="updateDraftSwitch" />
+        </view>
+        <view class="advanced-toggle" bindtap="toggleAdvanced">
+          <text>更多资料</text>
+          <view>{{advancedVisible ? '收起' : '展开'}} ›</view>
+        </view>
+        <view wx:if="{{advancedVisible}}">
+          <view class="editor-section-title">更多资料</view>
+          <view class="field">
+            <text>分类编码</text>
+            <input value="{{draft.categoryId}}" data-field="categoryId" bindinput="updateDraft" />
+          </view>
+          <view class="field">
+            <text>分类名称</text>
+            <input value="{{draft.categoryName}}" data-field="categoryName" bindinput="updateDraft" />
+          </view>
+          <view class="field">
+            <text>副标题</text>
+            <input value="{{draft.subtitle}}" data-field="subtitle" bindinput="updateDraft" />
+          </view>
+          <view class="field">
+            <text>发票类型</text>
+            <input value="{{draft.invoiceType}}" data-field="invoiceType" bindinput="updateDraft" />
+          </view>
+          <view class="field">
+            <text>规格型号</text>
+            <input value="{{draft.specification}}" data-field="specification" bindinput="updateDraft" />
+          </view>
+          <view class="field">
+            <text>数量</text>
+            <input value="{{draft.defaultQuantity}}" data-field="defaultQuantity" bindinput="updateDraft" />
+          </view>
+          <view class="field">
+            <text>单价模式</text>
+            <input value="{{draft.amountMode}}" placeholder="custom 或 fixed" data-field="amountMode" bindinput="updateDraft" />
+          </view>
+          <view class="field">
+            <text>单价</text>
+            <input value="{{draft.defaultUnitPrice}}" data-field="defaultUnitPrice" bindinput="updateDraft" />
+          </view>
+        <view class="field">
+          <text>税务状态编码</text>
+          <input value="{{draft.taxTreatmentCode}}" data-field="taxTreatmentCode" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>税务状态</text>
+          <input value="{{draft.taxTreatmentLabel}}" data-field="taxTreatmentLabel" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>税务状态说明</text>
+          <input value="{{draft.taxTreatmentReason}}" data-field="taxTreatmentReason" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>标签</text>
+          <input value="{{draft.tagsText}}" placeholder="用逗号分隔" data-field="tagsText" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>别名</text>
+          <input value="{{draft.aliasesText}}" placeholder="用逗号分隔" data-field="aliasesText" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>示例</text>
+          <input value="{{draft.examplesText}}" placeholder="用逗号分隔" data-field="examplesText" bindinput="updateDraft" />
+        </view>
+        <view class="field">
+          <text>说明</text>
+          <textarea value="{{draft.description}}" data-field="description" bindinput="updateDraft" />
+        </view>
+        <view class="switch-row">
+          <text>需要附件</text>
+          <switch checked="{{draft.requires.attachment}}" data-field="requires.attachment" bindchange="updateDraftSwitch" />
+        </view>
+        <view class="switch-row">
+          <text>需要购方开户行</text>
+          <switch checked="{{draft.requires.buyerBank}}" data-field="requires.buyerBank" bindchange="updateDraftSwitch" />
+        </view>
+        <view class="switch-row">
+          <text>需要运输信息</text>
+          <switch checked="{{draft.requires.transport}}" data-field="requires.transport" bindchange="updateDraftSwitch" />
+        </view>
+        <view class="field">
+          <text>排序</text>
+          <input value="{{draft.sortOrder}}" data-field="sortOrder" bindinput="updateDraft" />
+        </view>
+        </view>
+      </scroll-view>
+      <view class="editor-actions">
+        <button wx:if="{{draft.id}}" class="delete" bindtap="deleteDraft">删除</button>
+        <button loading="{{saving}}" bindtap="saveDraft">保存</button>
+      </view>
+    </view>
+  </view>
+</view>

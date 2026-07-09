@@ -4,6 +4,7 @@ const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const config = require('../config');
 const {
+  APPEND_ONLY_TABLES,
   COLLECTIONS,
   DERIVED_TABLES,
   collectionRows,
@@ -96,6 +97,11 @@ async function bootstrapFromJsonIfPresent(emptyStore) {
   if (!fs.existsSync(config.dataFile)) return null;
   const content = await fsp.readFile(config.dataFile, 'utf8');
   if (!content.trim()) return null;
+  if (process.env.NODE_ENV === 'production') {
+    throw Object.assign(new Error('生产环境禁止从 DATA_FILE 隐式导入历史数据'), {
+      code: 'PRODUCTION_LEGACY_DATA_FORBIDDEN'
+    });
+  }
   const parsed = mergeStore(emptyStore, JSON.parse(content));
   const backupFile = `${config.dataFile}.bak`;
   if (!fs.existsSync(backupFile)) {
@@ -111,6 +117,11 @@ async function readSqliteStore(emptyStore) {
   }
   const row = db.prepare('SELECT payload FROM app_state WHERE id = ?').get(STATE_KEY);
   if (row && row.payload) {
+    if (process.env.NODE_ENV === 'production') {
+      throw Object.assign(new Error('生产环境禁止从旧 app_state 隐式导入数据'), {
+        code: 'PRODUCTION_LEGACY_STATE_FORBIDDEN'
+      });
+    }
     const store = mergeStore(emptyStore, JSON.parse(row.payload));
     writeNormalizedSqliteStore(db, store);
     return readNormalizedSqliteStore(db, emptyStore);
@@ -137,9 +148,10 @@ function writeNormalizedSqliteStore(db, store) {
   db.exec('BEGIN');
   try {
     [...COLLECTIONS.map((item) => item.table), ...DERIVED_TABLES].forEach((table) => {
-      db.prepare(`DELETE FROM ${table}`).run();
+      const appendOnly = APPEND_ONLY_TABLES.has(table);
+      if (!appendOnly) db.prepare(`DELETE FROM ${table}`).run();
       const statement = db.prepare(`
-        INSERT OR REPLACE INTO ${table}(
+        INSERT OR ${appendOnly ? 'IGNORE' : 'REPLACE'} INTO ${table}(
           entity_key,
           tenant_id,
           account_id,
@@ -259,6 +271,9 @@ async function verifySqliteStore(emptyStore) {
     attachments: tableCount(db, 'attachments'),
     invoiceFiles: tableCount(db, 'invoice_files'),
     tenantMembers: tableCount(db, 'tenant_members'),
+    userConsents: tableCount(db, 'user_consents'),
+    auditEvents: tableCount(db, 'audit_events'),
+    sellerProfileChangeRequests: tableCount(db, 'seller_profile_change_requests'),
     clientMessages: tableCount(db, 'client_messages'),
     paymentOrders: tableCount(db, 'payment_orders'),
     batches: tableCount(db, 'batches')

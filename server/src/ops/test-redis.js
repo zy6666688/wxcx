@@ -1,4 +1,4 @@
-const { checkRedis } = require('../redis-health');
+const { checkRedis, closeRedisClients } = require('../redis-health');
 
 async function main() {
   const result = await checkRedis();
@@ -14,4 +14,4 @@ async function main() {
 main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
-});
+}).finally(closeRedisClients);

@@ -1,0 +1,312 @@
+{
+  "schemaVersion": 1,
+  "artifactKind": "generated_sample_runtime_assets",
+  "evidenceClass": "visual_only",
+  "officialEvidence": false,
+  "sourceInventorySha256": "f84cad8072b9304d7c689384d73845b4acc75fdc255e6900219024fa1e4f507b",
+  "sourceArtifactKind": "sample_ai_candidate_inventory",
+  "sourceGeneratedAt": "2026-07-21T06:33:09.007Z",
+  "warning": "生成底图仅用于样票视觉展示，不是税务机关官方票样或正式1:1证据。",
+  "assets": [
+    {
+      "name": "air.png",
+      "path": "/assets/invoice-samples/generated/air.png",
+      "sha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea",
+      "sourceCandidateSha256": "4c788dc8b7a2099a67f50ad54d5b3498df33a6ae77da018072a1eba1a865aeea",
+      "variantKeys": [
+        "航空运输电子客票行程单::normal"
+      ]
+    },
+    {
+      "name": "digital-agency-invoice.png",
+      "path": "/assets/invoice-samples/generated/digital-agency-invoice.png",
+      "sha256": "3d9fabe764d57bf64a1d9953f81513f0567fc5fd4f2854efdd19ec2bb556afe2",
+      "sourceCandidateSha256": "3d9fabe764d57bf64a1d9953f81513f0567fc5fd4f2854efdd19ec2bb556afe2",
+      "variantKeys": [
+        "数电票（普通）::agency_invoice"
+      ]
+    },
+    {
+      "name": "digital-agricultural-purchase.png",
+      "path": "/assets/invoice-samples/generated/digital-agricultural-purchase.png",
+      "sha256": "2165aab51c7b92a4682bd33fdabb83ec924ec5a994aa667b0351aba8520185c5",
+      "sourceCandidateSha256": "2165aab51c7b92a4682bd33fdabb83ec924ec5a994aa667b0351aba8520185c5",
+      "variantKeys": [
+        "数电票（普通）::agricultural_purchase"
+      ]
+    },
+    {
+      "name": "digital-cargo-transport.png",
+      "path": "/assets/invoice-samples/generated/digital-cargo-transport.png",
+      "sha256": "da00494ff7866795850c35868c565ee30afd916f2da6c18727f10cc14463cac9",
+      "sourceCandidateSha256": "da00494ff7866795850c35868c565ee30afd916f2da6c18727f10cc14463cac9",
+      "variantKeys": [
+        "数电票（普通）::cargo_transport"
+      ]
+    },
+    {
+      "name": "digital-construction.png",
+      "path": "/assets/invoice-samples/generated/digital-construction.png",
+      "sha256": "c305c656d4939e4a845ff75aff58934f2e45beed75a5add3e64846c2b30fe96c",
+      "sourceCandidateSha256": "c305c656d4939e4a845ff75aff58934f2e45beed75a5add3e64846c2b30fe96c",
+      "variantKeys": [
+        "数电票（普通）::construction"
+      ]
+    },
+    {
+      "name": "digital-differential-taxation.png",
+      "path": "/assets/invoice-samples/generated/digital-differential-taxation.png",
+      "sha256": "e720aa899e1fd3efb0aeff70b9e8a344d8d488f6dc55d2eea8bab391c9217974",
+      "sourceCandidateSha256": "e720aa899e1fd3efb0aeff70b9e8a344d8d488f6dc55d2eea8bab391c9217974",
+      "variantKeys": [
+        "数电票（普通）::differential_taxation"
+      ]
+    },
+    {
+      "name": "digital-medical-service.png",
+      "path": "/assets/invoice-samples/generated/digital-medical-service.png",
+      "sha256": "bbf67b8656f7ee71e686668bdde204e422c49ae4487d4332256e0ba7621f1ca5",
+      "sourceCandidateSha256": "bbf67b8656f7ee71e686668bdde204e422c49ae4487d4332256e0ba7621f1ca5",
+      "variantKeys": [
+        "数电票（普通）::medical_service"
+      ]
+    },
+    {
+      "name": "digital-normal.png",
+      "path": "/assets/invoice-samples/generated/digital-normal.png",
+      "sha256": "54472c5f55500b318b3acca23ec5b2129557c4da3f8a6b5bb0dd36937d64910f",
+      "sourceCandidateSha256": "54472c5f55500b318b3acca23ec5b2129557c4da3f8a6b5bb0dd36937d64910f",
+      "variantKeys": [
+        "数电票（普通）::normal",
+        "数电票（普通）::tax_service",
+        "数电票（普通）::special"
+      ]
+    },
+    {
+      "name": "digital-passenger-transport.png",
+      "path": "/assets/invoice-samples/generated/digital-passenger-transport.png",
+      "sha256": "7ae16d059246702efcff358ea016f40414d28cab5d07e298d165cee1c09a0e57",
+      "sourceCandidateSha256": "7ae16d059246702efcff358ea016f40414d28cab5d07e298d165cee1c09a0e57",
+      "variantKeys": [
+        "数电票（普通）::passenger_transport"
+      ]
+    },
+    {
+      "name": "digital-photovoltaic-purchase.png",
+      "path": "/assets/invoice-samples/generated/digital-photovoltaic-purchase.png",
+      "sha256": "7b9be40fbbb2c70d5241ea0f02028f94885fcfac88920bc8212a2314f6dcc3a8",
+      "sourceCandidateSha256": "7b9be40fbbb2c70d5241ea0f02028f94885fcfac88920bc8212a2314f6dcc3a8",
+      "variantKeys": [
+        "数电票（普通）::photovoltaic_purchase"
+      ]
+    },
+    {
+      "name": "digital-rare-earth.png",
+      "path": "/assets/invoice-samples/generated/digital-rare-earth.png",
+      "sha256": "59d7e48341445ddf4fdc25e842adee227a1c36da310627215421e45871db6af9",
+      "sourceCandidateSha256": "59d7e48341445ddf4fdc25e842adee227a1c36da310627215421e45871db6af9",
+      "variantKeys": [
+        "数电票（普通）::rare_earth"
+      ]
+    },
+    {
+      "name": "digital-real-estate-lease.png",
+      "path": "/assets/invoice-samples/generated/digital-real-estate-lease.png",
+      "sha256": "ac63a198b68e1956632c1d9370bbd21ff77d6d9743a4b17098d93672c0ff5500",
+      "sourceCandidateSha256": "ac63a198b68e1956632c1d9370bbd21ff77d6d9743a4b17098d93672c0ff5500",
+      "variantKeys": [
+        "数电票（普通）::real_estate_lease"
+      ]
+    },
+    {
+      "name": "digital-real-estate-sale.png",
+      "path": "/assets/invoice-samples/generated/digital-real-estate-sale.png",
+      "sha256": "84bb6813556717500da881113656c91a04915312a2abd6135559ab67f54bdf53",
+      "sourceCandidateSha256": "84bb6813556717500da881113656c91a04915312a2abd6135559ab67f54bdf53",
+      "variantKeys": [
+        "数电票（普通）::real_estate_sale"
+      ]
+    },
+    {
+      "name": "digital-recycled-product-purchase.png",
+      "path": "/assets/invoice-samples/generated/digital-recycled-product-purchase.png",
+      "sha256": "100fc9fa1a29f6e8cbddcb1d24bd50674e1dedcd5b998278c61ece52184a8c34",
+      "sourceCandidateSha256": "100fc9fa1a29f6e8cbddcb1d24bd50674e1dedcd5b998278c61ece52184a8c34",
+      "variantKeys": [
+        "数电票（普通）::recycled_product_purchase"
+      ]
+    },
+    {
+      "name": "digital-refined-oil.png",
+      "path": "/assets/invoice-samples/generated/digital-refined-oil.png",
+      "sha256": "50d35f13b43b383a6600f26c26f0e0213c6949625f4010c13cbb4eb94446db6b",
+      "sourceCandidateSha256": "50d35f13b43b383a6600f26c26f0e0213c6949625f4010c13cbb4eb94446db6b",
+      "variantKeys": [
+        "数电票（普通）::refined_oil"
+      ]
+    },
+    {
+      "name": "digital-self-produced-agricultural-sale.png",
+      "path": "/assets/invoice-samples/generated/digital-self-produced-agricultural-sale.png",
+      "sha256": "12141fdbb312437caaaa01ba688602511c18950a9e6353125c83e7f90004b364",
+      "sourceCandidateSha256": "12141fdbb312437caaaa01ba688602511c18950a9e6353125c83e7f90004b364",
+      "variantKeys": [
+        "数电票（普通）::self_produced_agricultural_sale"
+      ]
+    },
+    {
+      "name": "digital-special.png",
+      "path": "/assets/invoice-samples/generated/digital-special.png",
+      "sha256": "680164bc994e3dae768a28cda050e51d00748cf5e651b848696ac9edec3453aa",
+      "sourceCandidateSha256": "680164bc994e3dae768a28cda050e51d00748cf5e651b848696ac9edec3453aa",
+      "variantKeys": [
+        "数电票（专用）::normal"
+      ]
+    },
+    {
+      "name": "digital-toll-non-taxed.png",
+      "path": "/assets/invoice-samples/generated/digital-toll-non-taxed.png",
+      "sha256": "3fbbb974f87716304298981aaa1dffd21ecbfa120ec5834ce473b50aa7da3def",
+      "sourceCandidateSha256": "3fbbb974f87716304298981aaa1dffd21ecbfa120ec5834ce473b50aa7da3def",
+      "variantKeys": [
+        "digital-toll-non-taxed"
+      ]
+    },
+    {
+      "name": "digital-toll-taxed.png",
+      "path": "/assets/invoice-samples/generated/digital-toll-taxed.png",
+      "sha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91",
+      "sourceCandidateSha256": "fbc76788020e51d51a60cd13d708700fd219bc05f81b8a57162fafb85084db91",
+      "variantKeys": [
+        "digital-toll-taxed"
+      ]
+    },
+    {
+      "name": "digital-toll.png",
+      "path": "/assets/invoice-samples/generated/digital-toll.png",
+      "sha256": "d82746b71515b2d358c020522dfaa846e1a2b8fb8fb85e00ac0deb38999b8981",
+      "sourceCandidateSha256": "d82746b71515b2d358c020522dfaa846e1a2b8fb8fb85e00ac0deb38999b8981",
+      "variantKeys": [
+        "数电票（普通）::toll"
+      ]
+    },
+    {
+      "name": "digital-tractor-harvester.png",
+      "path": "/assets/invoice-samples/generated/digital-tractor-harvester.png",
+      "sha256": "dfd80f81a1944022c5173014420a78a77bd3926a92750d9abf37d20d4b3268c9",
+      "sourceCandidateSha256": "dfd80f81a1944022c5173014420a78a77bd3926a92750d9abf37d20d4b3268c9",
+      "variantKeys": [
+        "数电票（普通）::tractor_harvester"
+      ]
+    },
+    {
+      "name": "digital-used-vehicle.png",
+      "path": "/assets/invoice-samples/generated/digital-used-vehicle.png",
+      "sha256": "a37e5d41f352237626295173e2ef1d7f669aa0b227cff738b3188aa5a4b1cf81",
+      "sourceCandidateSha256": "a37e5d41f352237626295173e2ef1d7f669aa0b227cff738b3188aa5a4b1cf81",
+      "variantKeys": [
+        "数电票（普通）::used_vehicle"
+      ]
+    },
+    {
+      "name": "digital-vehicle-vessel-tax.png",
+      "path": "/assets/invoice-samples/generated/digital-vehicle-vessel-tax.png",
+      "sha256": "29f780f82a86481e72898b34e9bead4a9b4175c9b3429ac39d880a8d47fcc290",
+      "sourceCandidateSha256": "29f780f82a86481e72898b34e9bead4a9b4175c9b3429ac39d880a8d47fcc290",
+      "variantKeys": [
+        "数电票（普通）::vehicle_vessel_tax"
+      ]
+    },
+    {
+      "name": "digital-vehicle.png",
+      "path": "/assets/invoice-samples/generated/digital-vehicle.png",
+      "sha256": "9db4cee6b68697dda8e8981ee3d22778457f959bcb2e31b84486c992c67643ad",
+      "sourceCandidateSha256": "9db4cee6b68697dda8e8981ee3d22778457f959bcb2e31b84486c992c67643ad",
+      "variantKeys": [
+        "digital-vehicle",
+        "数电票（普通）::vehicle"
+      ]
+    },
+    {
+      "name": "electronic-normal.png",
+      "path": "/assets/invoice-samples/generated/electronic-normal.png",
+      "sha256": "72aac87d6030bb2e692add4334714195bd35b118ab915b41621f15b42af756be",
+      "sourceCandidateSha256": "72aac87d6030bb2e692add4334714195bd35b118ab915b41621f15b42af756be",
+      "variantKeys": [
+        "增值税电子普通发票::normal"
+      ]
+    },
+    {
+      "name": "electronic-special.png",
+      "path": "/assets/invoice-samples/generated/electronic-special.png",
+      "sha256": "e37dba9781194f07efb61da5f3d6fc084e012ec97667dee32e4ee198d1462afb",
+      "sourceCandidateSha256": "e37dba9781194f07efb61da5f3d6fc084e012ec97667dee32e4ee198d1462afb",
+      "variantKeys": [
+        "增值税电子专用发票::normal"
+      ]
+    },
+    {
+      "name": "motor-vehicle-uniform.png",
+      "path": "/assets/invoice-samples/generated/motor-vehicle-uniform.png",
+      "sha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd",
+      "sourceCandidateSha256": "ca3907027f5ef67be67d3826356b3ed275b4b5b8539b08b78f0886eb5af2acbd",
+      "variantKeys": [
+        "motor-vehicle-uniform"
+      ]
+    },
+    {
+      "name": "paper-normal.png",
+      "path": "/assets/invoice-samples/generated/paper-normal.png",
+      "sha256": "b436db5f41d6650f42a8637c444bc0c13841845d5985e8180c25bffed96231bf",
+      "sourceCandidateSha256": "b436db5f41d6650f42a8637c444bc0c13841845d5985e8180c25bffed96231bf",
+      "variantKeys": [
+        "增值税普通发票::normal"
+      ]
+    },
+    {
+      "name": "paper-special.png",
+      "path": "/assets/invoice-samples/generated/paper-special.png",
+      "sha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75",
+      "sourceCandidateSha256": "98c8f3b46a32becc98d7fbda1e568d677fd48317a1e96152558669fe054bcc75",
+      "variantKeys": [
+        "增值税专用发票::normal"
+      ]
+    },
+    {
+      "name": "rail.png",
+      "path": "/assets/invoice-samples/generated/rail.png",
+      "sha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4",
+      "sourceCandidateSha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4",
+      "variantKeys": [
+        "火车票::normal"
+      ]
+    },
+    {
+      "name": "roll-76mm.png",
+      "path": "/assets/invoice-samples/generated/roll-76mm.png",
+      "sha256": "43ad7d9df4e9029bf283f7a81c1fe6bdcead9e759f5e7ed6a546974c89c44828",
+      "sourceCandidateSha256": "43ad7d9df4e9029bf283f7a81c1fe6bdcead9e759f5e7ed6a546974c89c44828",
+      "variantKeys": [
+        "增值税普通发票（卷式）::normal"
+      ]
+    },
+    {
+      "name": "taxi-cn-32.png",
+      "path": "/assets/invoice-samples/generated/taxi-cn-32.png",
+      "sha256": "299df057ec12a5163479a1430f8743b700d3dbbb69e80503fbd174cfa4e5183f",
+      "sourceCandidateSha256": "299df057ec12a5163479a1430f8743b700d3dbbb69e80503fbd174cfa4e5183f",
+      "variantKeys": [
+        "taxi-cn-32"
+      ]
+    },
+    {
+      "name": "used-vehicle-uniform.png",
+      "path": "/assets/invoice-samples/generated/used-vehicle-uniform.png",
+      "sha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb",
+      "sourceCandidateSha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb",
+      "variantKeys": [
+        "used-vehicle-uniform"
+      ]
+    }
+  ]
+}

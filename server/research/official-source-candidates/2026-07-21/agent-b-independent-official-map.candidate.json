@@ -1,0 +1,499 @@
+{
+  "artifactKind": "agent_b_independent_official_source_map_candidate",
+  "candidateVersion": 1,
+  "status": "unsigned_candidate_only",
+  "productionEligible": false,
+  "generatedAt": "2026-07-21",
+  "generatedBy": {
+    "kind": "agent",
+    "role": "independent_reviewer_agent_b",
+    "taskId": "/root/sample_agent_b"
+  },
+  "prohibitions": [
+    "do_not_copy_to_production_evidence",
+    "do_not_mark_agent_approved",
+    "do_not_mark_official_signed",
+    "do_not_treat_as_human_attestation"
+  ],
+  "inputs": {
+    "sourceIndex": {
+      "file": "source-index.candidate.json",
+      "sha256": "fd028554f5528ffe5183400e0caa97a024e448e3589bbfc54505095ce1403525"
+    },
+    "normalizedPageIndex": {
+      "file": "normalized-pages-300dpi-candidate/index.json",
+      "sha256": "c6d43f68c77a077be2d8eead2995a6e45019ad149a640e0b862526072ff0768a",
+      "pageCount": 26,
+      "renderProfile": "LibreOffice 26.2.4.2 + Poppler 300 DPI"
+    },
+    "overview": {
+      "file": "official-doc-pages-contact-sheet.candidate.png",
+      "sha256": "8e15caea9efddd3eb23571b6d469491e2b4a36dc810634c499e56a3ec08a6d7e",
+      "pageCount": 21,
+      "role": "navigation_only"
+    },
+    "fieldCrosswalk": {
+      "file": "../../sample-ai-candidates/2026-07-21-v3/field-crosswalk.draft.json",
+      "sha256": "9d40f8fafe11b44fc5b18b5b155a242fb44d90c4c5ff27f1daafd643cba3acbb",
+      "status": "unsigned",
+      "declaredSourcePageProblem": "all_35_capability_rows_declare_page_1"
+    }
+  },
+  "blockLocatorConvention": {
+    "upper": "upper specimen on the cited full A4 page",
+    "middle": "middle specimen on the cited full A4 page",
+    "lower": "lower specimen on the cited full A4 page",
+    "whole_specimen": "single specimen region, excluding attachment title and page whitespace",
+    "no_final_cropCoordinates": true
+  },
+  "confidencePolicy": {
+    "high": "official candidate file and exact named specimen block independently identified",
+    "medium": "probable named specimen but applicability, mode, or crop choice still requires confirmation",
+    "low": "fallback, stale source, multiple possible blocks, or no exact specimen"
+  },
+  "confidenceBySequence": {
+    "high": [1, 2, 3, 4, 5, 7, 10, 11, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 34, 35],
+    "medium": [6, 8, 9, 29, 30],
+    "low": [12, 15, 19, 28, 31, 32, 33, 36]
+  },
+  "summary": {
+    "capabilityCount": 35,
+    "variantCount": 36,
+    "directCandidateMapCount": 26,
+    "staleApplicabilityCandidateCount": 3,
+    "multiBlockOrModeUnresolvedCount": 4,
+    "fallbackBaseOnlyCount": 2,
+    "missingExactSourceCount": 1,
+    "formallyApprovedCount": 0
+  },
+  "mappings": [
+    {
+      "sequence": 1,
+      "coverageKey": "数电票（专用）::normal",
+      "templateKey": "digital",
+      "variantKey": "数电票（专用）::normal",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-01.png", "sourcePage": 1, "block": "upper", "label": "一、电子发票（增值税专用发票）票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["A4 page contains two specimens", "ticket outer border must be measured from the 300 DPI page", "sample seal must not be digitally removed"]
+    },
+    {
+      "sequence": 2,
+      "coverageKey": "数电票（普通）::normal",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::normal",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-01.png", "sourcePage": 1, "block": "lower", "label": "二、电子发票（普通发票）票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["A4 page contains two specimens", "physical size must be independently measured"]
+    },
+    {
+      "sequence": 3,
+      "coverageKey": "数电票（通行费）::normal",
+      "templateKey": "toll",
+      "variantKey": "digital-toll-taxed",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-14.png", "sourcePage": 14, "block": "upper", "label": "（二）通行费（征税）发票票样"}],
+      "supplementalRefs": ["toll-vat-invoice-sample.png", "toll-aggregate-sample.jpg"],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "high",
+      "blockers": ["section heading is on page 13 while specimen continues on page 14", "taxed/non-taxed server selection rule is not frozen", "supplemental 2020 images must not replace the 2024 specimen without owner review"]
+    },
+    {
+      "sequence": 4,
+      "coverageKey": "数电票（通行费）::normal",
+      "templateKey": "toll",
+      "variantKey": "digital-toll-non-taxed",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-13.png", "sourcePage": 13, "block": "middle", "label": "（一）通行费（不征税）发票票样"}],
+      "supplementalRefs": ["toll-vat-invoice-sample.png", "toll-aggregate-sample.jpg"],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["taxed/non-taxed server selection rule is not frozen", "supplemental images have a different purpose and date"]
+    },
+    {
+      "sequence": 5,
+      "coverageKey": "数电票（机动车）::normal",
+      "templateKey": "vehicle",
+      "variantKey": "digital-vehicle",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-02.png", "sourcePage": 2, "block": "upper", "label": "三、电子发票（机动车销售统一发票）票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["page also contains a second-hand vehicle specimen", "crosswalk fields must be checked against the dedicated vehicle grid"]
+    },
+    {
+      "sequence": 6,
+      "coverageKey": "增值税专用发票::normal",
+      "templateKey": "special",
+      "variantKey": "增值税专用发票::normal",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "paper-special-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/paper-special-sample-1.png", "sourcePage": 1, "block": "front_invoice_copy_within_stacked_forms", "label": "北京增值税专用发票多联票样"}],
+      "mappingStatus": "stale_applicability_candidate",
+      "cropRisk": "high",
+      "blockers": ["official repost is a 2014-era Beijing multi-copy specimen", "page shows multiple staggered linked copies rather than one isolated invoice", "the front invoice-copy crop must be selected and measured", "current applicability requires tax-owner confirmation and signature"]
+    },
+    {
+      "sequence": 7,
+      "coverageKey": "增值税电子专用发票::normal",
+      "templateKey": "digital",
+      "variantKey": "增值税电子专用发票::normal",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "electronic-special-sample.pdf", "pageFile": "normalized-pages-300dpi-candidate/electronic-special-sample-1.png", "sourcePage": 1, "block": "whole_specimen", "label": "增值税电子专用发票（票样）"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["crop must exclude attachment heading and page whitespace", "sample seal remains part of evidence"]
+    },
+    {
+      "sequence": 8,
+      "coverageKey": "增值税电子普通发票::normal",
+      "templateKey": "electronic",
+      "variantKey": "增值税电子普通发票::normal",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "electronic-normal-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/electronic-normal-sample-2.png", "sourcePage": 2, "block": "whole_specimen", "label": "增值税电子普通发票尺寸标注票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "high",
+      "blockers": ["source page is a dimensioned technical diagram, not a clean blank background", "page 1 is explanatory and cannot be used as the specimen", "annotation lines and sample seal cannot be edited out"]
+    },
+    {
+      "sequence": 9,
+      "coverageKey": "增值税普通发票::normal",
+      "templateKey": "special",
+      "variantKey": "增值税普通发票::normal",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "paper-normal-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/paper-normal-sample-1.png", "sourcePage": 1, "block": "front_invoice_copy_within_stacked_forms", "label": "北京增值税普通发票多联票样"}],
+      "mappingStatus": "stale_applicability_candidate",
+      "cropRisk": "high",
+      "blockers": ["official repost is a 2014-era Beijing multi-copy specimen", "page shows multiple staggered linked copies rather than one isolated invoice", "the front invoice-copy crop must be selected and measured", "current applicability requires tax-owner confirmation and signature"]
+    },
+    {
+      "sequence": 10,
+      "coverageKey": "增值税普通发票（卷式）::normal",
+      "templateKey": "roll",
+      "variantKey": "增值税普通发票（卷式）::normal",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "roll-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/roll-sample-1.png", "sourcePage": 1, "block": "left_specimen", "label": "76mm×177.8mm 卷票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "high",
+      "blockers": ["same page contains 76mm and 57mm specimens", "left 76mm specimen must be isolated without scaling from the 57mm specimen"]
+    },
+    {
+      "sequence": 11,
+      "coverageKey": "机动车销售统一发票::normal",
+      "templateKey": "vehicle",
+      "variantKey": "motor-vehicle-uniform",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "motor-vehicle-sample.pdf", "pageFile": "normalized-pages-300dpi-candidate/motor-vehicle-sample-1.png", "sourcePage": 1, "block": "whole_specimen_rotated", "label": "机动车销售统一发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "high",
+      "blockers": ["ticket is rotated inside a portrait page", "page also contains stubs and printing instructions", "rotation direction and ticket border must be frozen", "page 2 is explanatory text and must be excluded"]
+    },
+    {
+      "sequence": 12,
+      "coverageKey": "二手车销售统一发票::normal",
+      "templateKey": "vehicle",
+      "variantKey": "used-vehicle-uniform",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "used-vehicle-sample-page4.gif", "pageFile": "used-vehicle-sample-page4.gif", "sourcePage": 4, "block": "whole_image", "label": "第四联 发票联"}],
+      "mappingStatus": "stale_applicability_candidate",
+      "cropRisk": "high",
+      "blockers": ["five linked sheets exist and page 4 is selected only because it is labelled 发票联", "source is low-resolution GIF", "current applicability of the 2005 specimen is not attested"]
+    },
+    {
+      "sequence": 13,
+      "coverageKey": "火车票::normal",
+      "templateKey": "rail",
+      "variantKey": "火车票::normal",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "rail-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/rail-sample-1.png", "sourcePage": 1, "block": "whole_specimen", "label": "电子发票（铁路电子客票）"}],
+      "alternateEvidence": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-03.png", "sourcePage": 3, "block": "lower"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["large A4 whitespace must be excluded", "crosswalk 210×99mm size must be checked against the cropped specimen"]
+    },
+    {
+      "sequence": 14,
+      "coverageKey": "航空运输电子客票行程单::normal",
+      "templateKey": "air",
+      "variantKey": "航空运输电子客票行程单::normal",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "air-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/air-sample-1.png", "sourcePage": 1, "block": "whole_specimen", "label": "电子发票（航空运输电子客票行程单）"}],
+      "alternateEvidence": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-03.png", "sourcePage": 3, "block": "upper"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["large A4 whitespace must be excluded", "section heading appears at the end of digital source page 2 while the specimen is on page 3"]
+    },
+    {
+      "sequence": 15,
+      "coverageKey": "出租车发票::normal",
+      "templateKey": "taxi",
+      "variantKey": "taxi-cn-32",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [],
+      "mappingStatus": "missing_exact_source",
+      "cropRisk": "blocked",
+      "blockers": ["rejected-jiangsu-page-icon.png is not a taxi specimen", "only 127×44mm size is known", "current Jiangsu channel specimen and authorization are missing"]
+    },
+    {
+      "sequence": 16,
+      "coverageKey": "数电票（普通）::construction",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::construction",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-04.png", "sourcePage": 4, "block": "upper", "label": "七、建筑服务发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["A4 page contains multiple specimens", "construction-specific rows must be included in the crop"]
+    },
+    {
+      "sequence": 17,
+      "coverageKey": "数电票（普通）::cargo_transport",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::cargo_transport",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-05.png", "sourcePage": 5, "block": "middle", "label": "十、货物运输服务发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["A4 page contains a carried-over specimen above and next section heading below", "cargo-specific row boundaries must be measured"]
+    },
+    {
+      "sequence": 18,
+      "coverageKey": "数电票（普通）::real_estate_lease",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::real_estate_lease",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-06.png", "sourcePage": 6, "block": "middle", "label": "十二、不动产经营租赁服务发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["A4 page contains a carried-over sale specimen and next section heading", "lease-specific footer fields must remain inside crop"]
+    },
+    {
+      "sequence": 19,
+      "coverageKey": "数电票（普通）::tax_service",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::tax_service",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-01.png", "sourcePage": 1, "block": "lower", "label": "二、电子发票（普通发票）票样（仅基础版式回退）"}],
+      "mappingStatus": "fallback_base_only",
+      "cropRisk": "blocked",
+      "blockers": ["no dedicated tax-service specimen appears in the 16-page attachment", "tax-service fields are currently mapped to remarks", "owner must decide whether this is a normal invoice presentation or a dedicated template"]
+    },
+    {
+      "sequence": 20,
+      "coverageKey": "数电票（普通）::agricultural_purchase",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::agricultural_purchase",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-07.png", "sourcePage": 7, "block": "upper", "label": "十三、农产品收购发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["section heading is on page 6 and specimen is carried to page 7", "buyer/seller role reversal must be checked against the field crosswalk"]
+    },
+    {
+      "sequence": 21,
+      "coverageKey": "数电票（普通）::refined_oil",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::refined_oil",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-04.png", "sourcePage": 4, "block": "middle", "label": "八、成品油发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["A4 page contains multiple specimens", "oil-specific columns must be retained"]
+    },
+    {
+      "sequence": 22,
+      "coverageKey": "数电票（普通）::recycled_product_purchase",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::recycled_product_purchase",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-05.png", "sourcePage": 5, "block": "upper", "label": "九、报废产品收购发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["section heading is on page 4 and specimen is carried to page 5", "crop must not include the following cargo section"]
+    },
+    {
+      "sequence": 23,
+      "coverageKey": "数电票（普通）::passenger_transport",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::passenger_transport",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-10.png", "sourcePage": 10, "block": "upper", "label": "十八、旅客运输服务发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["section heading is on page 9 and specimen is carried to page 10", "passenger-specific row must be retained"]
+    },
+    {
+      "sequence": 24,
+      "coverageKey": "数电票（普通）::real_estate_sale",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::real_estate_sale",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-06.png", "sourcePage": 6, "block": "upper", "label": "十一、不动产销售发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["section heading is on page 5 and specimen is carried to page 6", "sale-specific footer fields must remain inside crop"]
+    },
+    {
+      "sequence": 25,
+      "coverageKey": "数电票（普通）::photovoltaic_purchase",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::photovoltaic_purchase",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-07.png", "sourcePage": 7, "block": "middle", "label": "十四、光伏收购发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["A4 page contains multiple specimens", "photovoltaic-specific columns must be retained"]
+    },
+    {
+      "sequence": 26,
+      "coverageKey": "数电票（普通）::vehicle_vessel_tax",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::vehicle_vessel_tax",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-08.png", "sourcePage": 8, "block": "upper", "label": "十五、代收车船税发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["section heading is on page 7 and specimen is carried to page 8", "tax collection detail row must be included"]
+    },
+    {
+      "sequence": 27,
+      "coverageKey": "数电票（普通）::self_produced_agricultural_sale",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::self_produced_agricultural_sale",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-08.png", "sourcePage": 8, "block": "middle", "label": "十六、自产农产品销售发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["A4 page contains multiple specimens", "agricultural sale-specific columns must be retained"]
+    },
+    {
+      "sequence": 28,
+      "coverageKey": "数电票（普通）::differential_taxation",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::differential_taxation",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [
+        {"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-09.png", "sourcePage": 9, "block": "upper", "label": "（一）差额征税（差额开票）发票票样"},
+        {"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-09.png", "sourcePage": 9, "block": "lower", "label": "（二）差额征税（全额开票）发票票样"}
+      ],
+      "mappingStatus": "multi_block_mode_unresolved",
+      "cropRisk": "blocked",
+      "blockers": ["one runtime variant maps to two official presentation modes", "crosswalk lacks a selection field and condition", "two official crops may require two variants"]
+    },
+    {
+      "sequence": 29,
+      "coverageKey": "数电票（普通）::vehicle",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::vehicle",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-10.png", "sourcePage": 10, "block": "middle", "label": "十九、机动车增值税专用发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["business scenario name vehicle is less specific than the official specimen", "tax owner must confirm that this scenario is the VAT special vehicle presentation"]
+    },
+    {
+      "sequence": 30,
+      "coverageKey": "数电票（普通）::used_vehicle",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::used_vehicle",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-11.png", "sourcePage": 11, "block": "lower", "label": "（二）二手车发票票样"}],
+      "alternateEvidence": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-11.png", "sourcePage": 11, "block": "upper", "label": "（一）二手车销售统一发票（反向开具）票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "high",
+      "blockers": ["page contains two different second-hand vehicle instruments", "crosswalk must distinguish ordinary second-hand invoice from reverse-issued uniform invoice"]
+    },
+    {
+      "sequence": 31,
+      "coverageKey": "数电票（普通）::agency_invoice",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::agency_invoice",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [
+        {"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-12.png", "sourcePage": 12, "block": "upper", "label": "（一）税务代开发票票样"},
+        {"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-12.png", "sourcePage": 12, "block": "lower", "label": "（二）委托代开发票票样"},
+        {"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-13.png", "sourcePage": 13, "block": "upper", "label": "（三）汇总代开发票票样"}
+      ],
+      "mappingStatus": "multi_block_mode_unresolved",
+      "cropRisk": "blocked",
+      "blockers": ["one runtime variant maps to three official agency modes", "crosswalk contains no mode selector", "aggregate specimen continues on the next page"]
+    },
+    {
+      "sequence": 32,
+      "coverageKey": "数电票（普通）::toll",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::toll",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [
+        {"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-13.png", "sourcePage": 13, "block": "middle", "label": "（一）通行费（不征税）发票票样"},
+        {"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-14.png", "sourcePage": 14, "block": "upper", "label": "（二）通行费（征税）发票票样"}
+      ],
+      "mappingStatus": "multi_block_mode_unresolved",
+      "cropRisk": "blocked",
+      "blockers": ["single runtime variant lacks taxed/non-taxed selection", "dedicated toll invoice capability already uses two variants", "duplicate product semantics must be resolved"]
+    },
+    {
+      "sequence": 33,
+      "coverageKey": "数电票（普通）::medical_service",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::medical_service",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [
+        {"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-14.png", "sourcePage": 14, "block": "middle", "label": "（一）医疗服务（门诊）发票票样"},
+        {"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-15.png", "sourcePage": 15, "block": "upper", "label": "（二）医疗服务（住院）发票票样"}
+      ],
+      "mappingStatus": "multi_block_mode_unresolved",
+      "cropRisk": "blocked",
+      "blockers": ["one runtime variant maps to outpatient and inpatient specimens", "crosswalk lacks a medical-service mode selector", "inpatient specimen continues on the next page"]
+    },
+    {
+      "sequence": 34,
+      "coverageKey": "数电票（普通）::tractor_harvester",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::tractor_harvester",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-15.png", "sourcePage": 15, "block": "middle", "label": "二十四、拖拉机和联合收割机发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["A4 page contains a carried-over medical specimen and rare-earth heading", "vehicle-specific fields must be retained"]
+    },
+    {
+      "sequence": 35,
+      "coverageKey": "数电票（普通）::rare_earth",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::rare_earth",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-16.png", "sourcePage": 16, "block": "upper", "label": "二十五、稀土发票票样"}],
+      "mappingStatus": "direct_candidate_map",
+      "cropRisk": "medium",
+      "blockers": ["section heading is on page 15 and specimen is carried to page 16", "rare-earth-specific columns must be retained"]
+    },
+    {
+      "sequence": 36,
+      "coverageKey": "数电票（普通）::special",
+      "templateKey": "digital",
+      "variantKey": "数电票（普通）::special",
+      "crosswalkDeclaredSourcePage": 1,
+      "officialBlocks": [{"sourceFile": "digital-sample.doc", "pageFile": "normalized-pages-300dpi-candidate/digital-sample-01.png", "sourcePage": 1, "block": "lower", "label": "二、电子发票（普通发票）票样（仅基础版式回退）"}],
+      "mappingStatus": "fallback_base_only",
+      "cropRisk": "blocked",
+      "blockers": ["businessScenario=special has no named specimen in the official attachment", "it must not be mapped to the VAT special invoice merely because its scenario name is special", "tax owner must define the presentation semantics"]
+    }
+  ],
+  "approval": {
+    "status": "not_approved",
+    "agentApproved": false,
+    "officialSigned": false,
+    "humanAttestationPresent": false,
+    "requiredNextSteps": [
+      "correct all 35 crosswalk sourcePage values and add block identifiers",
+      "obtain exact paper VAT normal and special sources and a Jiangsu taxi specimen",
+      "split or select differential, agency, toll and medical modes",
+      "measure and freeze crop rectangles from the 300 DPI pages",
+      "independently annotate and review coordinates on the final crops",
+      "obtain tax-owner confirmation outside this candidate artifact"
+    ]
+  }
+}

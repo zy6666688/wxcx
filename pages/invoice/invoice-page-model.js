@@ -1,4 +1,3 @@
-const invoiceMenuService = require('../../services/invoice-menu-service');
 const { getTaxRatesForType } = require('../../utils/invoice-validator');
 const {
   getCommonTypes,
@@ -19,8 +18,7 @@ const {
 
 const COMMON_INVOICE_TYPES = getCommonTypes();
 const ALL_INVOICE_TYPES = getAllTypeNames();
-const DEFAULT_TAX_RATES = ['1%', '3%', '6%', '9%', '13%'];
-const QUICK_MENU_CATEGORIES = invoiceMenuService.DEFAULT_INVOICE_MENU_CATEGORIES;
+const DEFAULT_TAX_RATES = ['0%', '0.5%', '1%', '1.5%', '2%', '3%', '5%', '6%', '9%', '13%'];
 const INVOICE_MODE_OPTIONS = [
   { key: 'digital_special', medium: 'digital', kind: 'special', label: '数电专票' },
   { key: 'digital_normal', medium: 'digital', kind: 'normal', label: '数电普票' },
@@ -93,12 +91,58 @@ function getInvoiceModeKey(medium, kind) {
   return `${normalizeInvoiceMedium(medium)}_${normalizeInvoiceKind(kind)}`;
 }
 
-function decodeEntryScene(options = {}) {
+function decodeEntrySceneDetails(options = {}) {
   const raw = options.entry || options.code || options.scene || '';
-  const decoded = decodeURIComponent(String(raw || '').trim());
-  if (!decoded) return '';
-  const match = decoded.match(/(?:entry|code)=([^&]+)/i);
-  return (match ? match[1] : decoded).trim();
+  let decoded = '';
+  try {
+    decoded = decodeURIComponent(String(raw || '').trim());
+  } catch (_) {
+    return { entryCode: '', tenantId: '', sourceScene: '' };
+  }
+  if (!decoded) return { entryCode: '', tenantId: '', sourceScene: '' };
+  const parts = {};
+  decoded.split('&').forEach((part) => {
+    const index = part.indexOf('=');
+    if (index <= 0) return;
+    const key = part.slice(0, index);
+    const value = part.slice(index + 1);
+    try {
+      parts[key] = decodeURIComponent(value).trim();
+    } catch (_) {
+      parts[key] = '';
+    }
+  });
+  const entryCode = (parts.e || parts.entry || parts.code || '').trim();
+  const orderTokenCode = String(parts.o || '').trim();
+  const generalTokenCode = String(parts.g || '').trim();
+  if (orderTokenCode || generalTokenCode) {
+    return {
+      entryCode: '',
+      tenantId: '',
+      entryType: orderTokenCode ? 'order' : 'general',
+      tokenCode: orderTokenCode || generalTokenCode,
+      sourceScene: decoded
+    };
+  }
+  if (entryCode) {
+    return {
+      entryCode,
+      tenantId: (parts.t || parts.tenantId || '').trim(),
+      sourceScene: decoded
+    };
+  }
+  if (decoded.includes('=')) return { entryCode: '', tenantId: '', sourceScene: decoded };
+  return /^[A-Za-z0-9_-]{6,40}$/.test(decoded)
+    ? { entryCode: decoded, tenantId: '', sourceScene: decoded }
+    : { entryCode: '', tenantId: '', sourceScene: decoded };
+}
+
+function decodeEntryScene(options = {}) {
+  return decodeEntrySceneDetails(options).entryCode;
+}
+
+function hasRecipientContact(form = {}) {
+  return Boolean(String(form.recipientEmail || '').trim() || String(form.recipientPhone || '').trim());
 }
 
 function getScenarioFieldsWithValues(businessScenario, values = {}) {
@@ -181,8 +225,7 @@ function hasPricedItem(items) {
 function isBuyerConfirmed(form, selectedCompanyId) {
   if (form.headerType === 'personal') return Boolean(String(form.companyName || '').trim());
   return Boolean(
-    selectedCompanyId
-    && String(form.companyName || '').trim()
+    String(form.companyName || '').trim()
     && String(form.taxNumber || '').trim()
   );
 }
@@ -200,12 +243,12 @@ function buildQuickGuide(data) {
     },
     buyer: {
       title: '再确认购买方企业',
-      desc: '输入简称后点击“查询企业”，选中结果才能避免税号填错。',
-      action: '查询企业'
+      desc: '可查询企业，也可手填名称和税号后进入样票核对。',
+      action: '填写购买方'
     },
     submit: {
       title: '最后核对样票',
-      desc: '样票只用于核对，提交后由会计处理并回传正式发票。',
+      desc: '样票只用于核对，保存后可继续编辑，不会生成正式发票。',
       action: '生成样票'
     }
   }[active];
@@ -258,7 +301,7 @@ function buildTaxStandardInfo(standards, businessScenario, scenarioFields = {}) 
     evidenceText: evidenceChecklist.join('、'),
     riskPrompts,
     riskPromptText: riskPrompts.join('；'),
-    sourceText: sourceIds.map((id) => (sources[id] && (sources[id].keywords || sources[id].title)) || id).join('；') || '国家税务标准目录',
+    sourceText: sourceIds.map((id) => (sources[id] && (sources[id].keywords || sources[id].title)) || '税务政策依据').join('；') || '国家税务标准目录',
     sourceCount: Object.keys(sources).length,
     fieldCount: Object.keys(fieldCatalog).length,
     requiresIssuerConfirmation: Boolean(scenario && (scenario.requiresIssuerConfirmation || scenario.riskLevel === 'high'))
@@ -273,12 +316,13 @@ module.exports = {
   INVOICE_KIND_OPTIONS,
   INVOICE_MEDIUM_OPTIONS,
   INVOICE_MODE_OPTIONS,
-  QUICK_MENU_CATEGORIES,
   applyScenarioDefaultsToItems,
   buildQuickGuide,
   buildTaxStandardInfo,
   createItem,
   decodeEntryScene,
+  decodeEntrySceneDetails,
+  hasRecipientContact,
   getAttachmentHint,
   getAvailableTaxRates,
   getInvoiceModeKey,

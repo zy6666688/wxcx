@@ -5,7 +5,7 @@ const { inspectVmEnvironment } = require('./vm-orchestrator');
 const { validateAutomationFlowByRegion } = require('./automation-flow-service');
 
 function check(name, ok, detail = {}, severity = 'error') {
-  return { name, ok: Boolean(ok), severity, ...detail };
+  return { ...detail, name, ok: Boolean(ok), severity };
 }
 
 function inspectPlaywrightBrowser() {
@@ -21,6 +21,7 @@ function inspectPlaywrightBrowser() {
 async function getAutomationPreflight(region = config.automationDefaultRegion) {
   const store = await readBusinessState();
   const vmEnvironment = await inspectVmEnvironment();
+  const needsRealVm = config.rpaMode === 'real_submit' || config.vmProvisionEnabled;
   const playwrightBrowser = inspectPlaywrightBrowser();
   const flowResult = await validateAutomationFlowByRegion(region).catch((error) => ({
     file: '',
@@ -40,11 +41,12 @@ async function getAutomationPreflight(region = config.automationDefaultRegion) {
       rpaMode: config.rpaMode,
       realTaxSubmitEnabled: config.realTaxSubmitEnabled
     }),
-    check('vm_environment', vmEnvironment.ok || config.vmProvider === 'mock', {
+    check('vm_environment', vmEnvironment.ok || config.vmProvider === 'mock' || !needsRealVm, {
       provider: vmEnvironment.provider,
       errors: vmEnvironment.errors || [],
-      warnings: vmEnvironment.warnings || []
-    }),
+      warnings: vmEnvironment.warnings || [],
+      required: needsRealVm
+    }, needsRealVm ? 'error' : 'warning'),
     check('vm_pool', (store.vmPool || []).length > 0 || config.vmProvider === 'mock', {
       count: (store.vmPool || []).length
     }, 'warning'),
@@ -52,7 +54,11 @@ async function getAutomationPreflight(region = config.automationDefaultRegion) {
       liveAgents: liveAgents.length,
       totalAgents: agents.length
     }, 'warning'),
-    check('playwright_browser', playwrightBrowser.ok || config.vmProvider === 'mock', playwrightBrowser),
+    check('playwright_browser', config.vmProvider === 'agent'
+      ? liveAgents.some((agent) => agent.browserVersion && agent.ecsInstanceId)
+      : (playwrightBrowser.ok || config.vmProvider === 'mock'), config.vmProvider === 'agent'
+      ? { remote: true, agents: liveAgents.filter((agent) => agent.browserVersion && agent.ecsInstanceId).map((agent) => ({ agentId: agent.id, browserVersion: agent.browserVersion, ecsInstanceId: agent.ecsInstanceId })) }
+      : playwrightBrowser),
     check('wecom', Boolean(config.publicBaseUrl && config.wecomCorpId && config.wecomAgentId && config.wecomSecret && config.wecomOwnerUserId), {
       configured: Boolean(config.wecomCorpId && config.wecomAgentId && config.wecomSecret && config.wecomOwnerUserId),
       publicBaseUrl: Boolean(config.publicBaseUrl)

@@ -52,11 +52,20 @@ async function main() {
     recommendedMiniProgramBaseUrl: apiUrls[0] || `http://127.0.0.1:${config.port}`,
     storage: {
       backend: config.storageBackend,
-      sqliteFile: config.sqliteFile,
-      sqliteExists: exists(config.sqliteFile),
+      ...(config.storageBackend === 'sqlite' ? {
+        sqliteFile: config.sqliteFile,
+        sqliteExists: exists(config.sqliteFile)
+      } : {
+        databaseConfigured: Boolean(config.databaseUrl),
+        redisConfigured: Boolean(config.redisUrl)
+      }),
       fileStorageProvider: config.fileStorageProvider,
-      localStorageDir: config.localStorageDir,
-      localStorageExists: exists(config.localStorageDir)
+      ...(config.fileStorageProvider === 'local' ? {
+        localStorageDir: config.localStorageDir,
+        localStorageExists: exists(config.localStorageDir)
+      } : {
+        objectStorageConfigured: Boolean(config.s3Endpoint && config.s3Bucket)
+      })
     },
     runtime: {
       ok: runtime.ok,
@@ -67,7 +76,9 @@ async function main() {
     dataIntegrity,
     notes: [
       '微信开发者工具或真机调试需关闭合法域名校验。',
-      '本地网络试点只允许单个后端进程写入同一个 SQLite。',
+      config.storageBackend === 'sqlite'
+        ? '本地网络试点只允许单个后端进程写入同一个 SQLite。'
+        : '当前使用 PostgreSQL，可进行多进程并发写入验证。',
       '对外公网、体验版、正式版小程序仍需 HTTPS 合法域名。'
     ]
   };

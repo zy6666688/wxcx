@@ -1,4 +1,6 @@
 const config = require('./config');
+const { assertRealIssuanceAllowed } = require('./product-mode');
+const { appendAuditEventInStore } = require('./audit-event-service');
 const { readBusinessState, updateBusinessState } = require('./repositories/business-repository');
 const {
   getDownloadUrl,
@@ -29,12 +31,131 @@ const ALLOWED_MIME_TYPES = {
 };
 
 const ALLOWED_INVOICE_FILE_MIME_TYPES = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
   'application/pdf': '.pdf',
   'application/ofd': '.ofd',
   'application/xml': '.xml',
   'text/xml': '.xml',
   'application/zip': '.zip'
 };
+const CLIENT_ATTACHMENT_ROLES = new Set([
+  'customer_attachment',
+  'business_license_ocr',
+  'invoice_ocr_source'
+]);
+
+function assertClientAttachmentRole(role) {
+  if (CLIENT_ATTACHMENT_ROLES.has(role)) return;
+  if (role.startsWith('formal_invoice_') || role.startsWith('automation_') || role === 'archive_package') {
+    assertRealIssuanceAllowed();
+  }
+  throw Object.assign(new Error('客户端附件角色不允许'), {
+    statusCode: 400,
+    code: 'CLIENT_ATTACHMENT_ROLE_FORBIDDEN'
+  });
+}
+
+function startsWithBytes(buffer, bytes) {
+  return buffer.length >= bytes.length && bytes.every((value, index) => buffer[index] === value);
+}
+
+function isTextContent(buffer) {
+  if (!buffer.length || buffer.includes(0)) return false;
+  const sample = buffer.subarray(0, Math.min(buffer.length, 8192));
+  let controls = 0;
+  for (const value of sample) {
+    if (value < 32 && ![9, 10, 13].includes(value)) controls += 1;
+  }
+  return controls / sample.length < 0.01;
+}
+
+function zipEntryNames(buffer) {
+  const endSignature = Buffer.from([0x50, 0x4b, 0x05, 0x06]);
+  const minimumEnd = Math.max(0, buffer.length - 22 - 0xffff);
+  let endOffset = -1;
+  for (let index = buffer.length - 22; index >= minimumEnd; index -= 1) {
+    if (buffer.subarray(index, index + 4).equals(endSignature)) {
+      endOffset = index;
+      break;
+    }
+  }
+  if (endOffset < 0 || endOffset + 22 > buffer.length) return [];
+  const commentLength = buffer.readUInt16LE(endOffset + 20);
+  if (endOffset + 22 + commentLength !== buffer.length) return [];
+  const entryCount = buffer.readUInt16LE(endOffset + 10);
+  const directorySize = buffer.readUInt32LE(endOffset + 12);
+  const directoryOffset = buffer.readUInt32LE(endOffset + 16);
+  if (directoryOffset + directorySize > endOffset) return [];
+  const names = [];
+  const signature = Buffer.from([0x50, 0x4b, 0x01, 0x02]);
+  let offset = directoryOffset;
+  for (let index = 0; index < entryCount; index += 1) {
+    const entry = offset;
+    if (entry + 46 > endOffset || !buffer.subarray(entry, entry + 4).equals(signature)) return [];
+    const nameLength = buffer.readUInt16LE(entry + 28);
+    const extraLength = buffer.readUInt16LE(entry + 30);
+    const entryCommentLength = buffer.readUInt16LE(entry + 32);
+    const end = entry + 46 + nameLength + extraLength + entryCommentLength;
+    if (end > endOffset) return [];
+    names.push(buffer.subarray(entry + 46, entry + 46 + nameLength).toString('utf8').replace(/\\/g, '/'));
+    offset = end;
+  }
+  return offset === directoryOffset + directorySize ? names : [];
+}
+
+function contentMatchesMimeType(buffer, mimeType) {
+  const zip = startsWithBytes(buffer, [0x50, 0x4b, 0x03, 0x04])
+    || startsWithBytes(buffer, [0x50, 0x4b, 0x05, 0x06])
+    || startsWithBytes(buffer, [0x50, 0x4b, 0x07, 0x08]);
+  const ole = startsWithBytes(buffer, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  if (mimeType === 'image/jpeg') return startsWithBytes(buffer, [0xff, 0xd8, 0xff]);
+  if (mimeType === 'image/png') return startsWithBytes(buffer, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (mimeType === 'application/pdf') return buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+  if (mimeType === 'application/zip') return zip;
+  if (mimeType === 'application/ofd') {
+    return zip && zipEntryNames(buffer).some((name) => name.toLowerCase() === 'ofd.xml');
+  }
+  if (mimeType === 'application/vnd.ms-excel' || mimeType === 'application/msword') return ole;
+  if (mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+    const names = zip ? zipEntryNames(buffer).map((name) => name.toLowerCase()) : [];
+    return names.includes('[content_types].xml') && names.some((name) => name.startsWith('xl/'));
+  }
+  if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    const names = zip ? zipEntryNames(buffer).map((name) => name.toLowerCase()) : [];
+    return names.includes('[content_types].xml') && names.some((name) => name.startsWith('word/'));
+  }
+  if (mimeType === 'application/xml' || mimeType === 'text/xml') {
+    const text = buffer.toString('utf8').replace(/^\uFEFF/, '').trimStart();
+    return isTextContent(buffer) && text.startsWith('<');
+  }
+  if (['text/plain', 'text/csv', 'text/tab-separated-values'].includes(mimeType)) return isTextContent(buffer);
+  if (mimeType === 'audio/mpeg') {
+    return buffer.subarray(0, 3).toString('ascii') === 'ID3'
+      || (buffer.length >= 2 && buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0);
+  }
+  if (mimeType === 'audio/mp4' || mimeType === 'audio/x-m4a') {
+    return buffer.length >= 12 && buffer.subarray(4, 8).toString('ascii') === 'ftyp';
+  }
+  if (mimeType === 'audio/aac') {
+    return buffer.subarray(0, 4).toString('ascii') === 'ADIF'
+      || (buffer.length >= 2 && buffer[0] === 0xff && (buffer[1] & 0xf6) === 0xf0);
+  }
+  if (mimeType === 'audio/wav') {
+    return buffer.length >= 12
+      && buffer.subarray(0, 4).toString('ascii') === 'RIFF'
+      && buffer.subarray(8, 12).toString('ascii') === 'WAVE';
+  }
+  return false;
+}
+
+function assertFileContentType(buffer, mimeType) {
+  if (contentMatchesMimeType(buffer, mimeType)) return;
+  throw Object.assign(new Error('文件内容与声明类型不匹配'), {
+    statusCode: 400,
+    code: 'FILE_CONTENT_TYPE_MISMATCH'
+  });
+}
 
 const MAX_ATTACHMENTS_PER_REQUEST = 10;
 const MAX_ATTACHMENTS = 10000;
@@ -125,6 +246,8 @@ function serializeInvoiceFile(file) {
 }
 
 async function uploadAttachment(identity, input = {}) {
+  const role = cleanText(input.role || 'customer_attachment', 80);
+  assertClientAttachmentRole(role);
   const mimeType = cleanText(input.mimeType, 80);
   const extension = ALLOWED_MIME_TYPES[mimeType];
   if (!extension) {
@@ -135,6 +258,7 @@ async function uploadAttachment(identity, input = {}) {
   if (!buffer.length) {
     throw Object.assign(new Error('附件内容不能为空'), { statusCode: 400 });
   }
+  assertFileContentType(buffer, mimeType);
   const policy = await getTenantFilePolicy(identity.tenantId);
   const maxAttachmentBytes = Number.isFinite(policy.maxAttachmentBytes)
     ? policy.maxAttachmentBytes
@@ -148,7 +272,7 @@ async function uploadAttachment(identity, input = {}) {
   const scan = await scanFileBuffer(buffer, {
     fileName: input.fileName,
     mimeType,
-    role: input.role || 'customer_attachment',
+    role,
     tenantId: identity.tenantId
   });
 
@@ -156,7 +280,7 @@ async function uploadAttachment(identity, input = {}) {
   const object = await putObject({
     id,
     tenantId: identity.tenantId,
-    role: input.role || 'customer_attachment',
+    role,
     mimeType,
     originalName: input.fileName,
     buffer
@@ -167,7 +291,7 @@ async function uploadAttachment(identity, input = {}) {
       id,
       tenantId: identity.tenantId,
       accountId: identity.accountId,
-      requestId: cleanText(input.requestId, 80),
+      requestId: '',
       fileName: object.originalName,
       mimeType,
       size: buffer.length,
@@ -175,7 +299,7 @@ async function uploadAttachment(identity, input = {}) {
       objectKey: object.objectKey,
       storageProvider: object.storageProvider,
       sha256: object.sha256,
-      role: input.role || 'customer_attachment',
+      role,
       source: cleanText(input.source || 'client', 40),
       note: cleanText(input.note, 200),
       ocrText: cleanText(input.ocrText, 2000),
@@ -188,6 +312,23 @@ async function uploadAttachment(identity, input = {}) {
     };
     store.attachments.unshift(created);
     store.attachments = store.attachments.slice(0, MAX_ATTACHMENTS);
+    appendAuditEventInStore(store, {
+      tenantId: created.tenantId,
+      accountId: identity.accountId,
+      actorRole: (identity.roles || [])[0] || 'tenant_owner',
+      action: 'attachment_uploaded',
+      targetType: 'attachment',
+      targetId: created.id,
+      requestId: identity.requestId,
+      metadata: {
+        role: created.role,
+        mimeType: created.mimeType,
+        size: created.size,
+        sha256: created.sha256,
+        scanStatus: created.scanStatus,
+        storageProvider: created.storageProvider
+      }
+    });
     return created;
   });
 
@@ -196,16 +337,27 @@ async function uploadAttachment(identity, input = {}) {
 
 async function listClientAttachments(identity, options = {}) {
   const store = await readBusinessState();
+  if (options.requestId && !(store.invoiceRequests || []).some((item) => (
+    item.id === options.requestId
+    && item.tenantId === identity.tenantId
+    && item.accountId === identity.accountId
+  ))) return [];
   return store.attachments
-    .filter((item) => item.tenantId === identity.tenantId)
+    .filter((item) => item.tenantId === identity.tenantId && item.accountId === identity.accountId)
     .filter((item) => !options.requestId || item.requestId === options.requestId)
     .map(serializeAttachment);
 }
 
 async function listRequestAttachments(requestId) {
   const store = await readBusinessState();
+  const request = (store.invoiceRequests || []).find((item) => item.id === requestId);
+  if (!request) return [];
   return store.attachments
-    .filter((item) => item.requestId === requestId)
+    .filter((item) => (
+      item.requestId === request.id
+      && item.tenantId === request.tenantId
+      && item.accountId === request.accountId
+    ))
     .map(serializeAttachment);
 }
 
@@ -227,27 +379,58 @@ function bindAttachmentsToRequestInStore(store, request, attachmentIds = []) {
 }
 
 async function getClientAttachment(identity, attachmentId) {
-  const store = await readBusinessState();
-  const attachment = store.attachments.find(
-    (item) => item.id === attachmentId && item.tenantId === identity.tenantId
-  );
-  if (!attachment) {
-    throw Object.assign(new Error('附件不存在'), { statusCode: 404 });
-  }
-  return attachment;
+  return updateBusinessState((store) => {
+    const attachment = store.attachments.find(
+      (item) => item.id === attachmentId
+        && item.tenantId === identity.tenantId
+        && item.accountId === identity.accountId
+    );
+    if (!attachment) {
+      throw Object.assign(new Error('附件不存在'), { statusCode: 404 });
+    }
+    appendAuditEventInStore(store, {
+      tenantId: attachment.tenantId,
+      accountId: identity.accountId,
+      actorRole: (identity.roles || [])[0] || 'tenant_owner',
+      action: 'attachment_downloaded',
+      targetType: 'attachment',
+      targetId: attachment.id,
+      requestId: identity.requestId,
+      metadata: { scope: 'client', role: attachment.role || '', sha256: attachment.sha256 || '' }
+    });
+    return { ...attachment };
+  });
 }
 
-async function getIssuerAttachment(attachmentId) {
-  const store = await readBusinessState();
-  const attachment = store.attachments.find((item) => item.id === attachmentId);
-  if (!attachment) {
-    throw Object.assign(new Error('附件不存在'), { statusCode: 404 });
-  }
-  return attachment;
+async function getIssuerAttachment(identity, attachmentId) {
+  return updateBusinessState((store) => {
+    const attachment = store.attachments.find((item) => (
+      item.id === attachmentId
+      && (identity.allTenants || item.tenantId === identity.tenantId)
+    ));
+    if (!attachment) {
+      throw Object.assign(new Error('附件不存在'), { statusCode: 404 });
+    }
+    appendAuditEventInStore(store, {
+      tenantId: attachment.tenantId,
+      accountId: identity.accountId,
+      actorRole: (identity.roles || [])[0] || 'issuer',
+      action: 'attachment_downloaded',
+      targetType: 'attachment',
+      targetId: attachment.id,
+      requestId: identity.requestId,
+      metadata: { scope: 'issuer', role: attachment.role || '', sha256: attachment.sha256 || '' }
+    });
+    return { ...attachment };
+  });
 }
 
 function assertFormalRole(role) {
   const allowed = [
+    'automation_login_evidence',
+    'automation_precheck_evidence',
+    'automation_result_evidence',
+    'automation_red_confirmation_evidence',
     'preview_invoice',
     'formal_invoice_pdf',
     'formal_invoice_ofd',
@@ -265,6 +448,7 @@ function assertFormalRole(role) {
 async function uploadInvoiceFile(identity, requestId, input = {}) {
   const role = cleanText(input.role || 'formal_invoice_pdf', 80);
   assertFormalRole(role);
+  if (role.startsWith('formal_invoice_') || role === 'archive_package') assertRealIssuanceAllowed();
   const buffer = parseUploadBuffer(input);
   const id = createId('invoice_file');
   const mimeType = cleanText(input.mimeType || 'application/pdf', 80);
@@ -274,11 +458,13 @@ async function uploadInvoiceFile(identity, requestId, input = {}) {
     error.code = 'FILE_TYPE_INVALID';
     throw error;
   }
+  assertFileContentType(buffer, mimeType);
   const requestStore = await readBusinessState();
   const requestSnapshot = (requestStore.invoiceRequests || []).find((item) => item.id === requestId);
   if (!requestSnapshot || (!identity.allTenants && requestSnapshot.tenantId !== identity.tenantId)) {
     throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
   }
+  if (role !== 'preview_invoice') assertRealIssuanceAllowed(requestSnapshot);
   const policy = await getTenantFilePolicy(requestSnapshot.tenantId);
   const maxAttachmentBytes = Number.isFinite(policy.maxAttachmentBytes)
     ? policy.maxAttachmentBytes
@@ -308,6 +494,7 @@ async function uploadInvoiceFile(identity, requestId, input = {}) {
     if (!request || (!identity.allTenants && request.tenantId !== identity.tenantId)) {
       throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
     }
+    if (role !== 'preview_invoice') assertRealIssuanceAllowed(request);
     store.invoiceFiles = store.invoiceFiles || [];
     const file = {
       id,
@@ -338,15 +525,41 @@ async function uploadInvoiceFile(identity, requestId, input = {}) {
     };
     store.invoiceFiles.unshift(file);
     store.invoiceFiles = store.invoiceFiles.slice(0, MAX_INVOICE_FILES);
-    request.formalInvoiceFileIds = Array.from(new Set([
-      ...(request.formalInvoiceFileIds || []),
-      file.id
-    ]));
+    if (role.startsWith('formal_invoice_') || role === 'archive_package') {
+      request.formalInvoiceFileIds = Array.from(new Set([
+        ...(request.formalInvoiceFileIds || []),
+        file.id
+      ]));
+    }
     if (!request.formalInvoiceUrl && role.startsWith('formal_invoice_')) {
       request.formalInvoiceUrl = getDownloadUrl(file);
     }
     request.updatedAt = new Date().toISOString();
+    appendAuditEventInStore(store, {
+      tenantId: file.tenantId,
+      accountId: identity.accountId,
+      actorRole: (identity.roles || [])[0] || 'issuer',
+      action: 'invoice_file_uploaded',
+      targetType: 'invoice_file',
+      targetId: file.id,
+      requestId: identity.requestId,
+      metadata: {
+        invoiceRequestId: request.id,
+        role: file.role,
+        mimeType: file.mimeType,
+        size: file.size,
+        sha256: file.sha256,
+        scanStatus: file.scanStatus
+      }
+    });
     return file;
+  }, {
+    directScope: {
+      tenantId: requestSnapshot.tenantId,
+      requestId,
+      readCollections: ['invoiceRequests', 'invoiceFiles'],
+      writeCollections: ['invoiceRequests', 'invoiceFiles', 'auditEvents']
+    }
   });
   return serializeInvoiceFile(created);
 }
@@ -371,7 +584,9 @@ async function listClientInvoiceFiles(identity, requestId) {
   ));
   if (!request) throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
   return (store.invoiceFiles || [])
-    .filter((file) => file.invoiceRequestId === requestId)
+    .filter((file) => file.invoiceRequestId === requestId
+      && !file.role.startsWith('automation_')
+      && (!file.automationPending || request.status === 'issued'))
     .map(serializeInvoiceFile);
 }
 
@@ -386,6 +601,8 @@ async function getInvoiceFileForDownload(identity, fileId, scope = 'client') {
       ? (identity.allTenants || file.tenantId === identity.tenantId)
       : (
         request
+        && !file.role.startsWith('automation_')
+        && (!file.automationPending || request.status === 'issued')
         && file.tenantId === identity.tenantId
         && request.accountId === identity.accountId
       );
@@ -402,8 +619,24 @@ async function getInvoiceFileForDownload(identity, fileId, scope = 'client') {
         createdAt: new Date().toISOString()
       });
     }
+    appendAuditEventInStore(store, {
+      tenantId: file.tenantId,
+      accountId: identity.accountId,
+      actorRole: (identity.roles || [])[0] || (scope === 'issuer' ? 'issuer' : 'tenant_owner'),
+      action: 'invoice_file_downloaded',
+      targetType: 'invoice_file',
+      targetId: file.id,
+      requestId: identity.requestId,
+      metadata: { invoiceRequestId: file.invoiceRequestId, role: file.role, scope, sha256: file.sha256 }
+    });
     selected = { ...file };
     return selected;
+  }, identity.allTenants ? {} : {
+    directScope: {
+      tenantId: identity.tenantId,
+      readCollections: ['invoiceRequests', 'invoiceFiles'],
+      writeCollections: ['invoiceRequests', 'invoiceFiles', 'auditEvents']
+    }
   });
   return selected;
 }
@@ -419,6 +652,8 @@ async function getInvoiceFileForPreview(identity, fileId, scope = 'client') {
       ? (identity.allTenants || file.tenantId === identity.tenantId)
       : (
         request
+        && !file.role.startsWith('automation_')
+        && (!file.automationPending || request.status === 'issued')
         && file.tenantId === identity.tenantId
         && request.accountId === identity.accountId
       );
@@ -433,8 +668,24 @@ async function getInvoiceFileForPreview(identity, fileId, scope = 'client') {
         createdAt: new Date().toISOString()
       });
     }
+    appendAuditEventInStore(store, {
+      tenantId: file.tenantId,
+      accountId: identity.accountId,
+      actorRole: (identity.roles || [])[0] || (scope === 'issuer' ? 'issuer' : 'tenant_owner'),
+      action: 'invoice_file_previewed',
+      targetType: 'invoice_file',
+      targetId: file.id,
+      requestId: identity.requestId,
+      metadata: { invoiceRequestId: file.invoiceRequestId, role: file.role, scope, sha256: file.sha256 }
+    });
     selected = { ...file };
     return selected;
+  }, identity.allTenants ? {} : {
+    directScope: {
+      tenantId: identity.tenantId,
+      readCollections: ['invoiceRequests', 'invoiceFiles'],
+      writeCollections: ['invoiceRequests', 'auditEvents']
+    }
   });
   return selected;
 }

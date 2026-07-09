@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "artifactKind": "generated_sample_coordinate_annotation",
+  "evidenceClass": "visual_only",
+  "officialEvidence": false,
+  "status": "agent_a_annotated",
+  "measurementMethod": "agent_visual_annotation_against_generated_background",
+  "generatedBy": {
+    "kind": "agent"
+  },
+  "annotator": "Codex Root Agent",
+  "annotatorAgentTaskId": "/root:generated-coordinate-v4",
+  "coordinateContractVersion": "generated-visual-coordinate-v4",
+  "fieldCrosswalkSha256": "79b6c1b851b3bbd0f2ef966479473a5ecc81f6cc3040e8cc210cbfc5a4c5db9c",
+  "coverageKey": "火车票::normal",
+  "coverage": {
+    "invoiceType": "火车票",
+    "businessScenario": "normal"
+  },
+  "templateKey": "rail",
+  "variantKey": "火车票::normal",
+  "pageSizeMm": {
+    "width": 210,
+    "height": 99,
+    "unit": "mm"
+  },
+  "runtimeImage": "/assets/invoice-samples/generated/rail.png",
+  "runtimeImageSha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4",
+  "pixelSize": {
+    "width": 1536,
+    "height": 1024
+  },
+  "coordinateCount": 8,
+  "coordinates": [
+    {
+      "id": "F001",
+      "fieldPath": "form.special.passengerName",
+      "label": "旅客",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 16.8,
+        "y": 19.8,
+        "w": 42,
+        "h": 3.96
+      },
+      "pixelRect": {
+        "x": 122.88,
+        "y": 204.8,
+        "w": 307.2,
+        "h": 40.96
+      },
+      "coordinateProfile": "rail",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4"
+    },
+    {
+      "id": "F002",
+      "fieldPath": "form.special.idNumber",
+      "label": "证件",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 60.9,
+        "y": 19.8,
+        "w": 35.7,
+        "h": 3.96
+      },
+      "pixelRect": {
+        "x": 445.44,
+        "y": 204.8,
+        "w": 261.12,
+        "h": 40.96
+      },
+      "coordinateProfile": "rail",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4"
+    },
+    {
+      "id": "F003",
+      "fieldPath": "form.special.departureStation",
+      "label": "出发站",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 16.8,
+        "y": 38.115,
+        "w": 69.3,
+        "h": 4.95
+      },
+      "pixelRect": {
+        "x": 122.88,
+        "y": 394.24,
+        "w": 506.88,
+        "h": 51.2
+      },
+      "coordinateProfile": "rail",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4"
+    },
+    {
+      "id": "F004",
+      "fieldPath": "form.special.arrivalStation",
+      "label": "到达站",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 113.4,
+        "y": 38.115,
+        "w": 75.6,
+        "h": 4.95
+      },
+      "pixelRect": {
+        "x": 829.44,
+        "y": 394.24,
+        "w": 552.96,
+        "h": 51.2
+      },
+      "coordinateProfile": "rail",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4"
+    },
+    {
+      "id": "F005",
+      "fieldPath": "form.special.trainNumber",
+      "label": "车次",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 113.4,
+        "y": 19.8,
+        "w": 75.6,
+        "h": 3.96
+      },
+      "pixelRect": {
+        "x": 829.44,
+        "y": 204.8,
+        "w": 552.96,
+        "h": 40.96
+      },
+      "coordinateProfile": "rail",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4"
+    },
+    {
+      "id": "F006",
+      "fieldPath": "form.special.departureTime",
+      "label": "时间",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 113.4,
+        "y": 54.252,
+        "w": 75.6,
+        "h": 4.95
+      },
+      "pixelRect": {
+        "x": 829.44,
+        "y": 561.152,
+        "w": 552.96,
+        "h": 51.2
+      },
+      "coordinateProfile": "rail",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4"
+    },
+    {
+      "id": "F007",
+      "fieldPath": "form.special.seatClass",
+      "label": "席别",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 16.8,
+        "y": 69.993,
+        "w": 69.3,
+        "h": 4.95
+      },
+      "pixelRect": {
+        "x": 122.88,
+        "y": 723.968,
+        "w": 506.88,
+        "h": 51.2
+      },
+      "coordinateProfile": "rail",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4"
+    },
+    {
+      "id": "F008",
+      "fieldPath": "form.special.fare",
+      "label": "票价",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 113.4,
+        "y": 69.993,
+        "w": 75.6,
+        "h": 4.95
+      },
+      "pixelRect": {
+        "x": 829.44,
+        "y": 723.968,
+        "w": 552.96,
+        "h": 51.2
+      },
+      "coordinateProfile": "rail",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "697064b44253a7fc217a34038d471390c7d3d6a931c16c836740e593191e97d4"
+    }
+  ]
+}

@@ -6,7 +6,7 @@ async function run() {
     accountId: 'automation-sample',
     tenantId: 'default',
     displayName: 'PDF样本导入'
-  }, { pdfPath, operator: 'PDF样本导入' });
+  }, { pdfPath, operator: 'PDF样本导入' }, { allowLocalPath: true });
   console.log(JSON.stringify({
     ok: true,
     existing: result.existing,

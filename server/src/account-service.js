@@ -1,5 +1,26 @@
 const config = require('./config');
 const { readStore, updateStore } = require('./store');
+const { isSampleOnlyBuild } = require('./runtime-artifact-contract');
+const sampleOnlyBuild = isSampleOnlyBuild();
+const disabledInvoiceQuota = () => {
+  throw Object.assign(new Error('sample-only 不包含正式开票额度'), {
+    statusCode: 403,
+    code: 'PRODUCT_SAMPLE_ONLY'
+  });
+};
+const {
+  getInvoiceQuota,
+  requiresInvoiceQuota,
+  reserveInvoiceQuota,
+  settleInvoiceQuota
+} = sampleOnlyBuild
+  ? {
+      getInvoiceQuota: disabledInvoiceQuota,
+      requiresInvoiceQuota: () => false,
+      reserveInvoiceQuota: disabledInvoiceQuota,
+      settleInvoiceQuota: disabledInvoiceQuota
+    }
+  : require('./subscription-billing-service');
 
 function todayKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat('zh-CN', {
@@ -114,8 +135,21 @@ async function releaseQccQuota(accountId) {
   });
 }
 
-async function updateAccount(accountId, patch) {
+function tenantAccountIds(store, identity = {}) {
+  if (identity.allTenants) return null;
+  const ids = new Set();
+  Object.values(store.users || {}).forEach((user) => {
+    if (user.tenantId === identity.tenantId) ids.add(user.accountId);
+  });
+  return ids;
+}
+
+async function updateAccount(accountId, patch, identity = { allTenants: true }) {
   return updateStore((store) => {
+    const allowedIds = tenantAccountIds(store, identity);
+    if (allowedIds && !allowedIds.has(accountId)) {
+      throw Object.assign(new Error('账号不存在'), { statusCode: 404, code: 'ACCOUNT_NOT_FOUND' });
+    }
     const account = getAccount(store, accountId);
     if (typeof patch.unlimited === 'boolean') account.unlimited = patch.unlimited;
     if (Number.isFinite(Number(patch.extraQuota))) {
@@ -132,12 +166,13 @@ async function updateAccount(accountId, patch) {
   });
 }
 
-async function listAccounts() {
+async function listAccounts(identity = { allTenants: true }) {
   const store = await readStore();
+  const allowedIds = tenantAccountIds(store, identity);
   const accountIds = [...new Set([
     ...Object.keys(store.accounts),
     ...Object.values(store.usage).map((usage) => usage.accountId)
-  ])];
+  ])].filter((accountId) => !allowedIds || allowedIds.has(accountId));
   return accountIds.map((accountId) => {
     const account = getAccount(store, accountId);
     const usage = getUsage(store, accountId, todayKey());
@@ -150,10 +185,14 @@ async function listAccounts() {
 
 module.exports = {
   consumeQccQuota,
+  getInvoiceQuota,
   getQuota,
   listAccounts,
   recordSearch,
   releaseQccQuota,
+  requiresInvoiceQuota,
+  reserveInvoiceQuota,
+  settleInvoiceQuota,
   todayKey,
   updateAccount
 };

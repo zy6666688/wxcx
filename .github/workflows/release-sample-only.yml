@@ -1,0 +1,867 @@
+name: release sample-only to CloudBase
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-sample-only-data-plane
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    name: verify, publish digest and deploy at zero traffic
+    runs-on: [self-hosted, linux, sample-only-release, cloudbase-vpc]
+    environment: production-sample-only
+    timeout-minutes: 90
+    outputs:
+      image_digest: ${{ steps.image.outputs.digest }}
+      immutable_image: ${{ steps.image.outputs.immutable_image }}
+      candidate_version: ${{ steps.cloud.outputs.candidate_version }}
+      candidate_origin: ${{ steps.cloud.outputs.candidate_origin }}
+      runtime_env_sha256: ${{ steps.cloud.outputs.runtime_env_sha256 }}
+      release_state_sha256: ${{ steps.cloud.outputs.release_state_sha256 }}
+    env:
+      MINIPROGRAM_API_BASE_URL: ${{ vars.MINIPROGRAM_API_BASE_URL }}
+      MINIPROGRAM_OUTPUT_DIR: ${{ github.workspace }}/dist/miniprogram-sample-only
+      PUBLIC_API_HOST: ${{ vars.PUBLIC_API_HOST }}
+      ADMIN_HOST: ${{ vars.ADMIN_HOST }}
+      CLOUDBASE_ENV_ID: ${{ vars.CLOUDBASE_ENV_ID }}
+      CLOUDBASE_SERVICE_NAME: ${{ vars.CLOUDBASE_SERVICE_NAME }}
+      CLOUDBASE_CANDIDATE_ORIGIN_TEMPLATE: ${{ vars.CLOUDBASE_CANDIDATE_ORIGIN_TEMPLATE }}
+      CLOUDBASE_CANDIDATE_HOST_SUFFIX: ${{ vars.CLOUDBASE_CANDIDATE_HOST_SUFFIX }}
+      TENCENTCLOUD_REGION: ap-shanghai
+      TCR_IMAGE_REPOSITORY: ${{ vars.TCR_IMAGE_REPOSITORY }}
+      EVIDENCE_OBJECT_VERSION: ${{ vars.SAMPLE_ONLY_EVIDENCE_OBJECT_VERSION }}
+      EVIDENCE_BUNDLE_URL: ${{ secrets.SAMPLE_ONLY_EVIDENCE_BUNDLE_URL }}
+      EVIDENCE_ARCHIVE_SHA256: ${{ secrets.SAMPLE_ONLY_EVIDENCE_BUNDLE_SHA256 }}
+      OFFICIAL_SAMPLE_BUNDLE_SHA256: ${{ secrets.OFFICIAL_SAMPLE_BUNDLE_SHA256 }}
+      LAUNCH_APPROVALS_SHA256: ${{ secrets.LAUNCH_APPROVALS_SHA256 }}
+      TAX_CLASSIFICATION_EVIDENCE_SHA256: ${{ secrets.TAX_CLASSIFICATION_EVIDENCE_SHA256 }}
+      TAX_CATALOG_OWNER_ALLOWLIST: ${{ vars.TAX_CATALOG_OWNER_ALLOWLIST }}
+      WECHAT_PRODUCTION_EVIDENCE_SHA256: ${{ secrets.WECHAT_PRODUCTION_EVIDENCE_SHA256 }}
+      WECHAT_SUBJECT_REVIEWER_ALLOWLIST: ${{ vars.WECHAT_SUBJECT_REVIEWER_ALLOWLIST }}
+      WECHAT_RELEASE_REVIEWER_ALLOWLIST: ${{ vars.WECHAT_RELEASE_REVIEWER_ALLOWLIST }}
+      CANDIDATE_GATEWAY_AUTHORIZATION: ${{ secrets.CANDIDATE_GATEWAY_AUTHORIZATION }}
+      RELEASE_SMOKE_MASTER_KEY: ${{ secrets.RELEASE_SMOKE_MASTER_KEY }}
+      TENCENT_SECRET_ID: ${{ secrets.TENCENT_SECRET_ID }}
+      TENCENT_SECRET_KEY: ${{ secrets.TENCENT_SECRET_KEY }}
+      TENCENT_SECURITY_TOKEN: ${{ secrets.TENCENT_SECURITY_TOKEN }}
+      TCR_USERNAME: ${{ secrets.TCR_USERNAME }}
+      TCR_PASSWORD: ${{ secrets.TCR_PASSWORD }}
+      SAMPLE_ONLY_DATABASE_URL: ${{ secrets.SAMPLE_ONLY_DATABASE_URL }}
+      SAMPLE_ONLY_POSTGRES_CA_PEM: ${{ secrets.SAMPLE_ONLY_POSTGRES_CA_PEM }}
+      SAMPLE_ONLY_POSTGRES_CA_SHA256: ${{ vars.SAMPLE_ONLY_POSTGRES_CA_SHA256 }}
+      SAMPLE_ONLY_REDIS_URL: ${{ secrets.SAMPLE_ONLY_REDIS_URL }}
+      SAMPLE_ONLY_REDIS_CA_PEM: ${{ secrets.SAMPLE_ONLY_REDIS_CA_PEM }}
+      SAMPLE_ONLY_REDIS_CA_SHA256: ${{ vars.SAMPLE_ONLY_REDIS_CA_SHA256 }}
+      SAMPLE_ONLY_S3_ENDPOINT: https://cos.ap-shanghai.myqcloud.com
+      SAMPLE_ONLY_S3_BUCKET: ${{ vars.SAMPLE_ONLY_S3_BUCKET }}
+      SAMPLE_ONLY_S3_REGION: ${{ vars.SAMPLE_ONLY_S3_REGION }}
+      SAMPLE_ONLY_S3_ACCESS_KEY_ID: ${{ secrets.SAMPLE_ONLY_S3_ACCESS_KEY_ID }}
+      SAMPLE_ONLY_S3_SECRET_ACCESS_KEY: ${{ secrets.SAMPLE_ONLY_S3_SECRET_ACCESS_KEY }}
+      SAMPLE_ONLY_CLAMAV_URL: ${{ secrets.SAMPLE_ONLY_CLAMAV_URL }}
+      WECHAT_APP_ID: ${{ secrets.WECHAT_APP_ID }}
+      WECHAT_APP_SECRET: ${{ secrets.WECHAT_APP_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fail closed when release inputs, variables or secrets are absent
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const required = [
+            'MINIPROGRAM_API_BASE_URL', 'PUBLIC_API_HOST', 'ADMIN_HOST',
+            'CLOUDBASE_ENV_ID', 'CLOUDBASE_SERVICE_NAME', 'CLOUDBASE_CANDIDATE_ORIGIN_TEMPLATE',
+            'CLOUDBASE_CANDIDATE_HOST_SUFFIX', 'TENCENTCLOUD_REGION',
+            'TCR_IMAGE_REPOSITORY', 'EVIDENCE_OBJECT_VERSION', 'EVIDENCE_BUNDLE_URL',
+            'EVIDENCE_ARCHIVE_SHA256', 'OFFICIAL_SAMPLE_BUNDLE_SHA256', 'LAUNCH_APPROVALS_SHA256',
+            'TAX_CLASSIFICATION_EVIDENCE_SHA256', 'TAX_CATALOG_OWNER_ALLOWLIST',
+            'WECHAT_PRODUCTION_EVIDENCE_SHA256', 'WECHAT_SUBJECT_REVIEWER_ALLOWLIST',
+            'WECHAT_RELEASE_REVIEWER_ALLOWLIST',
+            'CANDIDATE_GATEWAY_AUTHORIZATION', 'RELEASE_SMOKE_MASTER_KEY',
+            'TENCENT_SECRET_ID', 'TENCENT_SECRET_KEY', 'TENCENT_SECURITY_TOKEN',
+            'TCR_USERNAME', 'TCR_PASSWORD', 'SAMPLE_ONLY_DATABASE_URL',
+            'SAMPLE_ONLY_POSTGRES_CA_PEM', 'SAMPLE_ONLY_POSTGRES_CA_SHA256',
+            'SAMPLE_ONLY_REDIS_URL', 'SAMPLE_ONLY_REDIS_CA_PEM',
+            'SAMPLE_ONLY_REDIS_CA_SHA256', 'SAMPLE_ONLY_S3_ENDPOINT',
+            'SAMPLE_ONLY_S3_BUCKET', 'SAMPLE_ONLY_S3_REGION',
+            'SAMPLE_ONLY_S3_ACCESS_KEY_ID', 'SAMPLE_ONLY_S3_SECRET_ACCESS_KEY',
+            'SAMPLE_ONLY_CLAMAV_URL', 'WECHAT_APP_ID', 'WECHAT_APP_SECRET'
+          ];
+          const missing = required.filter((name) => !String(process.env[name] || '').trim());
+          if (missing.length) throw new Error(`Missing release configuration: ${missing.join(', ')}`);
+          for (const name of [
+            'EVIDENCE_ARCHIVE_SHA256', 'OFFICIAL_SAMPLE_BUNDLE_SHA256', 'LAUNCH_APPROVALS_SHA256',
+            'TAX_CLASSIFICATION_EVIDENCE_SHA256',
+            'WECHAT_PRODUCTION_EVIDENCE_SHA256',
+            'SAMPLE_ONLY_POSTGRES_CA_SHA256', 'SAMPLE_ONLY_REDIS_CA_SHA256'
+          ]) {
+            if (!/^[a-f0-9]{64}$/i.test(process.env[name])) throw new Error(`${name} must be a 64-character SHA-256`);
+          }
+          if (!/^[a-f0-9]{64}$/i.test(process.env.RELEASE_SMOKE_MASTER_KEY)) {
+            throw new Error('RELEASE_SMOKE_MASTER_KEY must be a 32-byte hexadecimal secret');
+          }
+          if (process.env.TENCENTCLOUD_REGION !== 'ap-shanghai') throw new Error('Sample-only CloudBase releases are fixed to ap-shanghai');
+          if (process.env.SAMPLE_ONLY_S3_ENDPOINT !== 'https://cos.ap-shanghai.myqcloud.com'
+            || process.env.SAMPLE_ONLY_S3_REGION !== 'ap-shanghai') {
+            throw new Error('Sample-only production COS must use the ap-shanghai official endpoint');
+          }
+          const database = new URL(process.env.SAMPLE_ONLY_DATABASE_URL);
+          if (!['postgres:', 'postgresql:'].includes(database.protocol)
+            || database.searchParams.get('sslmode') !== 'verify-full') {
+            throw new Error('SAMPLE_ONLY_DATABASE_URL must use PostgreSQL sslmode=verify-full');
+          }
+          const redis = new URL(process.env.SAMPLE_ONLY_REDIS_URL);
+          if (redis.protocol !== 'rediss:') throw new Error('SAMPLE_ONLY_REDIS_URL must use rediss://');
+          if (!/^[a-z0-9.-]+(?::\d+)?\/[a-z0-9._/-]+$/.test(process.env.TCR_IMAGE_REPOSITORY)
+            || process.env.TCR_IMAGE_REPOSITORY.includes('//') || process.env.TCR_IMAGE_REPOSITORY.includes('..')) {
+            throw new Error('TCR_IMAGE_REPOSITORY must be one untagged lowercase registry/repository path');
+          }
+          const api = new URL(process.env.MINIPROGRAM_API_BASE_URL);
+          for (const [name, url] of [['MINIPROGRAM_API_BASE_URL', api]]) {
+            if (url.protocol !== 'https:' || url.username || url.password || url.port || url.pathname !== '/' || url.search || url.hash
+              || /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local)$/i.test(url.hostname)) {
+              throw new Error(`${name} must be an HTTPS origin without credentials, a port, path, query, or fragment`);
+            }
+          }
+          if (api.hostname !== process.env.PUBLIC_API_HOST) throw new Error('MINIPROGRAM_API_BASE_URL must use PUBLIC_API_HOST');
+          if (process.env.PUBLIC_API_HOST === process.env.ADMIN_HOST) throw new Error('PUBLIC_API_HOST and ADMIN_HOST must be independent domains');
+          if (!process.env.CLOUDBASE_CANDIDATE_ORIGIN_TEMPLATE.includes('{version}')) {
+            throw new Error('CLOUDBASE_CANDIDATE_ORIGIN_TEMPLATE must be version-specific');
+          }
+          for (const name of ['PUBLIC_API_HOST', 'ADMIN_HOST', 'CLOUDBASE_CANDIDATE_HOST_SUFFIX']) {
+            if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(process.env[name])) {
+              throw new Error(`${name} must be a bare DNS hostname`);
+            }
+          }
+          NODE
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            deploy/cloudbase-release/package-lock.json
+
+      - name: Download the immutable signed evidence archive and verify its object version and SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/sample-only-production-evidence.tar.gz"
+          export EVIDENCE_ARCHIVE="$archive"
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import pathlib
+          import shutil
+          import tarfile
+          from urllib.parse import parse_qs, urlparse
+          from urllib.request import Request, urlopen
+
+          parsed = urlparse(os.environ['EVIDENCE_BUNDLE_URL'])
+          versions = parse_qs(parsed.query).get('versionId', [])
+          if (parsed.scheme != 'https' or versions != [os.environ['EVIDENCE_OBJECT_VERSION']]
+              or parsed.username or parsed.password or any(char in os.environ['EVIDENCE_BUNDLE_URL'] for char in '\r\n\0"')):
+              raise SystemExit('Evidence URL must be HTTPS and bind exactly the configured COS versionId')
+          request = Request(os.environ['EVIDENCE_BUNDLE_URL'], headers={'User-Agent': 'sample-only-release/1'})
+          with urlopen(request, timeout=60) as response, open(os.environ['EVIDENCE_ARCHIVE'], 'wb') as output:
+              if response.status != 200:
+                  raise SystemExit('Evidence download returned a non-200 response')
+              shutil.copyfileobj(response, output)
+
+          archive = pathlib.Path(os.environ['EVIDENCE_ARCHIVE'])
+          actual = hashlib.sha256(archive.read_bytes()).hexdigest()
+          if actual.lower() != os.environ['EVIDENCE_ARCHIVE_SHA256'].lower():
+              raise SystemExit('Downloaded evidence archive SHA-256 mismatch')
+          with tarfile.open(archive, mode='r:gz') as bundle:
+              members = bundle.getmembers()
+              names = [item.name.replace('\\', '/') for item in members]
+              if not members or len(names) != len(set(names)):
+                  raise SystemExit('Evidence archive is empty or contains duplicate paths')
+              for member, name in zip(members, names):
+                  parts = pathlib.PurePosixPath(name).parts
+                  if not parts or parts[0] != 'production-evidence' or '..' in parts or pathlib.PurePosixPath(name).is_absolute():
+                      raise SystemExit('Evidence archive contains a path outside production-evidence/')
+                  if member.issym() or member.islnk() or not (member.isfile() or member.isdir()):
+                      raise SystemExit('Evidence archive may contain only regular files and directories')
+                  if pathlib.PurePosixPath(name).name.startswith('.env'):
+                      raise SystemExit('Evidence archive must not contain environment files')
+              target = pathlib.Path('server/production-evidence')
+              shutil.rmtree(target, ignore_errors=True)
+              bundle.extractall(path='server', members=members)
+          required = [
+              pathlib.Path('server/production-evidence/legal-documents.json'),
+              pathlib.Path('server/production-evidence/tax-classification-catalog.json'),
+              pathlib.Path('server/production-evidence/tax-classification-catalog-evidence.json'),
+              pathlib.Path('server/production-evidence/official-sample/manifest.json'),
+              pathlib.Path('server/production-evidence/launch-approvals.json'),
+              pathlib.Path('server/production-evidence/wechat-production-config.json'),
+          ]
+          missing = [str(item) for item in required if not item.is_file()]
+          if missing:
+              raise SystemExit('Evidence archive is incomplete: ' + ', '.join(missing))
+          PY
+
+      - name: Install and hash-pin the PostgreSQL and Redis trust roots in the image evidence surface
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import pathlib
+          import ssl
+
+          target = pathlib.Path('server/production-evidence/runtime-ca')
+          target.mkdir(mode=0o700, parents=True, exist_ok=True)
+          entries = (
+              ('SAMPLE_ONLY_POSTGRES_CA_PEM', 'SAMPLE_ONLY_POSTGRES_CA_SHA256', 'postgres-ca.pem'),
+              ('SAMPLE_ONLY_REDIS_CA_PEM', 'SAMPLE_ONLY_REDIS_CA_SHA256', 'redis-ca.pem'),
+          )
+          for pem_name, hash_name, filename in entries:
+              normalized = os.environ[pem_name].replace('\r\n', '\n').strip() + '\n'
+              if normalized.count('-----BEGIN CERTIFICATE-----') != 1 or normalized.count('-----END CERTIFICATE-----') != 1:
+                  raise SystemExit(f'{pem_name} must contain exactly one PEM certificate')
+              try:
+                  ssl.PEM_cert_to_DER_cert(normalized)
+              except ValueError as error:
+                  raise SystemExit(f'{pem_name} is not a valid PEM certificate') from error
+              actual = hashlib.sha256(normalized.encode('utf-8')).hexdigest()
+              if actual.lower() != os.environ[hash_name].lower():
+                  raise SystemExit(f'{pem_name} SHA-256 mismatch')
+              output = target / filename
+              output.write_text(normalized, encoding='utf-8', newline='\n')
+              output.chmod(0o600)
+          PY
+
+      - name: Install locked dependencies
+        working-directory: server
+        run: |
+          npm ci
+          npx playwright install chromium
+
+      - name: Install and self-test the locked Tencent Cloud release client
+        run: |
+          npm ci --prefix deploy/cloudbase-release --ignore-scripts --no-audit --no-fund
+          npm test --prefix deploy/cloudbase-release
+          npm audit --prefix deploy/cloudbase-release --omit=dev
+
+      - name: Verify generated visual-only sample assets
+        working-directory: server
+        run: npm run sample:assets:verify-generated
+
+      - name: Run the complete application regression suite
+        working-directory: server
+        run: |
+          npm test
+          SAMPLE_ARTIFACT_GENERATED_AT="$(git show -s --format=%cI "$GITHUB_SHA")" npm run loop:check:sample-only
+
+      - name: Build the three deterministic sample-only artifacts once
+        working-directory: server
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run issuer:build:sample-only
+          npm run miniprogram:build:sample-only -- \
+            --output="$MINIPROGRAM_OUTPUT_DIR" \
+            --api-base-url="$MINIPROGRAM_API_BASE_URL" \
+            --wechat-app-id="$WECHAT_APP_ID" \
+            --generated-at="$(git show -s --format=%cI "$GITHUB_SHA")"
+          npm run artifact:audit:sample-only
+
+      - name: Validate official sample evidence and production dependencies
+        working-directory: server
+        env:
+          NODE_ENV: production
+          DEPLOYMENT_TARGET: wechat_cloudrun
+          PRODUCT_MODE: sample_only
+          BUILD_CHANNEL: production_sample_only
+          AUTH_MODE: wechat
+          COMPANY_PROVIDER: disabled
+          OCR_PROVIDER: disabled
+          PAYMENT_MODE: disabled
+          ISSUER_MODE: manual
+          VM_PROVISION_ENABLED: '0'
+          RPA_MODE: precheck_only
+          REAL_TAX_SUBMIT_ENABLED: '0'
+          TAX_CONTROL_REPORT_ENABLED: '0'
+          TAX_CLASSIFICATION_CATALOG_FILE: ${{ github.workspace }}/server/production-evidence/tax-classification-catalog.json
+          TAX_CLASSIFICATION_CATALOG_EVIDENCE_MANIFEST_FILE: ${{ github.workspace }}/server/production-evidence/tax-classification-catalog-evidence.json
+          OFFICIAL_SAMPLE_MANIFEST_FILE: ${{ github.workspace }}/server/production-evidence/official-sample/manifest.json
+          LAUNCH_APPROVALS_FILE: ${{ github.workspace }}/server/production-evidence/launch-approvals.json
+          LAUNCH_APPROVALS_SHA256: ${{ secrets.LAUNCH_APPROVALS_SHA256 }}
+          WECHAT_PRODUCTION_EVIDENCE_FILE: ${{ github.workspace }}/server/production-evidence/wechat-production-config.json
+          WECHAT_PRODUCTION_EVIDENCE_SHA256: ${{ secrets.WECHAT_PRODUCTION_EVIDENCE_SHA256 }}
+        run: |
+          report="$GITHUB_WORKSPACE/server/production-evidence/launch-approval-pdf-verification.json"
+          test ! -e "$report"
+          npm run wechat:evidence:verify
+          command -v pdftotext >/dev/null
+          npm run launch-approvals:verify-pdfs -- \
+            --manifest="$GITHUB_WORKSPACE/server/production-evidence/launch-approvals.json" \
+            --product-mode=sample_only \
+            --output="$report"
+          echo "LAUNCH_APPROVAL_PDF_REPORT_SHA256=$(sha256sum "$report" | awk '{print $1}')" >> "$GITHUB_ENV"
+          npm run sample:validate
+          npm audit --omit=dev
+
+      - name: Build and audit the minimal runtime image once
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${TCR_IMAGE_REPOSITORY}:sample-only-${GITHUB_SHA}"
+          echo "LOCAL_RELEASE_IMAGE=$image" >> "$GITHUB_ENV"
+          docker build --pull --tag "$image" .
+          SAMPLE_ONLY_IMAGE="$image" npm --prefix server run artifact:audit:sample-only:image
+          docker run --rm --entrypoint node \
+            --env EXPECTED_POSTGRES_CA_SHA256="$SAMPLE_ONLY_POSTGRES_CA_SHA256" \
+            --env EXPECTED_REDIS_CA_SHA256="$SAMPLE_ONLY_REDIS_CA_SHA256" \
+            "$image" -e '
+              const crypto = require("node:crypto");
+              const fs = require("node:fs");
+              const checks = [
+                ["/app/server/production-evidence/runtime-ca/postgres-ca.pem", process.env.EXPECTED_POSTGRES_CA_SHA256],
+                ["/app/server/production-evidence/runtime-ca/redis-ca.pem", process.env.EXPECTED_REDIS_CA_SHA256],
+              ];
+              for (const [file, expected] of checks) {
+                const actual = crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+                if (actual !== expected.toLowerCase()) throw new Error("Runtime CA hash mismatch");
+              }
+            '
+
+      - name: Push the image and resolve its immutable registry digest
+        id: image
+        shell: bash
+        run: |
+          set -euo pipefail
+          registry="${TCR_IMAGE_REPOSITORY%%/*}"
+          docker_config="$RUNNER_TEMP/sample-only-docker-config"
+          install -d -m 700 "$docker_config"
+          export DOCKER_CONFIG="$docker_config"
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import pathlib
+
+          token = base64.b64encode(
+              f"{os.environ['TCR_USERNAME']}:{os.environ['TCR_PASSWORD']}".encode('utf-8')
+          ).decode('ascii')
+          registry = os.environ['TCR_IMAGE_REPOSITORY'].split('/', 1)[0]
+          output = pathlib.Path(os.environ['DOCKER_CONFIG']) / 'config.json'
+          output.write_text(json.dumps({'auths': {registry: {'auth': token}}}), encoding='utf-8')
+          output.chmod(0o600)
+          PY
+          docker push "$LOCAL_RELEASE_IMAGE"
+          digest="$(docker buildx imagetools inspect "$LOCAL_RELEASE_IMAGE" --format '{{json .Manifest.Digest}}' | tr -d '"[:space:]')"
+          if [[ ! "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo 'TCR did not return a valid immutable digest.' >&2
+            exit 1
+          fi
+          immutable="${TCR_IMAGE_REPOSITORY}@${digest}"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "immutable_image=$immutable" >> "$GITHUB_OUTPUT"
+          echo "IMMUTABLE_RELEASE_IMAGE=$immutable" >> "$GITHUB_ENV"
+          docker pull "$immutable"
+          rm -rf "$docker_config"
+
+      - name: Prepare short-lived runtime credentials for in-VPC gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_dir="$RUNNER_TEMP/sample-only-release"
+          install -d -m 700 "$release_dir"
+          export RELEASE_DIR="$release_dir"
+          export RELEASE_IMAGE_DIGEST='${{ steps.image.outputs.digest }}'
+          node - <<'NODE'
+          const crypto = require('node:crypto');
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const masterHex = String(process.env.RELEASE_SMOKE_MASTER_KEY || '').trim();
+          if (!/^[a-f0-9]{64}$/i.test(masterHex)) throw new Error('Release smoke master key is invalid');
+          const credentialId = crypto.randomBytes(18).toString('base64url');
+          const accountId = `release-smoke-${credentialId}`;
+          const issuedAt = new Date();
+          const expiresAt = new Date(issuedAt.getTime() + 4 * 60 * 60 * 1000);
+          const issuedText = issuedAt.toISOString();
+          const expiresText = expiresAt.toISOString();
+          const password = crypto.createHmac('sha256', Buffer.from(masterHex, 'hex'))
+            .update([credentialId, accountId, issuedText, expiresText].join('\0'))
+            .digest('base64url');
+          const contract = {
+            accountId,
+            credentialId,
+            expiresAt: expiresText,
+            issuedAt: issuedText,
+            passwordSha256: crypto.createHash('sha256').update(password).digest('hex'),
+          };
+          const contractSha256 = crypto.createHash('sha256').update(JSON.stringify(contract)).digest('hex');
+          const output = path.join(process.env.RELEASE_DIR, 'release-smoke-credential.json');
+          fs.writeFileSync(output, JSON.stringify({ ...contract, contractSha256, password }), { mode: 0o600, flag: 'wx' });
+          NODE
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+
+          root = pathlib.Path(os.environ['RELEASE_DIR'])
+          smoke = json.loads((root / 'release-smoke-credential.json').read_text(encoding='utf-8'))
+          values = {
+              'NODE_ENV': 'production',
+              'DEPLOYMENT_TARGET': 'wechat_cloudrun',
+              'PRODUCT_MODE': 'sample_only',
+              'BUILD_CHANNEL': 'production_sample_only',
+              'RELEASE_IMAGE_DIGEST': os.environ['RELEASE_IMAGE_DIGEST'],
+              'HOST': '0.0.0.0', 'PORT': '8787', 'LOG_TO_FILE': '0',
+              'AUTH_MODE': 'wechat', 'WECHAT_APP_ID': os.environ['WECHAT_APP_ID'],
+              'WECHAT_APP_SECRET': os.environ['WECHAT_APP_SECRET'],
+              'STORAGE_BACKEND': 'postgres', 'DATABASE_URL': os.environ['SAMPLE_ONLY_DATABASE_URL'],
+              'PGSSLROOTCERT': '/app/server/production-evidence/runtime-ca/postgres-ca.pem', 'CORE_STORE_MODE': 'typed',
+              'REDIS_URL': os.environ['SAMPLE_ONLY_REDIS_URL'],
+              'REDIS_CA_FILE': '/app/server/production-evidence/runtime-ca/redis-ca.pem',
+              'FILE_STORAGE_PROVIDER': 's3', 'S3_ENDPOINT': os.environ['SAMPLE_ONLY_S3_ENDPOINT'],
+              'S3_BUCKET': os.environ['SAMPLE_ONLY_S3_BUCKET'], 'S3_REGION': os.environ['SAMPLE_ONLY_S3_REGION'],
+              'S3_ACCESS_KEY_ID': os.environ['SAMPLE_ONLY_S3_ACCESS_KEY_ID'],
+              'S3_SECRET_ACCESS_KEY': os.environ['SAMPLE_ONLY_S3_SECRET_ACCESS_KEY'],
+              'S3_FORCE_PATH_STYLE': '0', 'S3_SERVER_SIDE_ENCRYPTION': 'AES256',
+              'FILE_RETENTION_DAYS': '3650', 'FILE_SCAN_MODE': 'required',
+              'CLAMAV_URL': os.environ['SAMPLE_ONLY_CLAMAV_URL'], 'CLAMAV_TIMEOUT_MS': '10000',
+              'COMPANY_PROVIDER': 'disabled', 'OCR_PROVIDER': 'disabled',
+              'PAYMENT_MODE': 'disabled', 'ISSUER_MODE': 'manual', 'VM_PROVISION_ENABLED': '0',
+              'RPA_MODE': 'precheck_only', 'REAL_TAX_SUBMIT_ENABLED': '0', 'TAX_CONTROL_REPORT_ENABLED': '0',
+              'LEGAL_DOCUMENTS_FILE': '/app/server/production-evidence/legal-documents.json',
+              'TAX_CLASSIFICATION_CATALOG_FILE': '/app/server/production-evidence/tax-classification-catalog.json',
+              'TAX_CLASSIFICATION_CATALOG_EVIDENCE_MANIFEST_FILE': '/app/server/production-evidence/tax-classification-catalog-evidence.json',
+              'TAX_CLASSIFICATION_EVIDENCE_SHA256': os.environ['TAX_CLASSIFICATION_EVIDENCE_SHA256'],
+              'TAX_CATALOG_OWNER_ALLOWLIST': os.environ['TAX_CATALOG_OWNER_ALLOWLIST'],
+              'OFFICIAL_SAMPLE_MANIFEST_FILE': '/app/server/production-evidence/official-sample/manifest.json',
+              'OFFICIAL_SAMPLE_BUNDLE_SHA256': os.environ['OFFICIAL_SAMPLE_BUNDLE_SHA256'],
+              'LAUNCH_APPROVALS_FILE': '/app/server/production-evidence/launch-approvals.json',
+              'LAUNCH_APPROVALS_SHA256': os.environ['LAUNCH_APPROVALS_SHA256'],
+              'LAUNCH_APPROVAL_PDF_REPORT_FILE': '/app/server/production-evidence/launch-approval-pdf-verification.json',
+              'LAUNCH_APPROVAL_PDF_REPORT_SHA256': os.environ['LAUNCH_APPROVAL_PDF_REPORT_SHA256'],
+              'WECHAT_PRODUCTION_EVIDENCE_FILE': '/app/server/production-evidence/wechat-production-config.json',
+              'WECHAT_PRODUCTION_EVIDENCE_SHA256': os.environ['WECHAT_PRODUCTION_EVIDENCE_SHA256'],
+              'WECHAT_SUBJECT_REVIEWER_ALLOWLIST': os.environ['WECHAT_SUBJECT_REVIEWER_ALLOWLIST'],
+              'WECHAT_RELEASE_REVIEWER_ALLOWLIST': os.environ['WECHAT_RELEASE_REVIEWER_ALLOWLIST'],
+              'PUBLIC_API_HOST': os.environ['PUBLIC_API_HOST'], 'ADMIN_HOST': os.environ['ADMIN_HOST'],
+              'MINIPROGRAM_API_BASE_URL': os.environ['MINIPROGRAM_API_BASE_URL'],
+              'PUBLIC_BASE_URL': 'https://' + os.environ['PUBLIC_API_HOST'], 'DEPLOY_CHECK_PHASE': 'prepublish',
+              'REQUIRE_EXTERNAL_TESTS': '1',
+              'RELEASE_SMOKE_CREDENTIAL_ID': smoke['credentialId'],
+              'RELEASE_SMOKE_ACCOUNT_ID': smoke['accountId'],
+              'RELEASE_SMOKE_ISSUED_AT': smoke['issuedAt'],
+              'RELEASE_SMOKE_EXPIRES_AT': smoke['expiresAt'],
+              'RELEASE_SMOKE_PASSWORD_SHA256': smoke['passwordSha256'],
+              'RELEASE_SMOKE_CONTRACT_SHA256': smoke['contractSha256'],
+          }
+          for key, value in values.items():
+              if '\n' in value or '\r' in value or '\0' in value:
+                  raise SystemExit(f'Runtime value {key} contains a forbidden control character')
+          (root / 'runtime.env').write_text(''.join(f'{key}={value}\n' for key, value in values.items()), encoding='utf-8')
+          for path in root.iterdir():
+              path.chmod(0o600)
+          PY
+          echo "RELEASE_RUNTIME_DIR=$release_dir" >> "$GITHUB_ENV"
+          echo "RELEASE_SMOKE_CREDENTIAL_FILE=$release_dir/release-smoke-credential.json" >> "$GITHUB_ENV"
+
+      - name: Apply forward-only PostgreSQL migrations without importing historical data
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network host \
+            --user "$(id -u):$(id -g)" \
+            --env-file "$RELEASE_RUNTIME_DIR/runtime.env" \
+            --volume "$RELEASE_RUNTIME_DIR:/run/release" \
+             "$IMMUTABLE_RELEASE_IMAGE" \
+             node src/db/migrate.js
+
+      - name: Execute database, Redis, COS, ClamAV and strict sample-only gates in the exact image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network host \
+            --user "$(id -u):$(id -g)" \
+            --env-file "$RELEASE_RUNTIME_DIR/runtime.env" \
+            --volume "$RELEASE_RUNTIME_DIR:/run/release" \
+            "$IMMUTABLE_RELEASE_IMAGE" \
+            node src/ops/deploy-check.js
+
+      - name: Deploy the immutable digest and version-bound environment as a zero-traffic CloudBase canary
+        id: cloud
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$RELEASE_RUNTIME_DIR/cloudbase-release-state.json"
+          node deploy/cloudbase-release/index.js deploy \
+            --state="$state" \
+            --runtime-env-file="$RELEASE_RUNTIME_DIR/runtime.env"
+          candidate_version="$(jq -er '.candidateVersion' "$state")"
+          candidate_origin="$(jq -er '.candidateOrigin' "$state")"
+          runtime_env_sha256="$(jq -er '.runtimeEnvSha256' "$state")"
+          release_state_sha256="$(sha256sum "$state" | awk '{print $1}')"
+          [[ "$runtime_env_sha256" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$release_state_sha256" =~ ^[a-f0-9]{64}$ ]]
+          echo "candidate_version=$candidate_version" >> "$GITHUB_OUTPUT"
+          echo "candidate_origin=$candidate_origin" >> "$GITHUB_OUTPUT"
+          echo "runtime_env_sha256=$runtime_env_sha256" >> "$GITHUB_OUTPUT"
+          echo "release_state_sha256=$release_state_sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the version-specific candidate health after control-plane digest validation
+        shell: bash
+        env:
+          EXPECTED_IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+          CANDIDATE_ORIGIN: ${{ steps.cloud.outputs.candidate_origin }}
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/candidate-ready.json"
+          export CANDIDATE_READY_BODY="$body"
+          python3 - <<'PY'
+          import os
+          from urllib.request import Request, urlopen
+
+          request = Request(
+              os.environ['CANDIDATE_ORIGIN'].rstrip('/') + '/health',
+              headers={
+                  'Authorization': os.environ['CANDIDATE_GATEWAY_AUTHORIZATION'],
+                  'Host': os.environ['ADMIN_HOST'],
+                  'User-Agent': 'sample-only-release/1',
+              },
+          )
+          with urlopen(request, timeout=30) as response:
+              if response.status != 200:
+                  raise SystemExit('Candidate readiness returned a non-200 response')
+              open(os.environ['CANDIDATE_READY_BODY'], 'wb').write(response.read(1024 * 1024))
+          PY
+          jq -e --arg digest "$EXPECTED_IMAGE_DIGEST" \
+            '.ok == true and .probe == "readiness" and .modes.product == "sample_only" and .deployment.imageDigest == $digest' \
+            "$body" >/dev/null
+
+      - name: Prove the zero-traffic gateway preserves the admin cookie and CSRF contract
+        working-directory: server
+        env:
+          CANDIDATE_ORIGIN: ${{ steps.cloud.outputs.candidate_origin }}
+          GATEWAY_SMOKE_REPORT_FILE: ${{ runner.temp }}/sample-only-release/candidate-gateway-smoke.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ADMIN_SMOKE_BASE_URL="$CANDIDATE_ORIGIN"
+          export RELEASE_SMOKE_ACCOUNT_ID="$(jq -er '.accountId' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          export RELEASE_SMOKE_PASSWORD="$(jq -er '.password' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          npm run smoke:admin-gateway
+
+      - name: Upload the sanitized zero-traffic gateway smoke evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-only-candidate-gateway-smoke-${{ github.sha }}
+          path: ${{ runner.temp }}/sample-only-release/candidate-gateway-smoke.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload the sanitized zero-traffic release state
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudbase-release-state-${{ github.sha }}
+          path: ${{ runner.temp }}/sample-only-release/cloudbase-release-state.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload the audited mini-program staging package
+        uses: actions/upload-artifact@v4
+        with:
+          name: miniprogram-sample-only-${{ github.sha }}
+          path: ${{ env.MINIPROGRAM_OUTPUT_DIR }}
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Record the zero-traffic release result
+        shell: bash
+        env:
+          RELEASE_COMMIT: ${{ github.sha }}
+          RELEASE_IMAGE: ${{ steps.image.outputs.immutable_image }}
+          RELEASE_CANDIDATE_VERSION: ${{ steps.cloud.outputs.candidate_version }}
+          RELEASE_ENV_SHA256: ${{ steps.cloud.outputs.runtime_env_sha256 }}
+        run: |
+          {
+            echo '### Sample-only zero-traffic candidate'
+            echo
+            echo "- Commit: \`$RELEASE_COMMIT\`"
+            echo "- Image: \`$RELEASE_IMAGE\`"
+            echo "- Candidate version: \`$RELEASE_CANDIDATE_VERSION\`"
+            echo "- Version environment SHA-256: \`$RELEASE_ENV_SHA256\`"
+            echo '- Traffic: stable 100%, canary 0%'
+            echo '- Next gate: production-sample-only-promotion approval'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove short-lived credentials and downloaded evidence
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "${LOCAL_RELEASE_IMAGE:-}" ]]; then docker image rm --force "$LOCAL_RELEASE_IMAGE" || true; fi
+          if [[ -n "${IMMUTABLE_RELEASE_IMAGE:-}" ]]; then docker image rm --force "$IMMUTABLE_RELEASE_IMAGE" || true; fi
+          rm -rf "$RUNNER_TEMP/sample-only-release" \
+                 "$RUNNER_TEMP/sample-only-docker-config" \
+                 "$RUNNER_TEMP/sample-only-production-evidence.tar.gz" \
+                 "$RUNNER_TEMP/candidate-ready.json" \
+                 "$GITHUB_WORKSPACE/server/production-evidence" \
+                 "$GITHUB_WORKSPACE/dist/miniprogram-sample-only" \
+                 "$GITHUB_WORKSPACE/server/public/issuer-app" \
+                 "$GITHUB_WORKSPACE/deploy/cloudbase-release/node_modules"
+
+  promote:
+    name: reverify and promote the approved candidate
+    needs: candidate
+    runs-on: [self-hosted, linux, sample-only-release, cloudbase-vpc]
+    environment: production-sample-only-promotion
+    # Promotion and the fail-closed rollback each have a 15-minute control-plane timeout.
+    timeout-minutes: 45
+    env:
+      PUBLIC_API_HOST: ${{ vars.PUBLIC_API_HOST }}
+      ADMIN_HOST: ${{ vars.ADMIN_HOST }}
+      CLOUDBASE_ENV_ID: ${{ vars.CLOUDBASE_ENV_ID }}
+      CLOUDBASE_SERVICE_NAME: ${{ vars.CLOUDBASE_SERVICE_NAME }}
+      CLOUDBASE_CANDIDATE_ORIGIN_TEMPLATE: ${{ vars.CLOUDBASE_CANDIDATE_ORIGIN_TEMPLATE }}
+      CLOUDBASE_CANDIDATE_HOST_SUFFIX: ${{ vars.CLOUDBASE_CANDIDATE_HOST_SUFFIX }}
+      TENCENTCLOUD_REGION: ap-shanghai
+      CANDIDATE_ORIGIN: ${{ needs.candidate.outputs.candidate_origin }}
+      CANDIDATE_GATEWAY_AUTHORIZATION: ${{ secrets.CANDIDATE_GATEWAY_AUTHORIZATION }}
+      RELEASE_SMOKE_MASTER_KEY: ${{ secrets.RELEASE_SMOKE_MASTER_KEY }}
+      TENCENT_SECRET_ID: ${{ secrets.TENCENT_SECRET_ID }}
+      TENCENT_SECRET_KEY: ${{ secrets.TENCENT_SECRET_KEY }}
+      TENCENT_SECURITY_TOKEN: ${{ secrets.TENCENT_SECURITY_TOKEN }}
+      EXPECTED_IMAGE_DIGEST: ${{ needs.candidate.outputs.image_digest }}
+      EXPECTED_CANDIDATE_VERSION: ${{ needs.candidate.outputs.candidate_version }}
+      EXPECTED_RUNTIME_ENV_SHA256: ${{ needs.candidate.outputs.runtime_env_sha256 }}
+      EXPECTED_RELEASE_STATE_SHA256: ${{ needs.candidate.outputs.release_state_sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: deploy/cloudbase-release/package-lock.json
+
+      - name: Download and authenticate the zero-traffic release state
+        uses: actions/download-artifact@v4
+        with:
+          name: cloudbase-release-state-${{ github.sha }}
+          path: ${{ runner.temp }}/cloudbase-release-state
+
+      - name: Validate the release state and install the locked Tencent Cloud client
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(PUBLIC_API_HOST ADMIN_HOST CLOUDBASE_ENV_ID CLOUDBASE_SERVICE_NAME CLOUDBASE_CANDIDATE_ORIGIN_TEMPLATE CLOUDBASE_CANDIDATE_HOST_SUFFIX TENCENTCLOUD_REGION CANDIDATE_ORIGIN CANDIDATE_GATEWAY_AUTHORIZATION RELEASE_SMOKE_MASTER_KEY TENCENT_SECRET_ID TENCENT_SECRET_KEY TENCENT_SECURITY_TOKEN EXPECTED_IMAGE_DIGEST EXPECTED_CANDIDATE_VERSION EXPECTED_RUNTIME_ENV_SHA256 EXPECTED_RELEASE_STATE_SHA256)
+          for name in "${required[@]}"; do
+            [[ -n "${!name:-}" ]] || { echo "Missing promotion configuration: $name" >&2; exit 1; }
+          done
+          state="$RUNNER_TEMP/cloudbase-release-state/cloudbase-release-state.json"
+          actual="$(sha256sum "$state" | awk '{print $1}')"
+          [[ "$actual" == "$EXPECTED_RELEASE_STATE_SHA256" ]] || { echo 'Release state SHA-256 mismatch.' >&2; exit 1; }
+          jq -e \
+            --arg digest "$EXPECTED_IMAGE_DIGEST" \
+            --arg version "$EXPECTED_CANDIDATE_VERSION" \
+            --arg env_hash "$EXPECTED_RUNTIME_ENV_SHA256" \
+            --arg origin "$CANDIDATE_ORIGIN" \
+            '.schemaVersion == 1 and .artifactClass == "sample_only_cloudbase_release" and .imageDigest == $digest and .candidateVersion == $version and .candidateOrigin == $origin and .runtimeEnvSha256 == $env_hash and .candidateFlow == 0 and .stableFlow == 100' \
+            "$state" >/dev/null
+          echo "CLOUDBASE_RELEASE_STATE=$state" >> "$GITHUB_ENV"
+          npm ci --prefix deploy/cloudbase-release --ignore-scripts --no-audit --no-fund
+          npm test --prefix deploy/cloudbase-release
+          export RELEASE_SMOKE_CREDENTIAL_FILE="$RUNNER_TEMP/release-smoke-credential.json"
+          node - <<'NODE'
+          const crypto = require('node:crypto');
+          const fs = require('node:fs');
+
+          const masterHex = String(process.env.RELEASE_SMOKE_MASTER_KEY || '').trim();
+          if (!/^[a-f0-9]{64}$/i.test(masterHex)) throw new Error('Release smoke master key is invalid');
+          const state = JSON.parse(fs.readFileSync(process.env.CLOUDBASE_RELEASE_STATE, 'utf8'));
+          const contract = state.releaseSmokeCredential || {};
+          const ordered = {
+            accountId: contract.accountId,
+            credentialId: contract.credentialId,
+            expiresAt: contract.expiresAt,
+            issuedAt: contract.issuedAt,
+            passwordSha256: contract.passwordSha256,
+          };
+          if (Date.parse(ordered.expiresAt) <= Date.now()) throw new Error('Release smoke credential expired before promotion');
+          const password = crypto.createHmac('sha256', Buffer.from(masterHex, 'hex'))
+            .update([ordered.credentialId, ordered.accountId, ordered.issuedAt, ordered.expiresAt].join('\0'))
+            .digest('base64url');
+          const passwordSha256 = crypto.createHash('sha256').update(password).digest('hex');
+          const contractSha256 = crypto.createHash('sha256').update(JSON.stringify(ordered)).digest('hex');
+          if (passwordSha256 !== ordered.passwordSha256 || contractSha256 !== contract.contractSha256) {
+            throw new Error('Release smoke credential is not bound to the authenticated release state');
+          }
+          fs.writeFileSync(process.env.RELEASE_SMOKE_CREDENTIAL_FILE, JSON.stringify({
+            accountId: ordered.accountId,
+            password,
+          }), { mode: 0o600, flag: 'wx' });
+          NODE
+          echo "RELEASE_SMOKE_CREDENTIAL_FILE=$RELEASE_SMOKE_CREDENTIAL_FILE" >> "$GITHUB_ENV"
+
+      - name: Reverify the exact candidate before promotion
+        shell: bash
+        run: |
+          set -euo pipefail
+          node deploy/cloudbase-release/index.js verify --state="$CLOUDBASE_RELEASE_STATE"
+          body="$RUNNER_TEMP/candidate-ready.json"
+          export READY_BODY="$body"
+          python3 - <<'PY'
+          import os
+          from urllib.request import Request, urlopen
+
+          request = Request(
+              os.environ['CANDIDATE_ORIGIN'].rstrip('/') + '/health',
+              headers={
+                  'Authorization': os.environ['CANDIDATE_GATEWAY_AUTHORIZATION'],
+                  'Host': os.environ['ADMIN_HOST'],
+                  'User-Agent': 'sample-only-release/1',
+              },
+          )
+          with urlopen(request, timeout=30) as response:
+              payload = response.read(1024 * 1024 + 1)
+              if response.status != 200 or len(payload) > 1024 * 1024:
+                  raise SystemExit('Candidate readiness response is invalid')
+              open(os.environ['READY_BODY'], 'wb').write(payload)
+          PY
+          jq -e --arg digest "$EXPECTED_IMAGE_DIGEST" \
+            '.ok == true and .probe == "readiness" and .modes.product == "sample_only" and .deployment.imageDigest == $digest' \
+            "$body" >/dev/null
+          export ADMIN_SMOKE_BASE_URL="$CANDIDATE_ORIGIN"
+          export RELEASE_SMOKE_ACCOUNT_ID="$(jq -er '.accountId' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          export RELEASE_SMOKE_PASSWORD="$(jq -er '.password' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          export GATEWAY_SMOKE_REPORT_FILE="$RUNNER_TEMP/promotion-candidate-gateway-smoke.json"
+          node server/scripts/smoke-admin-cookie-csrf.js
+
+      - name: Recheck and promote through the official TCBR gray-release API
+        shell: bash
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/candidate-ready-immediate.json"
+          export READY_BODY="$body"
+          python3 - <<'PY'
+          import os
+          from urllib.request import Request, urlopen
+
+          request = Request(
+              os.environ['CANDIDATE_ORIGIN'].rstrip('/') + '/health',
+              headers={
+                  'Authorization': os.environ['CANDIDATE_GATEWAY_AUTHORIZATION'],
+                  'Host': os.environ['ADMIN_HOST'],
+                  'User-Agent': 'sample-only-release/1',
+              },
+          )
+          with urlopen(request, timeout=30) as response:
+              payload = response.read(1024 * 1024 + 1)
+              if response.status != 200 or len(payload) > 1024 * 1024:
+                  raise SystemExit('Candidate readiness response is invalid')
+              open(os.environ['READY_BODY'], 'wb').write(payload)
+          PY
+          jq -e --arg digest "$EXPECTED_IMAGE_DIGEST" \
+            '.ok == true and .probe == "readiness" and .modes.product == "sample_only" and .deployment.imageDigest == $digest' \
+            "$body" >/dev/null
+          node deploy/cloudbase-release/index.js promote --state="$CLOUDBASE_RELEASE_STATE"
+
+      - name: Verify public and admin routes or roll back and prove the previous stable version owns 100 percent traffic
+        shell: bash
+        run: |
+          set -euo pipefail
+          rollback_and_verify() {
+            echo 'Post-promotion verification failed; restoring the previous stable version.' >&2
+            if ! node deploy/cloudbase-release/index.js rollback --state="$CLOUDBASE_RELEASE_STATE"; then
+              echo 'CRITICAL: automatic CloudBase rollback failed; keep the release incident open.' >&2
+              return 1
+            fi
+            if ! node deploy/cloudbase-release/index.js verify-rollback --state="$CLOUDBASE_RELEASE_STATE"; then
+              echo 'CRITICAL: rollback completed but the previous stable image at 100% could not be independently proven.' >&2
+              return 1
+            fi
+            echo 'Rollback verified: the exact previous stable image owns 100% traffic and the candidate owns 0%.' >&2
+          }
+
+          body="$RUNNER_TEMP/public-ready.json"
+          ok=0
+          for _ in 1 2 3 4 5; do
+            export READY_BODY="$body"
+            if python3 - <<'PY'
+          import os
+          from urllib.request import Request, urlopen
+
+          request = Request(
+              'https://' + os.environ['PUBLIC_API_HOST'] + '/health',
+              headers={
+                  'User-Agent': 'sample-only-release/1',
+              },
+          )
+          with urlopen(request, timeout=30) as response:
+              payload = response.read(1024 * 1024 + 1)
+              if response.status != 200 or len(payload) > 1024 * 1024:
+                  raise SystemExit('Public readiness response is invalid')
+              open(os.environ['READY_BODY'], 'wb').write(payload)
+          PY
+            then
+              if jq -e --arg digest "$EXPECTED_IMAGE_DIGEST" \
+                '.ok == true and .probe == "readiness" and .modes.product == "sample_only" and .deployment.imageDigest == $digest' \
+                "$body" >/dev/null; then
+                ok=1
+                break
+              fi
+            fi
+            sleep 5
+          done
+          if [[ "$ok" != 1 ]]; then
+            echo 'Promoted public health never reached sample-only readiness.' >&2
+            rollback_and_verify || exit 2
+            exit 1
+          fi
+          smoke_account="$(jq -er '.accountId' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          smoke_password="$(jq -er '.password' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          if ! ADMIN_SMOKE_BASE_URL="https://$ADMIN_HOST" \
+              RELEASE_SMOKE_ACCOUNT_ID="$smoke_account" \
+              RELEASE_SMOKE_PASSWORD="$smoke_password" \
+              GATEWAY_SMOKE_REPORT_FILE="$RUNNER_TEMP/promoted-gateway-smoke.json" \
+              node server/scripts/smoke-admin-cookie-csrf.js; then
+            echo 'Promoted admin cookie, Origin, or CSRF gateway verification failed.' >&2
+            rollback_and_verify || exit 2
+            exit 1
+          fi
+
+      - name: Upload the sanitized promotion gateway smoke evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-only-promotion-gateway-smoke-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/promotion-candidate-gateway-smoke.json
+            ${{ runner.temp }}/promoted-gateway-smoke.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload the final promotion or rollback state
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudbase-release-final-state-${{ github.sha }}
+          path: ${{ runner.temp }}/cloudbase-release-state/cloudbase-release-state.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove temporary release material
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/cloudbase-release-state" \
+                 "$RUNNER_TEMP/candidate-ready.json" \
+                 "$RUNNER_TEMP/candidate-ready-immediate.json" \
+                 "$RUNNER_TEMP/public-ready.json" \
+                 "$RUNNER_TEMP/promotion-candidate-gateway-smoke.json" \
+                 "$RUNNER_TEMP/promoted-gateway-smoke.json" \
+                 "$RUNNER_TEMP/release-smoke-credential.json" \
+                 "$GITHUB_WORKSPACE/deploy/cloudbase-release/node_modules"

@@ -1,4 +1,5 @@
 const path = require('node:path');
+const nodeEnv = process.env.NODE_ENV || 'development';
 
 function numberFromEnv(name, fallback) {
   const value = Number(process.env[name]);
@@ -6,11 +7,15 @@ function numberFromEnv(name, fallback) {
 }
 
 module.exports = {
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
+  deploymentTarget: process.env.DEPLOYMENT_TARGET || 'self_hosted',
+  productMode: process.env.PRODUCT_MODE || (nodeEnv === 'production' ? '' : 'full'),
   host: process.env.HOST || '0.0.0.0',
   port: numberFromEnv('PORT', 8787),
-  adminKey: process.env.ADMIN_KEY || 'demo-admin-key',
+  adminKey: process.env.ADMIN_KEY || (['production', 'staging'].includes(nodeEnv) ? '' : 'demo-admin-key'),
   authMode: process.env.AUTH_MODE || 'demo',
+  demoSharedAccountId: process.env.DEMO_SHARED_ACCOUNT_ID || 'demo_shared_pilot',
+  demoSharedTenantId: process.env.DEMO_SHARED_TENANT_ID || 'default',
   wechatAppId: process.env.WECHAT_APP_ID || '',
   wechatAppSecret: process.env.WECHAT_APP_SECRET || '',
   sessionTtlMs: numberFromEnv('SESSION_TTL_MS', 7 * 24 * 60 * 60 * 1000),
@@ -31,7 +36,11 @@ module.exports = {
   runtimeLockFile: process.env.RUNTIME_LOCK_FILE || path.join(__dirname, '..', 'data', 'server.lock'),
   backupDir: process.env.BACKUP_DIR || path.join(__dirname, '..', 'backups'),
   databaseUrl: process.env.DATABASE_URL || '',
+  coreStoreMode: process.env.CORE_STORE_MODE || 'shadow',
+  hotStoreMode: process.env.HOT_STORE_MODE || 'legacy',
+  postgresPoolMax: numberFromEnv('POSTGRES_POOL_MAX', 10),
   redisUrl: process.env.REDIS_URL || '',
+  redisCaFile: process.env.REDIS_CA_FILE || '',
   fileStorageProvider: process.env.FILE_STORAGE_PROVIDER || (process.env.OBJECT_STORAGE_BUCKET ? 's3' : 'local'),
   localStorageDir: process.env.LOCAL_STORAGE_DIR || process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'objects'),
   objectStorageBucket: process.env.OBJECT_STORAGE_BUCKET || process.env.S3_BUCKET || '',
@@ -40,12 +49,15 @@ module.exports = {
   s3Region: process.env.S3_REGION || '',
   s3AccessKeyId: process.env.S3_ACCESS_KEY_ID || '',
   s3SecretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
+  s3ForcePathStyle: process.env.S3_FORCE_PATH_STYLE !== '0',
+  s3ServerSideEncryption: process.env.S3_SERVER_SIDE_ENCRYPTION || '',
   uploadDir: process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'uploads'),
   maxAttachmentBytes: numberFromEnv('MAX_ATTACHMENT_BYTES', 5 * 1024 * 1024),
   fileScanMode: process.env.FILE_SCAN_MODE || (
     ['production', 'staging'].includes(process.env.NODE_ENV || '') ? 'required' : 'disabled'
   ),
   clamAvUrl: process.env.CLAMAV_URL || '',
+  clamAvTimeoutMs: numberFromEnv('CLAMAV_TIMEOUT_MS', 10000),
   fileRetentionDays: numberFromEnv('FILE_RETENTION_DAYS', 3650),
   alertWebhookUrl: process.env.ALERT_WEBHOOK_URL || '',
   logDir: process.env.LOG_DIR || path.join(__dirname, '..', 'logs'),
@@ -68,10 +80,10 @@ module.exports = {
   wecomSecret: process.env.WECOM_SECRET || '',
   wecomOwnerUserId: process.env.WECOM_OWNER_USERID || '',
   publicBaseUrl: process.env.PUBLIC_BASE_URL || '',
-  automationAgentToken: process.env.AGENT_TOKEN || 'local-vm-agent-token',
+  automationAgentToken: process.env.AGENT_TOKEN || (['production', 'staging'].includes(nodeEnv) ? '' : 'local-vm-agent-token'),
   automationApprovalTtlMs: numberFromEnv('AUTOMATION_APPROVAL_TTL_MS', 10 * 60 * 1000),
   automationDefaultRegion: process.env.TAX_PORTAL_REGION || 'jiangsu-suzhou',
-  vmProvider: process.env.VM_PROVIDER || 'hyperv',
+  vmProvider: process.env.VM_PROVIDER || (process.env.NODE_ENV === 'production' ? 'agent' : 'hyperv'),
   vmBaseVhdPath: process.env.VM_BASE_VHD_PATH || '',
   vmSwitchName: process.env.VM_SWITCH_NAME || '',
   vmPoolSize: numberFromEnv('VM_POOL_SIZE', 2),
@@ -80,5 +92,9 @@ module.exports = {
   vmProvisionEnabled: process.env.VM_PROVISION_ENABLED === '1',
   rpaMode: process.env.RPA_MODE || 'precheck_only',
   realTaxSubmitEnabled: process.env.REAL_TAX_SUBMIT_ENABLED === '1',
+  taxControlReportEnabled: process.env.TAX_CONTROL_REPORT_ENABLED === '1',
+  taxControlReportCommand: process.env.TAX_CONTROL_REPORT_COMMAND || '',
+  taxControlReportArgs: process.env.TAX_CONTROL_REPORT_ARGS || '',
+  taxControlReportTimeoutMs: numberFromEnv('TAX_CONTROL_REPORT_TIMEOUT_MS', 120000),
   automationTestBypassOwnerApproval: process.env.AUTOMATION_TEST_BYPASS_OWNER_APPROVAL === '1'
 };

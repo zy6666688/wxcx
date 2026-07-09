@@ -10,6 +10,7 @@ const { searchCompanies: searchQcc } = require('./qcc-provider');
 const { readStore, updateStore } = require('./store');
 const { isStrongCompanyMatch } = require('../../utils/company-name-match');
 const { formatErrorMessage } = require('../../utils/error-message');
+const config = require('./config');
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -80,6 +81,11 @@ async function searchCompanies(accountId, tenantId, rawKeyword) {
   await recordSearch(accountId);
 
   const historicalResults = await searchHistory(tenantId, keyword);
+  if (config.companyProvider === 'disabled') {
+    const quota = await getQuota(accountId);
+    await addLog({ accountId, tenantId, keyword, source: 'history', resultCount: historicalResults.length });
+    return { results: historicalResults, source: 'history', quota, externalProvider: 'disabled' };
+  }
   if (historicalResults.some((company) => isStrongCompanyMatch(company, keyword))) {
     const quota = await getQuota(accountId);
     await addLog({ accountId, keyword, source: 'history', resultCount: historicalResults.length });

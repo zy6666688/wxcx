@@ -2,12 +2,12 @@ const assert = require('node:assert/strict');
 const { calculateInvoice, convertItemsPriceMode } = require('../../utils/invoice-calculator');
 const { auditInvoice } = require('../../utils/invoice-quality');
 const { getScenarioDefaultFields, missingScenarioFields, resolveInvoiceTypeByMode } = require('../../utils/business-scenario-config');
-const { resolveTaxPolicy } = require('../../utils/tax-policy');
+const { applyTaxPolicyToItems, resolveTaxPolicy } = require('../../utils/tax-policy');
 const { buildInvoicePolicyChecks } = require('../src/invoice-policy-service');
 
 function buildInvoice(overrides = {}) {
   const items = overrides.items || [{
-    name: '*现代服务*咨询服务费',
+    name: '*生产生活服务*咨询服务费',
     unit: '项',
     quantity: '1',
     unitPrice: '1000',
@@ -50,7 +50,7 @@ assert.deepEqual(valid.errors, []);
 assert.deepEqual(valid.warnings, []);
 
 const includedCalculation = calculateInvoice([{
-  name: '*现代服务*咨询服务费',
+  name: '*生产生活服务*咨询服务费',
   unit: '项',
   quantity: '1',
   unitPrice: '1060',
@@ -62,7 +62,7 @@ assert.equal(includedCalculation.amountWithTax, '1060.00');
 assert.equal(includedCalculation.items[0].standardUnitPrice, '1000.00');
 
 const excludedCalculation = calculateInvoice([{
-  name: '*现代服务*咨询服务费',
+  name: '*生产生活服务*咨询服务费',
   unit: '项',
   quantity: '1',
   unitPrice: '1000',
@@ -107,14 +107,14 @@ const risky = auditInvoice(buildInvoice({
     amount: '1000.00'
   }]
 }));
-assert.equal(risky.errors.length, 0);
+assert.ok(risky.errors.some((message) => message.includes('官方税收分类')));
 assert.ok(risky.warnings.some((message) => message.includes('税收分类')));
-assert.ok(risky.warnings.some((message) => message.includes('编码或会计科目')));
+assert.ok(risky.warnings.some((message) => message.includes('可选会计科目')));
 assert.ok(risky.warnings.some((message) => message.includes('专用发票')));
 
 const invalid = auditInvoice(buildInvoice({
   items: [{
-    name: '*现代服务*异常项目',
+    name: '*生产生活服务*异常项目',
     unit: '项',
     quantity: '1.1234567',
     unitPrice: '100000001',
@@ -133,7 +133,7 @@ assert.ok(invalid.errors.some((message) => message.includes('金额异常')));
 
 const rangeRateInvoice = buildInvoice({
   items: [{
-    name: '*现代服务*范围税率',
+    name: '*生产生活服务*范围税率',
     unit: '项',
     quantity: '1',
     unitPrice: '1000',
@@ -153,6 +153,23 @@ assert.equal(generalConstruction.defaultTaxRate, '9%');
 assert.equal(generalConstruction.taxRateLocked, true);
 assert.ok(generalConstruction.source.some((item) => item.includes('建筑服务')));
 assert.ok(generalConstruction.source.every((item) => !/^https?:\/\//.test(item)));
+assert.ok(generalConstruction.sourceIds.includes('latest_vat_rate_table_2026'));
+assert.ok(generalConstruction.sourceDetails.every((source) => source.issuer && source.verifiedAt));
+
+const generalServicePolicy = resolveTaxPolicy({
+  sellerTaxpayerType: 'general',
+  businessScenario: 'normal',
+  taxMethod: 'general',
+  itemName: '*service*consulting',
+  date: '2026-06-25'
+});
+assert.equal(generalServicePolicy.defaultTaxRate, '6%');
+assert.ok(generalServicePolicy.allowedTaxRates.includes('9%'));
+assert.ok(generalServicePolicy.allowedTaxRates.includes('13%'));
+assert.equal(applyTaxPolicyToItems([{
+  name: '*service*transport-confirmed',
+  taxRate: '9%'
+}], generalServicePolicy)[0].taxRate, '9%');
 
 const customRulePolicy = resolveTaxPolicy({
   sellerTaxpayerType: 'general',
@@ -174,14 +191,15 @@ const customRulePolicy = resolveTaxPolicy({
 });
 assert.equal(customRulePolicy.defaultTaxRate, '8%');
 assert.equal(customRulePolicy.ruleId, 'test-construction-override');
+assert.deepEqual(customRulePolicy.allowedTaxRates, ['8%']);
 
 const scopedPolicy = resolveTaxPolicy({
   sellerTaxpayerType: 'general',
   businessScenario: 'normal',
   taxMethod: 'general',
-  sellerIndustry: '现代服务',
+  sellerIndustry: '生产生活服务',
   taxRegion: '江苏省苏州市',
-  itemName: '*现代服务*行业地区测试服务费',
+  itemName: '*生产生活服务*行业地区测试服务费',
   date: '2026-06-25',
   policyRules: [{
     id: 'test-scoped-policy',
@@ -189,7 +207,7 @@ const scopedPolicy = resolveTaxPolicy({
     effectiveEnd: '2026-12-31',
     taxpayerType: 'general',
     taxMethod: 'general',
-    industryScope: '现代服务',
+    industryScope: '生产生活服务',
     regionScope: '江苏',
     businessScenario: 'normal',
     defaultTaxRate: '5%',
@@ -225,7 +243,7 @@ const scopedFallback = resolveTaxPolicy({
     effectiveEnd: '2026-12-31',
     taxpayerType: 'general',
     taxMethod: 'general',
-    industryScope: '现代服务',
+    industryScope: '生产生活服务',
     regionScope: '江苏',
     businessScenario: 'normal',
     defaultTaxRate: '5%',
@@ -263,6 +281,8 @@ const smallScaleNormal = resolveTaxPolicy({
   date: '2026-06-25'
 });
 assert.equal(smallScaleNormal.defaultTaxRate, '1%');
+assert.ok(smallScaleNormal.allowedTaxRates.includes('0%'));
+assert.ok(smallScaleNormal.sourceIds.includes('cn_vat_transition_2026'));
 
 const smallScaleAfterTransition = resolveTaxPolicy({
   sellerTaxpayerType: 'small_scale',
@@ -293,8 +313,31 @@ const smallScaleLeasePolicy = resolveTaxPolicy({
   businessScenario: '不动产租赁',
   date: '2026-06-25'
 });
+assert.equal(smallScaleLeasePolicy.version, 'cn-vat-2026-02');
 assert.equal(smallScaleLeasePolicy.defaultTaxRate, '3%');
+assert.deepEqual(smallScaleLeasePolicy.allowedTaxRates, ['3%']);
 assert.equal(smallScaleLeasePolicy.requiresIssuerConfirmation, true);
+assert.equal(smallScaleLeasePolicy.verificationStatus, 'conflict');
+
+const smallScaleAgriculturalPolicy = resolveTaxPolicy({
+  sellerTaxpayerType: 'small_scale',
+  businessScenario: 'self_produced_agricultural_sale',
+  date: '2026-06-25'
+});
+assert.equal(smallScaleAgriculturalPolicy.defaultTaxRate, '0%');
+assert.ok(smallScaleAgriculturalPolicy.allowedTaxRates.includes('1%'));
+assert.equal(applyTaxPolicyToItems([{
+  name: '*农产品*自产农产品销售',
+  taxRate: '0%'
+}], smallScaleAgriculturalPolicy)[0].taxTreatmentCode, 'exempt');
+
+const smallScaleUsedVehiclePolicy = resolveTaxPolicy({
+  sellerTaxpayerType: 'small_scale',
+  businessScenario: 'used_vehicle',
+  date: '2026-06-25'
+});
+assert.equal(smallScaleUsedVehiclePolicy.defaultTaxRate, '0.5%');
+assert.ok(smallScaleUsedVehiclePolicy.allowedTaxRates.includes('2%'));
 
 const missingConstruction = missingScenarioFields('建筑服务', {});
 assert.ok(missingConstruction.some((field) => field.label === '建筑服务发生地'));
@@ -346,6 +389,13 @@ const agriculturalChecks = buildInvoicePolicyChecks(buildInvoice({
   }
 }), {});
 assert.equal(agriculturalChecks.find((item) => item.key === 'agricultural_amount_match').status, 'warning');
+const switchedTaxRateChecks = buildInvoicePolicyChecks(buildInvoice({
+  items: [{
+    ...buildInvoice().items[0],
+    taxRate: '9%'
+  }]
+}), {});
+assert.equal(switchedTaxRateChecks.find((item) => item.key === 'tax_policy').status, 'warning');
 assert.equal(resolveInvoiceTypeByMode('paper', 'normal'), '增值税普通发票');
 
 console.log('样票质量测试通过：关键错误可阻断，资料风险可提示。');

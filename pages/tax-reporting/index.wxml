@@ -1,0 +1,86 @@
+<view class="ops-page">
+  <view class="nav">
+    <view class="back" bindtap="goBack">‹</view>
+    <view class="title">抄报管理</view>
+    <view class="spacer"></view>
+  </view>
+
+  <view class="hero">
+    <view>
+      <view class="eyebrow">抄报台账</view>
+      <view class="hero-title">抄报清卡、汇总统计与税控盘留痕</view>
+      <view class="hero-sub">{{bridge.configured ? '真实设备桥已配置，执行结果以税局返回为准' : '设备桥未配置，当前仅支持人工登记'}}</view>
+    </view>
+    <button class="hero-auto" disabled="{{!bridge.configured || autoRunning}}" loading="{{autoRunning}}" bindtap="runAutoReport">{{bridge.configured ? '自动抄报' : '未配置'}}</button>
+  </view>
+
+  <view class="summary-grid">
+    <view class="summary-card">
+      <view class="summary-num">{{summary.currentPeriod}}</view>
+      <view class="summary-label">当前税期</view>
+    </view>
+    <view class="summary-card">
+      <view class="summary-num">{{summary.currentPeriodCount || 0}}</view>
+      <view class="summary-label">本期记录</view>
+    </view>
+  </view>
+
+  <view class="list">
+    <view class="section-title">抄报管理</view>
+    <view wx:for="{{actions}}" wx:key="key" class="row" data-item="{{item}}" bindtap="openEditor">
+      <view>
+        <view class="name">{{item.title}}</view>
+        <view class="text">{{item.desc}} · {{summary.byType[item.key] || 0}} 条</view>
+      </view>
+      <view class="arrow">›</view>
+    </view>
+  </view>
+  <view class="ledger section">
+    <view class="section-title">最新记录</view>
+    <view wx:if="{{loading}}" class="empty">加载中...</view>
+    <view wx:elif="{{!records.length}}" class="empty">暂无抄报记录</view>
+    <block wx:else>
+      <view wx:for="{{records}}" wx:key="id" class="ledger-card">
+        <view class="ledger-head">
+          <text>{{item.period}} · {{item.type}}</text>
+          <text>{{item.status}}</text>
+        </view>
+        <view class="ledger-main">{{item.reason}}</view>
+        <view class="ledger-meta">{{item.operator}} · {{item.createdAt}}</view>
+      </view>
+    </block>
+  </view>
+
+  <view wx:if="{{editorVisible}}" class="editor-mask">
+    <view class="editor-panel">
+      <view class="editor-head">
+        <view>{{draft.title}}</view>
+        <text bindtap="closeEditor">×</text>
+      </view>
+      <view class="field">
+        <text>所属期间</text>
+        <input value="{{draft.period}}" placeholder="2026-07" data-field="period" bindinput="updateDraft" />
+      </view>
+      <view class="field">
+        <text>状态</text>
+        <input value="{{draft.status}}" placeholder="recorded / done / warning" data-field="status" bindinput="updateDraft" />
+      </view>
+      <view class="field">
+        <text>经办人</text>
+        <input value="{{draft.operator}}" placeholder="填写经办人" data-field="operator" bindinput="updateDraft" />
+      </view>
+      <view class="field field-textarea">
+        <text>说明</text>
+        <textarea value="{{draft.reason}}" placeholder="例如：清卡完成，截图已留存" data-field="reason" bindinput="updateDraft" />
+      </view>
+      <view class="field field-textarea">
+        <text>明细</text>
+        <textarea value="{{draft.detailText}}" placeholder="锁死日期、汇总金额、税控盘返回信息等" data-field="detailText" bindinput="updateDraft" />
+      </view>
+      <view class="editor-actions">
+        <button bindtap="closeEditor">取消</button>
+        <button class="primary" loading="{{saving}}" bindtap="saveDraft">登记</button>
+      </view>
+    </view>
+  </view>
+</view>

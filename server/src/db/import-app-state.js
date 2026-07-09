@@ -4,7 +4,16 @@ if (!process.env.STORAGE_BACKEND) {
 
 const { importAppState } = require('./storage-admin');
 
-importAppState()
+async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    throw Object.assign(new Error('生产环境禁止导入旧 app_state；生产库只能执行 db:migrate'), {
+      code: 'PRODUCTION_DATA_IMPORT_FORBIDDEN'
+    });
+  }
+  return importAppState();
+}
+
+main()
   .then((result) => {
     console.log(JSON.stringify(result, null, 2));
     if (!result.ok) process.exitCode = 1;

@@ -7,6 +7,7 @@ const path = require('node:path');
 const temporaryDirectory = path.join(os.tmpdir(), `invoice-provider-http-${Date.now()}`);
 process.env.DATA_FILE = path.join(temporaryDirectory, 'store.json');
 process.env.UPLOAD_DIR = path.join(temporaryDirectory, 'uploads');
+process.env.STORAGE_BACKEND = 'json';
 process.env.ADMIN_KEY = 'test-admin-key';
 process.env.COMPANY_PROVIDER = 'demo';
 process.env.OCR_PROVIDER = 'demo';
@@ -106,6 +107,35 @@ async function login(baseUrl, accountId) {
   };
 }
 
+async function saveSellerProfile(baseUrl, headers) {
+  const preferences = await request(baseUrl, '/v1/tenant/preferences', { headers });
+  assert.equal(preferences.response.status, 200);
+  const saved = await request(baseUrl, '/admin/api/tenant/seller-profile', {
+    method: 'PUT',
+    headers: { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      tenantId: preferences.data.account.tenantId,
+      companyName: '测试销售方有限公司',
+      taxNumber: '91320594MA21EFGH02',
+      address: '苏州市服务商路 1 号',
+      phone: '0512-88889999',
+      bankName: '招商银行苏州分行',
+      bankAccount: '6214830210000000000',
+      payee: '服务商收款人',
+      reviewer: '服务商复核人',
+      drawer: '服务商开票人',
+      taxpayerType: 'general',
+      industry: '现代服务',
+      taxRegion: '江苏苏州',
+      taxMethod: 'general',
+      defaultInvoiceMedium: 'digital',
+      defaultInvoiceKind: 'normal',
+      defaultBusinessScenario: 'normal'
+    })
+  });
+  assert.equal(saved.response.status, 200, JSON.stringify(saved.data));
+}
+
 function taxNumberForBuyerName(buyerName) {
   const seed = Array.from(String(buyerName)).reduce(
     (sum, char) => sum + char.charCodeAt(0),
@@ -127,10 +157,6 @@ async function createReadyRequest(baseUrl, headers, buyerName) {
         companyName: buyerName,
         taxNumber: taxNumberForBuyerName(buyerName)
       },
-      seller: {
-        companyName: '测试销售方有限公司',
-        taxNumber: '91320594MA21EFGH02'
-      },
       items: [{
         name: '*现代服务*服务商接口测试费',
         unit: '项',
@@ -140,6 +166,8 @@ async function createReadyRequest(baseUrl, headers, buyerName) {
         enteredAmount: '106.00',
         standardUnitPrice: '100.00',
         taxRate: '6%',
+        taxClassificationCode: '3040603990000000000',
+        taxClassificationName: '生产生活服务',
         amountWithoutTax: '100.00',
         taxAmount: '6.00',
         amount: '106.00',
@@ -196,6 +224,7 @@ async function run() {
 
   try {
     const headers = await login(baseUrl, 'provider_http_account');
+    await saveSellerProfile(baseUrl, headers);
     const first = await createReadyRequest(baseUrl, headers, '服务商查询成功客户有限公司');
 
     const submitted = await request(
@@ -208,7 +237,7 @@ async function run() {
       }
     );
     assert.equal(submitted.response.status, 200, JSON.stringify(submitted.data));
-    assert.equal(submitted.data.request.status, 'ready_to_issue');
+    assert.equal(submitted.data.request.status, 'issuing');
     assert.equal(submitted.data.request.issuerProvider.status, 'processing');
     assert.equal(providerState.submitCount, 1);
     assert.equal(providerState.lastPayload.requestNo, first.requestNo);
@@ -220,7 +249,7 @@ async function run() {
     assert.equal(providerState.lastPayload.sellerTaxpayerType, 'general');
     assert.equal(providerState.lastPayload.taxMethod, 'general');
     assert.equal(providerState.lastPayload.taxRateLocked, true);
-    assert.equal(providerState.lastPayload.taxPolicyVersion, 'cn-vat-2026-01');
+    assert.equal(providerState.lastPayload.taxPolicyVersion, 'cn-vat-2026-02');
     const taxPolicySource = Array.isArray(providerState.lastPayload.taxPolicySource)
       ? providerState.lastPayload.taxPolicySource.join('\n')
       : String(providerState.lastPayload.taxPolicySource || '');
@@ -340,7 +369,7 @@ async function run() {
     }
     assert.equal(invalidResponse.response.status, 502);
     assert.equal(invalidResponse.data.code, 'ISSUER_PROVIDER_INVALID_RESPONSE');
-    assert.match(invalidResponse.data.displayMessage, /^ISSUER_PROVIDER_INVALID_RESPONSE：/);
+    assert.match(invalidResponse.data.displayMessage, /服务商|返回/);
 
     console.log('真实服务商 HTTP 适配测试通过：状态映射、幂等拦截、查询成功、失败回调和异常返回拦截均正常。');
   } finally {

@@ -143,6 +143,9 @@ function buildPreviewData(form, items, sellerProfile, transport, includeTax) {
     invoiceKind: form.invoiceKind || '',
     businessScenario: form.businessScenario || 'normal',
     scenarioFields: form.scenarioFields || {},
+    recipientEmail: form.recipientEmail || '',
+    recipientPhone: form.recipientPhone || '',
+    sourceScene: form.sourceScene || '',
     sellerTaxpayerType: form.sellerTaxpayerType || sellerProfile.taxpayerType || 'general',
     taxMethod: form.taxMethod || sellerProfile.taxMethod || '',
     taxPolicyVersion: form.taxPolicyVersion || '',
@@ -159,10 +162,10 @@ function buildPreviewData(form, items, sellerProfile, transport, includeTax) {
     businessTagLabel: businessTag ? businessTag.label : '',
     categoryName: typeConfig ? typeConfig.categoryName : '',
     canDeduct: typeConfig ? typeConfig.canDeduct : false,
-    invoiceCode: form.invoiceCode || generatePreviewInvoiceCode(),
-    invoiceNumber: form.invoiceNumber || generatePreviewInvoiceNumber(invoiceType),
+    invoiceCode: '不可用',
+    invoiceNumber: '不可用',
     invoiceDate: form.invoiceDate || formatDate(new Date()),
-    collectionNumber: form.collectionNumber || `X${generatePreviewInvoiceCode()}${generatePreviewCode()}`,
+    collectionNumber: '不可用',
     downloadCount: form.downloadCount || '1',
     printCount: form.printCount || '0',
 
@@ -188,7 +191,14 @@ function buildPreviewData(form, items, sellerProfile, transport, includeTax) {
       phone: sellerProfile.phone || '',
       bankName: sellerProfile.bankName || '',
       bankAccount: sellerProfile.bankAccount || '',
+      taxRegion: sellerProfile.taxRegion || '',
+      regionKey: sellerProfile.regionKey || '',
     },
+    regionKey: form.regionKey || sellerProfile.regionKey || sellerProfile.taxRegion || '',
+    sellerVerification: sellerProfile.sellerVerification || {},
+    watermarkText: sellerProfile.sellerVerification?.status === 'pending'
+      ? '主体未核验 · 样票 · 非正式发票 · 不可查验'
+      : '样票 · 非正式发票 · 不可查验',
 
     // 商品明细
     items: (calculation.items || []).map(item => ({
@@ -204,6 +214,12 @@ function buildPreviewData(form, items, sellerProfile, transport, includeTax) {
       amountWithoutTax: item.amountWithoutTax || '0.00',
       taxRate: item.taxRate || '',
       taxAmount: item.taxAmount || '0.00',
+      taxClassificationCode: item.taxClassificationCode || '',
+      taxClassificationName: item.taxClassificationName || '',
+      taxClassificationAmbiguous: item.taxClassificationAmbiguous === true,
+      mappingAmbiguous: item.mappingAmbiguous === true,
+      accountSubjectCode: item.accountSubjectCode || '',
+      accountSubjectName: item.accountSubjectName || '',
       amount: item.amount || '0.00',
       amountWithTax: item.amountWithTax || item.amount || '0.00',
       priceMode: item.priceMode || priceMode

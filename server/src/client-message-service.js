@@ -1,7 +1,20 @@
 const { readStore, updateStore } = require('./store');
+const { assertRealIssuanceAllowed, isSampleOnly } = require('./product-mode');
 
 const MESSAGE_TYPES = ['info', 'status', 'action_required', 'rejected', 'issued'];
 const MAX_MESSAGES = 10000;
+
+function isSampleRequest(request) {
+  return isSampleOnly()
+    || request?.productMode === 'sample_only'
+    || request?.sampleSnapshot?.productMode === 'sample_only';
+}
+
+function isHiddenFormalMessage(store, message) {
+  if (message?.type !== 'issued') return false;
+  const request = (store.invoiceRequests || []).find((item) => item.id === message.requestId);
+  return isSampleRequest(request);
+}
 
 function createId(prefix) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
@@ -21,6 +34,7 @@ function createMessageInStore(store, request, input = {}) {
     throw Object.assign(new Error('消息内容不能为空'), { statusCode: 400 });
   }
   const type = MESSAGE_TYPES.includes(input.type) ? input.type : 'info';
+  if (type === 'issued' && isSampleRequest(request)) assertRealIssuanceAllowed(request);
   const now = new Date().toISOString();
   const message = {
     id: createId('message'),
@@ -102,10 +116,10 @@ function buildStatusMessage(request, previousStatus, operator) {
   }
 }
 
-async function createIssuerMessage(requestId, input) {
+async function createIssuerMessage(identity, requestId, input) {
   return updateStore((store) => {
     const request = store.invoiceRequests.find((item) => item.id === requestId);
-    if (!request) {
+    if (!request || (!identity.allTenants && request.tenantId !== identity.tenantId)) {
       throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
     }
     return createMessageInStore(store, request, {
@@ -118,19 +132,20 @@ async function createIssuerMessage(requestId, input) {
 async function listClientMessages(identity, options = {}) {
   const store = await readStore();
   const limit = Math.min(Math.max(Number(options.limit) || 50, 1), 100);
-  const messages = store.clientMessages
-    .filter((item) => item.tenantId === identity.tenantId)
+  const visibleMessages = store.clientMessages
+    .filter((item) => item.tenantId === identity.tenantId && !isHiddenFormalMessage(store, item));
+  const messages = visibleMessages
     .slice(0, limit);
-  const unreadCount = store.clientMessages.filter(
-    (item) => item.tenantId === identity.tenantId && !item.readAt
-  ).length;
+  const unreadCount = visibleMessages.filter((item) => !item.readAt).length;
   return { messages, unreadCount };
 }
 
 async function markClientMessageRead(identity, messageId) {
   return updateStore((store) => {
     const message = store.clientMessages.find(
-      (item) => item.id === messageId && item.tenantId === identity.tenantId
+      (item) => item.id === messageId
+        && item.tenantId === identity.tenantId
+        && !isHiddenFormalMessage(store, item)
     );
     if (!message) {
       throw Object.assign(new Error('消息不存在'), { statusCode: 404 });
@@ -145,7 +160,9 @@ async function markAllClientMessagesRead(identity) {
     const now = new Date().toISOString();
     let updatedCount = 0;
     store.clientMessages.forEach((message) => {
-      if (message.tenantId === identity.tenantId && !message.readAt) {
+      if (message.tenantId === identity.tenantId
+        && !message.readAt
+        && !isHiddenFormalMessage(store, message)) {
         message.readAt = now;
         updatedCount += 1;
       }
@@ -156,7 +173,9 @@ async function markAllClientMessagesRead(identity) {
 
 async function listRequestMessages(requestId) {
   const store = await readStore();
-  return store.clientMessages.filter((item) => item.requestId === requestId);
+  return store.clientMessages.filter((item) => (
+    item.requestId === requestId && !isHiddenFormalMessage(store, item)
+  ));
 }
 
 module.exports = {

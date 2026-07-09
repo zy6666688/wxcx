@@ -1,0 +1,59 @@
+<view class="red-page">
+  <view class="nav">
+    <view class="back" bindtap="goBack">‹</view>
+    <view class="title">负数发票</view>
+    <view class="spacer"></view>
+  </view>
+
+  <view class="hero">
+    <view>
+      <view class="eyebrow">负数发票</view>
+      <view class="hero-title">从已开蓝字票发起负数发票</view>
+      <view class="hero-sub">先选择原发票，填写原因后进入中控台复核</view>
+    </view>
+  </view>
+
+  <view class="search-bar">
+    <input value="{{keyword}}" placeholder="搜索购买方 / 发票号" bindinput="updateKeyword" confirm-type="search" bindconfirm="filterItems" />
+    <button bindtap="filterItems">搜索</button>
+  </view>
+
+  <view class="tabs">
+    <view wx:for="{{tabs}}" wx:key="key" class="{{activeTab === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="changeTab">{{item.label}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="blank">
+    <view class="empty-text">加载中...</view>
+  </view>
+
+  <view wx:elif="{{!visibleItems.length}}" class="blank">
+    <view class="empty-text">{{activeTab === 'available' ? '暂无可冲红蓝字票' : '暂无负数发票记录'}}</view>
+  </view>
+
+  <view wx:else class="red-list">
+    <view
+      wx:for="{{visibleItems}}"
+      wx:key="id"
+      class="red-card {{selectedId === item.id ? 'selected' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="selectItem"
+    >
+      <view class="red-head">
+        <view class="invoice-no">{{item.invoiceNoText}}</view>
+        <view class="status">{{item.statusText}}</view>
+      </view>
+      <view class="buyer">{{item.buyerName}}</view>
+      <view class="meta">
+        <text>{{item.amountText}}</text>
+        <text>{{item.createdText}}</text>
+      </view>
+      <view wx:if="{{item.redReason}}" class="reason">申请原因：{{item.redReason}}</view>
+    </view>
+  </view>
+
+  <button wx:if="{{!selecting}}" class="bottom-button" bindtap="startSelect">选择可冲红蓝字票</button>
+  <view wx:else class="split-bar">
+    <view bindtap="cancelSelect">取消</view>
+    <view bindtap="openRedInvoice">提交负数发票申请</view>
+  </view>
+</view>

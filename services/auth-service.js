@@ -1,5 +1,6 @@
 const apiConfig = require('../config/api');
 const accountService = require('./account-service');
+const tenantContextCache = require('./tenant-context-cache');
 
 const SESSION_KEY = 'invoice_session_v1';
 let loginPromise = null;
@@ -52,18 +53,34 @@ function getStoredSession() {
   return session;
 }
 
+function createOfflineSession() {
+  return {
+    token: 'local-virtual-session',
+    expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+    offline: true
+  };
+}
+
 async function login() {
+  if (apiConfig.isOfflineMode()) {
+    const session = createOfflineSession();
+    wx.setStorageSync(SESSION_KEY, session);
+    return session;
+  }
   const code = await wxLogin();
-  const session = await postLogin({
+  const legacyAccountId = accountService.getLegacyAccountId();
+  const loginInput = {
     code,
-    deviceId: accountService.getDeviceId(),
-    legacyAccountId: accountService.getLegacyAccountId()
-  });
+    deviceId: accountService.getDeviceId()
+  };
+  if (legacyAccountId) loginInput.legacyAccountId = legacyAccountId;
+  const session = await postLogin(loginInput);
   wx.setStorageSync(SESSION_KEY, session);
   return session;
 }
 
 function ensureSession(forceRefresh = false) {
+  if (apiConfig.isOfflineMode()) return Promise.resolve(createOfflineSession());
   if (!forceRefresh) {
     const stored = getStoredSession();
     if (stored) return Promise.resolve(stored);
@@ -78,6 +95,7 @@ function ensureSession(forceRefresh = false) {
 
 function clearSession() {
   wx.removeStorageSync(SESSION_KEY);
+  tenantContextCache.invalidate();
 }
 
 module.exports = {

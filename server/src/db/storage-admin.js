@@ -1,11 +1,12 @@
 const fs = require('node:fs');
 const config = require('../config');
 const { EMPTY_STORE, readStore } = require('../store');
-const sqliteStore = require('./sqlite-store');
+const { isSampleOnlyBuild } = require('../runtime-artifact-contract');
+const sampleOnlyBuild = isSampleOnlyBuild();
 const postgresStore = require('./postgres-store');
 
 function backendModule() {
-  if (config.storageBackend === 'sqlite') return sqliteStore;
+  if (config.storageBackend === 'sqlite') return sampleOnlyBuild ? null : require('./sqlite-store');
   if (config.storageBackend === 'postgres') return postgresStore;
   return null;
 }

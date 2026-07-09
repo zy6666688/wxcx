@@ -1,0 +1,52 @@
+{
+  "_icons-vendor-CNMZcI-r.js": {
+    "file": "assets/icons-vendor-CNMZcI-r.js",
+    "name": "icons-vendor",
+    "imports": [
+      "_rolldown-runtime-Bh1tDfsg.js",
+      "_react-vendor-CepXLKLB.js"
+    ]
+  },
+  "_react-vendor-CepXLKLB.js": {
+    "file": "assets/react-vendor-CepXLKLB.js",
+    "name": "react-vendor",
+    "imports": [
+      "_rolldown-runtime-Bh1tDfsg.js"
+    ]
+  },
+  "_rolldown-runtime-Bh1tDfsg.js": {
+    "file": "assets/rolldown-runtime-Bh1tDfsg.js",
+    "name": "rolldown-runtime"
+  },
+  "_tdesign-vendor-DEyOmlpD.js": {
+    "file": "assets/tdesign-vendor-DEyOmlpD.js",
+    "name": "tdesign-vendor",
+    "imports": [
+      "_rolldown-runtime-Bh1tDfsg.js",
+      "_react-vendor-CepXLKLB.js",
+      "_icons-vendor-CNMZcI-r.js"
+    ],
+    "css": [
+      "assets/tdesign-vendor-DKpY14rb.css"
+    ]
+  },
+  "_tdesign-vendor-DKpY14rb.css": {
+    "file": "assets/tdesign-vendor-DKpY14rb.css",
+    "src": "_tdesign-vendor-DKpY14rb.css"
+  },
+  "index.html": {
+    "file": "assets/index-Cp9uxK8_.js",
+    "name": "index",
+    "src": "index.html",
+    "isEntry": true,
+    "imports": [
+      "_rolldown-runtime-Bh1tDfsg.js",
+      "_react-vendor-CepXLKLB.js",
+      "_icons-vendor-CNMZcI-r.js",
+      "_tdesign-vendor-DEyOmlpD.js"
+    ],
+    "css": [
+      "assets/index-hDVCWKLz.css"
+    ]
+  }
+}

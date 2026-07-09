@@ -1,5 +1,12 @@
 const config = require('./config');
-const { readStore, updateStore } = require('./store');
+const { readBusinessState, updateBusinessState } = require('./repositories/business-repository');
+const {
+  transitionInvoiceRequestInStore
+} = require('./invoice-request-transition-service');
+const {
+  directModeEnabled,
+  findInvoiceRequestReference
+} = require('./repositories/postgres-hot-repository');
 const { publish } = require('./issuance-events');
 const {
   buildStatusMessage,
@@ -7,6 +14,26 @@ const {
 } = require('./client-message-service');
 const { createExceptionTaskInStore } = require('./exception-task-service');
 const { assertRequestCanIssueInStore } = require('./compliance-service');
+const { markExecutionPermitResultInStore } = require('./execution-permit-service');
+const { assertRealIssuanceAllowed } = require('./product-mode');
+
+function providerDirectOptions(tenantId, requestId, client) {
+  return {
+    directScope: {
+      client,
+      tenantId,
+      requestId,
+      readCollections: [
+        'invoiceRequests', 'executionPermits', 'invoiceProviderLogs',
+        'exceptionTasks', 'clientMessages'
+      ],
+      writeCollections: [
+        'invoiceRequests', 'executionPermits', 'invoiceProviderLogs',
+        'exceptionTasks', 'clientMessages', 'invoiceRequestEvents', 'auditEvents'
+      ]
+    }
+  };
+}
 
 const PROVIDER_STATUS_LABELS = {
   not_submitted: '未提交服务商',
@@ -69,6 +96,12 @@ function requireOperator(input = {}) {
 }
 
 function ensureProviderReady() {
+  if (['production', 'staging'].includes(config.nodeEnv) && config.issuerMode === 'mock') {
+    const error = new Error('生产和准生产环境禁止使用 Mock 开票服务商');
+    error.statusCode = 409;
+    error.code = 'ISSUER_MOCK_FORBIDDEN';
+    throw error;
+  }
   if (config.issuerMode === 'manual') {
     const error = new Error('当前是人工开票模式');
     error.statusCode = 409;
@@ -194,6 +227,7 @@ async function callProvider(pathname, options = {}) {
 }
 
 async function submitToProvider(request) {
+  assertRealIssuanceAllowed(request);
   if (config.issuerMode === 'mock') return createMockSubmitResult(request);
   try {
     const data = await callProvider('/invoices', {
@@ -217,6 +251,7 @@ async function submitToProvider(request) {
 }
 
 async function queryProviderStatus(request) {
+  assertRealIssuanceAllowed(request);
   const externalTaskId = request.issuerProvider && request.issuerProvider.externalTaskId;
   if (!externalTaskId) {
     const error = new Error('还没有服务商任务号');
@@ -259,12 +294,6 @@ function ensureCanSubmit(request, store) {
     error.code = 'ISSUER_ALREADY_ISSUED';
     throw error;
   }
-  if (request.status !== 'ready_to_issue' && request.status !== 'issue_failed') {
-    const error = new Error('当前申请还没有审核通过');
-    error.statusCode = 409;
-    error.code = 'ISSUER_STATUS_NOT_READY';
-    throw error;
-  }
   const providerStatus = request.issuerProvider && request.issuerProvider.status;
   const externalTaskId = request.issuerProvider && request.issuerProvider.externalTaskId;
   if (externalTaskId && ['submitted', 'processing'].includes(providerStatus)) {
@@ -273,10 +302,17 @@ function ensureCanSubmit(request, store) {
     error.code = 'ISSUER_PROVIDER_ALREADY_SUBMITTED';
     throw error;
   }
+  if (request.status !== 'ready_to_issue' && request.status !== 'issue_failed') {
+    const error = new Error('当前申请还没有审核通过');
+    error.statusCode = 409;
+    error.code = 'ISSUER_STATUS_NOT_READY';
+    throw error;
+  }
   if (store) assertRequestCanIssueInStore(store, request);
 }
 
 function applyProviderResult(store, request, result, operator, action) {
+  assertRealIssuanceAllowed(request);
   const previousStatus = request.status;
   const providerStatus = result.providerStatus;
   const now = nowIso();
@@ -299,17 +335,40 @@ function applyProviderResult(store, request, result, operator, action) {
 
   if (providerStatus === 'issued') {
     assertRequestCanIssueInStore(store, request);
-    request.status = 'issued';
-    request.statusLabel = '已开票';
+    transitionInvoiceRequestInStore(store, {
+      tenantId: request.tenantId,
+      requestId: request.id,
+      toStatus: 'issued',
+      actor: operator,
+      reason: result.formalInvoiceNumber || result.externalTaskId,
+      action
+    });
     request.formalInvoiceNumber = result.formalInvoiceNumber || request.formalInvoiceNumber;
     request.formalInvoiceUrl = result.formalInvoiceUrl || request.formalInvoiceUrl;
     request.issueFailureReason = '';
     request.manualActionRequired = '';
+    if (request.executionPermitId) {
+      markExecutionPermitResultInStore(store, request, request.executionPermitId, 'issued', {
+        formalInvoiceNumber: request.formalInvoiceNumber,
+        resultReference: result.externalTaskId
+      });
+    }
   } else if (providerStatus === 'failed') {
-    request.status = 'issue_failed';
-    request.statusLabel = '开票失败待处理';
+    transitionInvoiceRequestInStore(store, {
+      tenantId: request.tenantId,
+      requestId: request.id,
+      toStatus: 'issue_failed',
+      actor: operator,
+      reason: result.failureMessage || result.failureCode,
+      action
+    });
     request.issueFailureReason = result.failureMessage || '开票服务商返回失败';
     request.manualActionRequired = '请开票员核对服务商返回原因，必要时改为人工开票。';
+    if (request.executionPermitId) {
+      markExecutionPermitResultInStore(store, request, request.executionPermitId, 'failed', {
+        reason: result.failureMessage || result.failureCode
+      });
+    }
   }
 
   request.updatedAt = now;
@@ -361,55 +420,73 @@ function updateMatchingJobInStore(store, request, result) {
   return job;
 }
 
-async function submitIssuerProviderRequest(requestId, input = {}) {
+async function submitIssuerProviderRequest(identity, requestId, input = {}) {
+  assertRealIssuanceAllowed();
   const operator = requireOperator(input);
   ensureProviderReady();
-  const store = await readStore();
+  const store = await readBusinessState({
+    directScope: providerDirectOptions(identity.tenantId || input.tenantId, requestId).directScope
+  });
   const request = store.invoiceRequests.find((item) => item.id === requestId);
-  if (!request) throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
+  if (!request || (!identity.allTenants && request.tenantId !== identity.tenantId)) {
+    throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
+  }
   ensureCanSubmit(request, store);
 
   const result = await submitToProvider(request);
   let statusMessage = null;
-  const updated = await updateStore((draft) => {
+  const updated = await updateBusinessState((draft) => {
     const item = draft.invoiceRequests.find((entry) => entry.id === requestId);
-    if (!item) throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
+    if (!item || (!identity.allTenants && item.tenantId !== identity.tenantId)) {
+      throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
+    }
     ensureCanSubmit(item, draft);
     statusMessage = applyProviderResult(draft, item, result, operator, 'provider_submit');
     return item;
-  });
+  }, providerDirectOptions(request.tenantId, requestId));
   publish('invoice-request', { action: 'updated', request: updated });
   if (statusMessage) publish('client-message', { action: 'created', message: statusMessage });
   return { request: updated, providerResult: result };
 }
 
-async function syncIssuerProviderRequest(requestId, input = {}) {
+async function syncIssuerProviderRequest(identity, requestId, input = {}) {
+  assertRealIssuanceAllowed();
   const operator = requireOperator(input);
   ensureProviderReady();
-  const store = await readStore();
+  const store = await readBusinessState({
+    directScope: providerDirectOptions(identity.tenantId || input.tenantId, requestId).directScope
+  });
   const request = store.invoiceRequests.find((item) => item.id === requestId);
-  if (!request) throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
+  if (!request || (!identity.allTenants && request.tenantId !== identity.tenantId)) {
+    throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
+  }
 
   const result = await queryProviderStatus(request);
   let statusMessage = null;
-  const updated = await updateStore((draft) => {
+  const updated = await updateBusinessState((draft) => {
     const item = draft.invoiceRequests.find((entry) => entry.id === requestId);
-    if (!item) throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
+    if (!item || (!identity.allTenants && item.tenantId !== identity.tenantId)) {
+      throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
+    }
     statusMessage = applyProviderResult(draft, item, result, operator, 'provider_sync');
     return item;
-  });
+  }, providerDirectOptions(request.tenantId, requestId));
   publish('invoice-request', { action: 'updated', request: updated });
   if (statusMessage) publish('client-message', { action: 'created', message: statusMessage });
   return { request: updated, providerResult: result };
 }
 
-async function reconcileIssuerProviderRequests(input = {}) {
+async function reconcileIssuerProviderRequests(identity, input = {}) {
+  assertRealIssuanceAllowed();
   const operator = requireOperator(input);
   ensureProviderReady();
   const limit = Math.min(Math.max(Number(input.limit || 20), 1), 50);
-  const store = await readStore();
+  const store = await readBusinessState({
+    directScope: providerDirectOptions(identity.tenantId || input.tenantId).directScope
+  });
   const candidates = store.invoiceRequests
     .filter((item) => {
+      if (!identity.allTenants && item.tenantId !== identity.tenantId) return false;
       const provider = item.issuerProvider || {};
       return provider.externalTaskId
         && ['submitted', 'processing'].includes(provider.status)
@@ -426,12 +503,14 @@ async function reconcileIssuerProviderRequests(input = {}) {
     try {
       const result = await queryProviderStatus(candidate);
       let statusMessage = null;
-      const updated = await updateStore((draft) => {
+      const updated = await updateBusinessState((draft) => {
         const item = draft.invoiceRequests.find((entry) => entry.id === candidate.id);
-        if (!item) throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
+        if (!item || (!identity.allTenants && item.tenantId !== identity.tenantId)) {
+          throw Object.assign(new Error('开票申请不存在'), { statusCode: 404 });
+        }
         statusMessage = applyProviderResult(draft, item, result, operator, 'provider_reconcile');
         return item;
-      });
+      }, providerDirectOptions(candidate.tenantId, candidate.id));
       updatedCount += 1;
       publish('invoice-request', { action: 'updated', request: updated });
       if (statusMessage) publish('client-message', { action: 'created', message: statusMessage });
@@ -462,11 +541,15 @@ async function reconcileIssuerProviderRequests(input = {}) {
   };
 }
 
-async function applyIssuerProviderCallback(input = {}) {
+async function applyIssuerProviderCallback(input = {}, repositoryOptions = {}) {
+  assertRealIssuanceAllowed();
   const result = normalizeProviderResult(input, 'processing');
   assertValidProviderResult(result, 'callback');
   let statusMessage = null;
-  const updated = await updateStore((store) => {
+  const reference = directModeEnabled()
+    ? await findInvoiceRequestReference(input, repositoryOptions.client)
+    : null;
+  const updated = await updateBusinessState((store) => {
     const request = store.invoiceRequests.find((item) => (
       item.requestNo === input.requestNo
       || item.id === input.requestId
@@ -476,7 +559,20 @@ async function applyIssuerProviderCallback(input = {}) {
     statusMessage = applyProviderResult(store, request, result, '开票服务商回调', 'provider_callback');
     updateMatchingJobInStore(store, request, result);
     return request;
-  });
+  }, reference ? {
+    directScope: {
+      client: repositoryOptions.client,
+      tenantId: reference.tenantId,
+      requestId: reference.requestId,
+      readCollections: [
+        'invoiceRequests', 'invoiceJobs', 'executionPermits', 'exceptionTasks', 'clientMessages'
+      ],
+      writeCollections: [
+        'invoiceRequests', 'invoiceJobs', 'executionPermits', 'exceptionTasks',
+        'clientMessages', 'invoiceRequestEvents', 'auditEvents'
+      ]
+    }
+  } : {});
   publish('invoice-request', { action: 'updated', request: updated });
   if (statusMessage) publish('client-message', { action: 'created', message: statusMessage });
   return { request: updated, providerResult: result };

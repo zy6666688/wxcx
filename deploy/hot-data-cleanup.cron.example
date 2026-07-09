@@ -1,0 +1,2 @@
+# Run once a day from the checked-out production release directory.
+17 3 * * * cd /srv/quchuang-invoice && sh deploy/ops.sh cleanup

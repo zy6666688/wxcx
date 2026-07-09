@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "artifactKind": "generated_sample_coordinate_annotation",
+  "evidenceClass": "visual_only",
+  "officialEvidence": false,
+  "status": "agent_a_annotated",
+  "measurementMethod": "agent_visual_annotation_against_generated_background",
+  "generatedBy": {
+    "kind": "agent"
+  },
+  "annotator": "Codex Root Agent",
+  "annotatorAgentTaskId": "/root:generated-coordinate-v4",
+  "coordinateContractVersion": "generated-visual-coordinate-v4",
+  "fieldCrosswalkSha256": "79b6c1b851b3bbd0f2ef966479473a5ecc81f6cc3040e8cc210cbfc5a4c5db9c",
+  "coverageKey": "二手车销售统一发票::normal",
+  "coverage": {
+    "invoiceType": "二手车销售统一发票",
+    "businessScenario": "normal"
+  },
+  "templateKey": "vehicle",
+  "variantKey": "used-vehicle-uniform",
+  "pageSizeMm": {
+    "width": 241,
+    "height": 178,
+    "unit": "mm"
+  },
+  "runtimeImage": "/assets/invoice-samples/generated/used-vehicle-uniform.png",
+  "runtimeImageSha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb",
+  "pixelSize": {
+    "width": 1536,
+    "height": 1024
+  },
+  "coordinateCount": 8,
+  "coordinates": [
+    {
+      "id": "F001",
+      "fieldPath": "form.companyName",
+      "label": "买方名称",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 19.28,
+        "y": 32.04,
+        "w": 96.4,
+        "h": 4.984
+      },
+      "pixelRect": {
+        "x": 122.88,
+        "y": 184.32,
+        "w": 614.4,
+        "h": 28.672
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb"
+    },
+    {
+      "id": "F002",
+      "fieldPath": "form.special.vehicleModel",
+      "label": "车辆型号",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 31.33,
+        "y": 80.634,
+        "w": 84.35,
+        "h": 4.984
+      },
+      "pixelRect": {
+        "x": 199.68,
+        "y": 463.872,
+        "w": 537.6,
+        "h": 28.672
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb"
+    },
+    {
+      "id": "F003",
+      "fieldPath": "form.special.vin",
+      "label": "VIN",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 144.6,
+        "y": 75.294,
+        "w": 84.35,
+        "h": 4.984
+      },
+      "pixelRect": {
+        "x": 921.6,
+        "y": 433.152,
+        "w": 537.6,
+        "h": 28.672
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb"
+    },
+    {
+      "id": "F004",
+      "fieldPath": "form.special.vehiclePlateNumber",
+      "label": "车牌号",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 31.33,
+        "y": 86.33,
+        "w": 84.35,
+        "h": 4.984
+      },
+      "pixelRect": {
+        "x": 199.68,
+        "y": 496.64,
+        "w": 537.6,
+        "h": 28.672
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb"
+    },
+    {
+      "id": "F005",
+      "fieldPath": "form.taxNumber",
+      "label": "taxNumber",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 48.2,
+        "y": 38.27,
+        "w": 67.48,
+        "h": 4.984
+      },
+      "pixelRect": {
+        "x": 307.2,
+        "y": 220.16,
+        "w": 430.08,
+        "h": 28.672
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb"
+    },
+    {
+      "id": "F006",
+      "fieldPath": "seller.companyName",
+      "label": "companyName",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 134.96,
+        "y": 32.04,
+        "w": 93.99,
+        "h": 4.984
+      },
+      "pixelRect": {
+        "x": 860.16,
+        "y": 184.32,
+        "w": 599.04,
+        "h": 28.672
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb"
+    },
+    {
+      "id": "F007",
+      "fieldPath": "seller.taxNumber",
+      "label": "taxNumber",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 161.47,
+        "y": 38.27,
+        "w": 67.48,
+        "h": 4.984
+      },
+      "pixelRect": {
+        "x": 1029.12,
+        "y": 220.16,
+        "w": 430.08,
+        "h": 28.672
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb"
+    },
+    {
+      "id": "F008",
+      "fieldPath": "totals.amountWithTax",
+      "label": "amountWithTax",
+      "coordinateUnit": "mm",
+      "millimeterRect": {
+        "x": 180.75,
+        "y": 129.05,
+        "w": 48.2,
+        "h": 5.696
+      },
+      "pixelRect": {
+        "x": 1152,
+        "y": 742.4,
+        "w": 307.2,
+        "h": 32.768
+      },
+      "coordinateProfile": "vehicle-uniform",
+      "coordinateContractVersion": "generated-visual-coordinate-v4",
+      "source": "generated_visual_agent_approved",
+      "runtimeImageSha256": "7ff00134f7ca49bca14ef9dac8ef8aa82a88641ca20a06ab43ac5dc5f80c09cb"
+    }
+  ]
+}

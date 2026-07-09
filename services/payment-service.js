@@ -1,10 +1,18 @@
 const request = require('./request');
 
-function createOrder(batchId, riskAccepted) {
+function getPlans() {
+  return request({ path: '/v1/plans', method: 'GET' });
+}
+
+function getSubscription() {
+  return request({ path: '/v1/subscription', method: 'GET' });
+}
+
+function createSubscriptionOrder(planId, billingPeriod = '') {
   return request({
     path: '/v1/payments/orders',
     method: 'POST',
-    data: { batchId, riskAccepted: Boolean(riskAccepted) }
+    data: { type: 'subscription', planId, ...(billingPeriod ? { billingPeriod } : {}) }
   });
 }
 
@@ -53,7 +61,9 @@ async function waitUntilPaid(orderId) {
 }
 
 module.exports = {
-  createOrder,
+  createSubscriptionOrder,
+  getPlans,
+  getSubscription,
   requestWechatPayment,
   simulatePayment,
   waitUntilPaid

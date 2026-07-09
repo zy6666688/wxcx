@@ -14,16 +14,29 @@ function importReportSummary(report = {}) {
 }
 
 const batchImportMethods = {
-  async createDemoBatch() {
+  async downloadImportTemplate() {
     if (this.data.loading) return;
     this.setData({ loading: true });
-    wx.showLoading({ title: '生成批次' });
+    wx.showLoading({ title: '下载模板' });
     try {
-      const result = await batchService.createDemoBatch();
-      this.setBatch(result.batch);
-      this.loadBatches();
+      const filePath = await batchService.downloadImportTemplate();
+      wx.hideLoading();
+      if (wx.openDocument) {
+        wx.openDocument({
+          filePath,
+          fileType: 'xlsx',
+          showMenu: true,
+          fail: () => wx.showModal({
+            title: '模板已下载',
+            content: filePath,
+            showCancel: false
+          })
+        });
+      } else {
+        wx.showModal({ title: '模板已下载', content: filePath, showCancel: false });
+      }
     } catch (error) {
-      wx.showModal({ title: '创建失败', content: error.message, showCancel: false });
+      wx.showModal({ title: '模板下载失败', content: error.message, showCancel: false });
     } finally {
       this.setData({ loading: false });
       wx.hideLoading();
@@ -32,10 +45,10 @@ const batchImportMethods = {
 
   showImportInfo() {
     wx.showActionSheet({
-      itemList: ['选择 Excel/CSV/TSV 文件', '生成演示批次'],
+      itemList: ['下载 Excel 模板', '选择 Excel/CSV/TSV 文件'],
       success: ({ tapIndex }) => {
-        if (tapIndex === 0) this.chooseImportFile();
-        if (tapIndex === 1) this.createDemoBatch();
+        if (tapIndex === 0) this.downloadImportTemplate();
+        if (tapIndex === 1) this.chooseImportFile();
       },
       fail: () => {}
     });
@@ -45,11 +58,8 @@ const batchImportMethods = {
     if (!wx.chooseMessageFile) {
       wx.showModal({
         title: '当前微信版本不支持文件选择',
-        content: '请升级微信开发者工具或先使用演示批次验证流程。',
-        confirmText: '生成示例',
-        success: ({ confirm }) => {
-          if (confirm) this.createDemoBatch();
-        }
+        content: '请升级微信开发者工具，或在本地开发环境通过接口生成样例批次。',
+        showCancel: false
       });
       return;
     }

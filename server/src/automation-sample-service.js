@@ -1,11 +1,16 @@
 const fs = require('node:fs/promises');
 const os = require('node:os');
+const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
+const config = require('./config');
 const { createInvoiceRequest, updateIssuerRequest } = require('./invoice-request-service');
 const { applyInvoicePolicy } = require('./invoice-policy-service');
 const { readBusinessState, updateBusinessState } = require('./repositories/business-repository');
+const { transitionInvoiceRequestInStore } = require('./invoice-request-transition-service');
+const { getObjectBuffer } = require('./file-storage-service');
 const { getTypeConfig } = require('../../utils/invoice-types-config');
+const { assertRealIssuanceAllowed } = require('./product-mode');
 
 const execFileAsync = promisify(execFile);
 const PLACEHOLDER_PREFIX = 'PDF样本未提供';
@@ -240,6 +245,7 @@ function buildSampleInput(parsed, memory = { buyer: parsed.buyer, sources: [], m
       source: 'pdf_reverse_sample',
       pdfReverseImport: true,
       sourcePdfPath: parsed.sourcePdfPath,
+      sourcePdfFileId: parsed.sourcePdfFileId || '',
       originalInvoiceNumber: parsed.originalInvoiceNumber,
       originalIssueDate: parsed.issueDate,
       memorySources: memory.sources || [],
@@ -254,18 +260,26 @@ function buildSampleInput(parsed, memory = { buyer: parsed.buyer, sources: [], m
   };
 }
 
-async function findExistingSample(originalInvoiceNumber) {
-  const store = await readBusinessState();
+async function findExistingSample(tenantId, originalInvoiceNumber) {
+  const store = await readBusinessState({
+    directScope: {
+      tenantId,
+      readCollections: ['invoiceRequests']
+    }
+  });
   return (store.invoiceRequests || []).find((request) => (
+    request.tenantId === tenantId
+    &&
     request.sourceChannel === 'pdf_reverse_sample'
     && request.special
     && request.special.originalInvoiceNumber === originalInvoiceNumber
   ));
 }
 
-async function refreshExistingSample(requestId, parsed, memory) {
+async function refreshExistingSample(identity, requestId, parsed, memory) {
   return updateBusinessState((store) => {
-    const request = (store.invoiceRequests || []).find((item) => item.id === requestId);
+    const request = (store.invoiceRequests || []).find((item) => item.id === requestId
+      && (identity.allTenants || item.tenantId === identity.tenantId));
     if (!request) throw Object.assign(new Error('PDF 样本申请不存在'), { statusCode: 404 });
     request.buyer = { ...memory.buyer };
     request.special = {
@@ -273,6 +287,7 @@ async function refreshExistingSample(requestId, parsed, memory) {
       source: 'pdf_reverse_sample',
       pdfReverseImport: true,
       sourcePdfPath: parsed.sourcePdfPath,
+      sourcePdfFileId: parsed.sourcePdfFileId || '',
       originalInvoiceNumber: parsed.originalInvoiceNumber,
       originalIssueDate: parsed.issueDate,
       memorySources: memory.sources || [],
@@ -285,7 +300,15 @@ async function refreshExistingSample(requestId, parsed, memory) {
       ...(memory.missingFields.length ? [`仍缺：${memory.missingFields.map((field) => field.label).join('、')}`] : [])
     ];
     applyInvoicePolicy(store, request);
-    request.status = memory.missingFields.length ? 'pending' : 'ready_to_issue';
+    transitionInvoiceRequestInStore(store, {
+      tenantId: request.tenantId,
+      requestId: request.id,
+      toStatus: memory.missingFields.length ? 'pending' : 'ready_to_issue',
+      expectedVersion: request.version,
+      actor: identity,
+      reason: 'PDF reverse sample refreshed',
+      action: 'pdf_reverse_sample_refreshed'
+    });
     request.statusLabel = memory.missingFields.length ? '待接收' : '待开票';
     request.updatedAt = new Date().toISOString();
     (store.automationJobs || [])
@@ -299,26 +322,71 @@ async function refreshExistingSample(requestId, parsed, memory) {
         job.updatedAt = new Date().toISOString();
       });
     return request;
+  }, {
+    directScope: {
+      tenantId: identity.tenantId,
+      requestId,
+      readCollections: ['invoiceRequests', 'automationJobs'],
+      writeCollections: [
+        'invoiceRequests', 'automationJobs', 'invoiceRequestEvents', 'auditEvents'
+      ]
+    }
   });
 }
 
-async function createAutomationSampleFromPdf(identity = {}, input = {}) {
-  const pdfPath = cleanText(input.pdfPath || input.path, 1000);
+async function createAutomationSampleFromPdf(identity = {}, input = {}, options = {}) {
+  assertRealIssuanceAllowed();
+  let pdfPath = options.allowLocalPath === true ? cleanText(input.pdfPath || input.path, 1000) : '';
+  let tenantId = cleanText(identity.tenantId, 80);
+  let accountId = cleanText(identity.accountId, 120);
+  let sourceFileId = '';
+  let temporaryFile = '';
   if (!pdfPath) {
-    const error = new Error('pdfPath 不能为空');
-    error.statusCode = 400;
-    error.code = 'PDF_PATH_REQUIRED';
-    throw error;
+    sourceFileId = cleanText(input.fileId || input.attachmentId, 120);
+    if (!sourceFileId) {
+      throw Object.assign(new Error('请上传 PDF 后传入 fileId'), { statusCode: 400, code: 'PDF_FILE_REQUIRED' });
+    }
+    const state = await readBusinessState();
+    const file = [...(state.attachments || []), ...(state.invoiceFiles || [])].find((item) => (
+      item.id === sourceFileId && (identity.allTenants || item.tenantId === identity.tenantId)
+    ));
+    if (!file) throw Object.assign(new Error('PDF 文件不存在'), { statusCode: 404, code: 'PDF_FILE_NOT_FOUND' });
+    if (file.mimeType !== 'application/pdf') {
+      throw Object.assign(new Error('自动化样本只接受 PDF 文件'), { statusCode: 400, code: 'PDF_FILE_TYPE_INVALID' });
+    }
+    if (['infected', 'failed', 'pending'].includes(file.scanStatus)
+      || (['production', 'staging'].includes(config.nodeEnv) && file.scanStatus !== 'clean')) {
+      throw Object.assign(new Error('PDF 文件尚未通过安全扫描'), { statusCode: 409, code: 'PDF_FILE_SCAN_REQUIRED' });
+    }
+    tenantId = cleanText(file.tenantId, 80);
+    accountId = cleanText(file.accountId || identity.accountId, 120);
+    if (!tenantId || !accountId) {
+      throw Object.assign(new Error('PDF 文件缺少租户或账号归属'), { statusCode: 409, code: 'PDF_FILE_OWNER_REQUIRED' });
+    }
+    temporaryFile = path.join(os.tmpdir(), `invoice-sample-${sourceFileId}-${Date.now()}.pdf`);
+    await fs.writeFile(temporaryFile, await getObjectBuffer(file));
+    pdfPath = temporaryFile;
+  } else if (!tenantId || !accountId) {
+    throw Object.assign(new Error('本地导入必须提供租户和账号身份'), { statusCode: 400, code: 'PDF_SAMPLE_IDENTITY_REQUIRED' });
   }
-  const { pages, parsed } = await parseInvoicePdf(pdfPath);
-  const tenantId = cleanText(input.tenantId || identity.tenantId || 'default', 80) || 'default';
+  let pages;
+  let parsed;
+  try {
+    ({ pages, parsed } = await parseInvoicePdf(pdfPath));
+  } finally {
+    if (temporaryFile) await fs.rm(temporaryFile, { force: true });
+  }
+  if (sourceFileId) {
+    parsed.sourcePdfFileId = sourceFileId;
+    parsed.sourcePdfPath = `file:${sourceFileId}`;
+  }
   const store = await readBusinessState();
   const requiredKeys = new Set((getTypeConfig(sampleInvoiceType(parsed)).requiredExtraFields || []));
   const requiredFields = BUYER_SPECIAL_FIELDS.filter(([key]) => requiredKeys.has(key));
   const memory = resolveBuyerMemory(store, tenantId, parsed.buyer, requiredFields);
-  const existing = await findExistingSample(parsed.originalInvoiceNumber);
+  const existing = await findExistingSample(tenantId, parsed.originalInvoiceNumber);
   if (existing && !input.forceNew) {
-    const refreshed = await refreshExistingSample(existing.id, parsed, memory);
+    const refreshed = await refreshExistingSample(identity, existing.id, parsed, memory);
     return {
       request: refreshed,
       parsed,
@@ -329,7 +397,6 @@ async function createAutomationSampleFromPdf(identity = {}, input = {}) {
       canStartAutomation: memory.missingFields.length === 0
     };
   }
-  const accountId = cleanText(input.accountId || identity.accountId || 'pdf-sample', 120) || 'pdf-sample';
   const request = await createInvoiceRequest({ accountId, tenantId }, buildSampleInput(parsed, memory));
   let ready = request;
   if (!memory.missingFields.length) {
@@ -339,7 +406,7 @@ async function createAutomationSampleFromPdf(identity = {}, input = {}) {
         action: 'status_changed',
         status: 'ready_to_issue',
         detail: 'PDF 反向样本已生成，可进入真实税局预检'
-      }, { allTenants: true, accountId, tenantId });
+      }, { ...identity, accountId, tenantId });
     } catch (error) {
       if (error.code !== 'COMPLIANCE_REVIEW_REQUIRED') throw error;
     }

@@ -35,6 +35,27 @@ async function request(baseUrl, pathname, options = {}) {
   return { response, data };
 }
 
+async function uploadPdf(baseUrl, pdfPath) {
+  const login = await request(baseUrl, '/v1/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId: 'automation_sample_pdf_device', legacyAccountId: 'automation_sample_pdf' })
+  });
+  assert.equal(login.response.status, 200, JSON.stringify(login.data));
+  const uploaded = await request(baseUrl, '/v1/attachments', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${login.data.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fileName: path.basename(pdfPath),
+      mimeType: 'application/pdf',
+      contentBase64: (await fs.readFile(pdfPath)).toString('base64'),
+      source: 'automation-sample-test'
+    })
+  });
+  assert.equal(uploaded.response.status, 201, JSON.stringify(uploaded.data));
+  return uploaded.data.attachment.id;
+}
+
 async function run() {
   const parsed = parseInvoicePdfText(SAMPLE_TEXT, 'sample.pdf');
   assert.equal(parsed.invoiceType, '增值税专用发票');
@@ -43,8 +64,14 @@ async function run() {
   assert.equal(parsed.item.taxRate, '1%');
   assert.equal(parsed.totalAmount, '5000.00');
 
-  const pdfPath = 'C:\\Users\\13742\\Desktop\\dzfp_26322000004886005216_苏州衡玻包装有限公司_20260617174313.pdf';
-  await fs.access(pdfPath);
+  const pdfPath = process.env.AUTOMATION_SAMPLE_PDF
+    || 'C:\\Users\\13742\\Desktop\\dzfp_26322000004886005216_苏州衡玻包装有限公司_20260617174313.pdf';
+  try {
+    await fs.access(pdfPath);
+  } catch (_) {
+    console.log('PDF 样本文本解析测试通过；未配置 AUTOMATION_SAMPLE_PDF，跳过本机真实 PDF 预检链路。');
+    return;
+  }
 
   const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -53,10 +80,11 @@ async function run() {
   const agentHeaders = { 'X-Agent-Token': 'test-agent-token', 'Content-Type': 'application/json' };
 
   try {
+    const fileId = await uploadPdf(baseUrl, pdfPath);
     const imported = await request(baseUrl, '/issuer/api/automation-samples/pdf', {
       method: 'POST',
       headers: issuerHeaders,
-      body: JSON.stringify({ pdfPath, operator: 'PDF样本测试' })
+      body: JSON.stringify({ fileId, operator: 'PDF样本测试' })
     });
     assert.equal(imported.response.status, 201, JSON.stringify(imported.data));
     assert.equal(imported.data.request.status, 'pending');
@@ -146,6 +174,21 @@ async function run() {
     });
     assert.equal(filling.response.status, 200);
 
+    const uploadedPrecheck = await request(baseUrl, `/agent/api/jobs/${claimed.data.job.id}/files`, {
+      method: 'POST',
+      headers: agentHeaders,
+      body: JSON.stringify({
+        agentId: 'sample-agent-1',
+        role: 'precheck_evidence',
+        fileName: 'real-precheck.png',
+        mimeType: 'image/png',
+        contentBase64: Buffer.concat([
+          Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+          Buffer.from('real-precheck-evidence')
+        ]).toString('base64')
+      })
+    });
+    assert.equal(uploadedPrecheck.response.status, 201, JSON.stringify(uploadedPrecheck.data));
     const precheck = await request(baseUrl, `/agent/api/jobs/${claimed.data.job.id}/events`, {
       method: 'POST',
       headers: agentHeaders,
@@ -153,7 +196,7 @@ async function run() {
         agentId: 'sample-agent-1',
         status: 'precheck_waiting_confirm',
         step: 'precheck',
-        screenshotPath: 'C:\\tmp\\real-precheck.png',
+        evidenceFileId: uploadedPrecheck.data.file.id,
         fieldComparisonPassed: true
       })
     });
@@ -166,7 +209,7 @@ async function run() {
     assert.equal(evidence.response.status, 200);
     assert.ok(evidence.data.fieldSnapshot.some((field) => field.fieldKey === 'seller.companyName'));
     assert.equal(evidence.data.fieldComparison.passed, true);
-    assert.ok(evidence.data.evidence.some((item) => item.screenshotPath === 'C:\\tmp\\real-precheck.png'));
+    assert.ok(evidence.data.evidence.some((item) => item.file && item.file.id === uploadedPrecheck.data.file.id));
 
     console.log('PDF 样本真实预检链路测试通过：企业记忆补字段、老板授权、Agent 领取和 evidence 均正常。');
   } finally {

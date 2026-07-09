@@ -1,17 +1,45 @@
 const crypto = require('node:crypto');
 const config = require('./config');
 const { readBusinessState, updateBusinessState } = require('./repositories/business-repository');
-const { ROLE_PERMISSIONS, hashPassword } = require('./rbac-service');
+const {
+  PLATFORM_RELEASE_ROLE,
+  PLATFORM_TENANT_ID,
+  ROLE_PERMISSIONS,
+  hashPassword,
+  validateAssignableRoles
+} = require('./rbac-service');
 const {
   normalizeBusinessScenario,
   normalizeInvoiceKind,
   normalizeInvoiceMedium
 } = require('../../utils/business-scenario-config');
-const { normalizeTaxMethod } = require('../../utils/tax-policy');
+const { normalizeTaxMethod, resolveTaxPolicy } = require('../../utils/tax-policy');
+const { profileReadiness } = require('./seller-profile-runtime');
+const { isSampleOnlyBuild } = require('./runtime-artifact-contract');
+const sampleOnlyBuild = isSampleOnlyBuild();
+const defaultAutomationPolicy = sampleOnlyBuild
+  ? () => ({
+      enabled: false,
+      status: 'product_sample_only',
+      authorizationId: '',
+      version: '',
+      approvedBy: '',
+      approvedAt: '',
+      expiresAt: '',
+      revokedAt: '',
+      allowBlue: false,
+      allowRed: false,
+      singleBlueLimitCents: 0,
+      singleRedLimitCents: 0,
+      dailyAutoLimitCents: 0,
+      credentialVersion: '',
+      capabilityKeys: [],
+      regions: []
+    })
+  : require('./automation-policy-service').defaultAutomationPolicy;
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const CUSTOMER_STATUSES = ['active', 'paused', 'archived'];
-const INVITATION_STATUSES = ['active', 'accepted', 'revoked', 'expired'];
 
 function nowIso() {
   return new Date().toISOString();
@@ -67,6 +95,7 @@ function defaultSettings(tenantId) {
       paymentMode: config.paymentMode,
       issuerMode: config.issuerMode
     },
+    automationPolicy: defaultAutomationPolicy(),
     updatedAt: ''
   };
 }
@@ -125,11 +154,14 @@ function publicCustomer(customer) {
     id: customer.id,
     tenantId: customer.tenantId,
     companyName: customer.companyName,
+    shortName: customer.shortName || '',
     taxNumber: customer.taxNumber,
     address: customer.address || '',
     phone: customer.phone || '',
     bankName: customer.bankName || '',
     bankAccount: customer.bankAccount || '',
+    recipientEmail: customer.recipientEmail || '',
+    recipientPhone: customer.recipientPhone || '',
     entryCode: customer.entryCode || '',
     defaultBusinessScenario: customer.defaultBusinessScenario || 'normal',
     defaultInvoiceMedium: customer.defaultInvoiceMedium || 'digital',
@@ -148,7 +180,25 @@ function publicCustomer(customer) {
 }
 
 function publicCustomerEntry(customer, sellerProfile = {}) {
+  const readiness = profileReadiness(sellerProfile);
+  const taxPolicy = resolveTaxPolicy({
+    sellerTaxpayerType: sellerProfile.taxpayerType,
+    businessScenario: customer.defaultBusinessScenario || sellerProfile.defaultBusinessScenario || 'normal',
+    taxMethod: customer.taxMethod || sellerProfile.taxMethod,
+    sellerIndustry: sellerProfile.industry,
+    taxRegion: sellerProfile.taxRegion || sellerProfile.address
+  });
   return {
+    sellerProfileReady: readiness.sellerProfileReady,
+    sellerProfileUpdatedAt: readiness.sellerProfileUpdatedAt,
+    blockingFields: readiness.blockingFields,
+    taxDecisionBasis: {
+      defaultTaxRate: taxPolicy.defaultTaxRate || '',
+      version: taxPolicy.version || '',
+      source: taxPolicy.source || '',
+      reason: taxPolicy.reason || '',
+      reviewRequired: Boolean(taxPolicy.requiresIssuerConfirmation)
+    },
     entry: {
       code: customer.entryCode || '',
       status: customer.status || 'active',
@@ -177,7 +227,9 @@ function publicCustomerEntry(customer, sellerProfile = {}) {
       invoiceMedium: customer.defaultInvoiceMedium || sellerProfile.defaultInvoiceMedium || 'digital',
       invoiceKind: customer.defaultInvoiceKind || sellerProfile.defaultInvoiceKind || 'normal',
       taxMethod: customer.taxMethod || sellerProfile.taxMethod || '',
-      scenarioFields: customer.scenarioDefaults || {}
+      scenarioFields: customer.scenarioDefaults || {},
+      recipientEmail: customer.recipientEmail || '',
+      recipientPhone: customer.recipientPhone || ''
     }
   };
 }
@@ -185,11 +237,14 @@ function publicCustomerEntry(customer, sellerProfile = {}) {
 function normalizeCustomerInput(input = {}, current = {}) {
   return {
     companyName: cleanText(input.companyName !== undefined ? input.companyName : current.companyName, 200),
+    shortName: cleanText(input.shortName !== undefined ? input.shortName : current.shortName, 80),
     taxNumber: cleanText(input.taxNumber !== undefined ? input.taxNumber : current.taxNumber, 80).toUpperCase(),
     address: cleanText(input.address !== undefined ? input.address : current.address, 200),
     phone: cleanText(input.phone !== undefined ? input.phone : current.phone, 80),
     bankName: cleanText(input.bankName !== undefined ? input.bankName : current.bankName, 160),
     bankAccount: cleanText(input.bankAccount !== undefined ? input.bankAccount : current.bankAccount, 80),
+    recipientEmail: cleanText(input.recipientEmail !== undefined ? input.recipientEmail : current.recipientEmail, 160),
+    recipientPhone: cleanText(input.recipientPhone !== undefined ? input.recipientPhone : current.recipientPhone, 40),
     defaultBusinessScenario: normalizeBusinessScenario(
       input.defaultBusinessScenario !== undefined ? input.defaultBusinessScenario : current.defaultBusinessScenario
     ),
@@ -238,6 +293,7 @@ function ensureTenantRbacDefaults(store, tenantId) {
     };
   }
   Object.entries(ROLE_PERMISSIONS).forEach(([roleName, permissions]) => {
+    if (roleName === PLATFORM_RELEASE_ROLE && tenantId !== PLATFORM_TENANT_ID) return;
     const roleId = `${tenantId}:${roleName}`;
     if (!store.roles.some((role) => role.id === roleId)) {
       store.roles.push({
@@ -264,6 +320,12 @@ async function updateTenantSettings(identity, input = {}) {
   const updated = await updateBusinessState((store) => {
     store.tenantSettings = store.tenantSettings || {};
     const current = { ...defaultSettings(tenantId), ...(store.tenantSettings[tenantId] || {}) };
+    if (input.automationPolicy && input.automationPolicy.enabled !== false) {
+      throw Object.assign(new Error('开启或扩大自动模式必须发起企业微信长期授权审批，不能直接修改设置'), {
+        statusCode: 409,
+        code: 'AUTOMATION_POLICY_APPROVAL_REQUIRED'
+      });
+    }
     const next = {
       ...current,
       fileRetentionDays: Number(input.fileRetentionDays || current.fileRetentionDays),
@@ -279,6 +341,17 @@ async function updateTenantSettings(identity, input = {}) {
         ...current.providerModes,
         ...(input.providerModes && typeof input.providerModes === 'object' ? input.providerModes : {})
       },
+      automationPolicy: input.automationPolicy && input.automationPolicy.enabled === false
+        ? {
+            ...(current.automationPolicy || defaultAutomationPolicy()),
+            enabled: false,
+            status: 'revoked',
+            revokedAt: nowIso(),
+            revokedBy: identity.accountId,
+            updatedAt: nowIso(),
+            updatedBy: identity.accountId
+          }
+        : (current.automationPolicy || defaultAutomationPolicy()),
       updatedBy: identity.accountId,
       updatedAt: nowIso()
     };
@@ -348,7 +421,9 @@ async function listTenantInvitations(identity, options = {}) {
 
 async function createTenantInvitation(identity, input = {}) {
   const tenantId = tenantIdFor(identity, input.tenantId);
-  const roles = cleanRoleList(input.roles).length ? cleanRoleList(input.roles) : ['issuer'];
+  const roles = validateAssignableRoles(cleanRoleList(input.roles).length ? cleanRoleList(input.roles) : ['issuer']);
+  const accountId = cleanText(input.accountId, 120);
+  if (!accountId) throw Object.assign(new Error('受邀账号不能为空'), { statusCode: 400 });
   const expiresAt = input.expiresAt
     ? new Date(input.expiresAt).toISOString()
     : new Date(Date.now() + INVITATION_TTL_MS).toISOString();
@@ -357,8 +432,8 @@ async function createTenantInvitation(identity, input = {}) {
     const created = {
       id: createId('invite'),
       tenantId,
-      accountId: cleanText(input.accountId, 120),
-      displayName: cleanText(input.displayName || input.accountId, 120),
+      accountId,
+      displayName: cleanText(input.displayName || accountId, 120),
       roles,
       inviteCode: crypto.randomBytes(18).toString('base64url'),
       status: 'active',
@@ -378,6 +453,9 @@ async function createTenantInvitation(identity, input = {}) {
 
 async function updateTenantInvitation(identity, invitationId, input = {}) {
   const tenantId = tenantIdFor(identity, input.tenantId);
+  if (input.roles !== undefined || input.accountId !== undefined) {
+    throw Object.assign(new Error('邀请创建后不能修改受邀账号或角色'), { statusCode: 409 });
+  }
   const updated = await updateBusinessState((store) => {
     const invitation = (store.tenantInvitations || []).find((item) => (
       item.id === invitationId && item.tenantId === tenantId
@@ -385,14 +463,12 @@ async function updateTenantInvitation(identity, invitationId, input = {}) {
     if (!invitation) throw Object.assign(new Error('邀请不存在'), { statusCode: 404 });
     if (input.status) {
       const status = cleanText(input.status, 40);
-      if (!INVITATION_STATUSES.includes(status)) {
-        throw Object.assign(new Error('邀请状态不支持'), { statusCode: 400 });
+      if (status !== 'revoked' || invitation.status !== 'active') {
+        throw Object.assign(new Error('邀请只能在生效状态下撤销'), { statusCode: 409 });
       }
       invitation.status = status;
-      if (status === 'accepted') invitation.acceptedAt = nowIso();
     }
     if (input.expiresAt) invitation.expiresAt = new Date(input.expiresAt).toISOString();
-    if (input.roles) invitation.roles = cleanRoleList(input.roles);
     invitation.updatedBy = identity.accountId;
     invitation.updatedAt = nowIso();
     return invitation;
@@ -400,11 +476,15 @@ async function updateTenantInvitation(identity, invitationId, input = {}) {
   return { invitation: publicInvitation(updated) };
 }
 
-async function acceptTenantInvitation(input = {}) {
+async function acceptTenantInvitation(identity, input = {}) {
+  if (!identity || !identity.accountId) {
+    throw Object.assign(new Error('请先登录'), { statusCode: 401, code: 'AUTH_REQUIRED' });
+  }
   const invitationId = cleanText(input.invitationId || input.id, 120);
   const inviteCode = cleanText(input.inviteCode || input.code, 200);
-  const accountId = cleanText(input.accountId, 120);
-  const displayName = cleanText(input.displayName || accountId, 120);
+  if (!invitationId || !inviteCode) {
+    throw Object.assign(new Error('邀请编号和邀请码不能为空'), { statusCode: 400 });
+  }
   const password = String(input.password || '');
   if (!password || password.length < 8) {
     throw Object.assign(new Error('请设置至少 8 位后台密码'), { statusCode: 400 });
@@ -413,7 +493,7 @@ async function acceptTenantInvitation(input = {}) {
   const accepted = await updateBusinessState((store) => {
     store.tenantInvitations = store.tenantInvitations || [];
     const invitation = store.tenantInvitations.find((item) => (
-      (invitationId && item.id === invitationId) || (inviteCode && item.inviteCode === inviteCode)
+      item.id === invitationId && item.inviteCode === inviteCode
     ));
     if (!invitation) throw Object.assign(new Error('邀请不存在'), { statusCode: 404 });
     if (invitation.status !== 'active') {
@@ -425,8 +505,17 @@ async function acceptTenantInvitation(input = {}) {
       throw Object.assign(new Error('邀请已过期'), { statusCode: 409 });
     }
     const tenantId = invitation.tenantId;
-    const nextAccountId = accountId || invitation.accountId;
-    if (!nextAccountId) throw Object.assign(new Error('成员账号不能为空'), { statusCode: 400 });
+    const nextAccountId = cleanText(invitation.accountId, 120);
+    if (!nextAccountId || nextAccountId !== identity.accountId) {
+      throw Object.assign(new Error('当前登录账号不是该邀请的受邀账号'), {
+        statusCode: 403,
+        code: 'INVITATION_ACCOUNT_MISMATCH'
+      });
+    }
+    const roles = validateAssignableRoles(cleanRoleList(invitation.roles));
+    if (!roles.length) {
+      throw Object.assign(new Error('邀请角色无效'), { statusCode: 409, code: 'INVITATION_ROLE_INVALID' });
+    }
     ensureTenantRbacDefaults(store, tenantId);
     const duplicate = store.tenantMembers.find((item) => (
       item.tenantId === tenantId && item.accountId === nextAccountId
@@ -436,7 +525,7 @@ async function acceptTenantInvitation(input = {}) {
       id: createId('member'),
       tenantId,
       accountId: nextAccountId,
-      displayName: displayName || invitation.displayName || nextAccountId,
+      displayName: invitation.displayName || nextAccountId,
       status: 'active',
       passwordHash,
       passwordUpdatedAt: nowIso(),
@@ -446,7 +535,7 @@ async function acceptTenantInvitation(input = {}) {
       updatedAt: nowIso()
     };
     store.tenantMembers.push(member);
-    (invitation.roles || ['issuer']).forEach((roleName) => {
+    roles.forEach((roleName) => {
       const roleId = `${tenantId}:${roleName}`;
       if (store.roles.some((role) => role.id === roleId)) {
         store.memberRoles.push({
@@ -460,6 +549,7 @@ async function acceptTenantInvitation(input = {}) {
     });
     invitation.status = 'accepted';
     invitation.acceptedAt = nowIso();
+    invitation.acceptedBy = identity.accountId;
     invitation.updatedBy = nextAccountId;
     invitation.updatedAt = nowIso();
     return {
@@ -470,7 +560,7 @@ async function acceptTenantInvitation(input = {}) {
         accountId: member.accountId,
         displayName: member.displayName,
         status: member.status,
-        roles: invitation.roles || ['issuer'],
+        roles,
         createdAt: member.createdAt,
         updatedAt: member.updatedAt
       }
@@ -488,6 +578,7 @@ async function listTenantCustomers(identity, options = {}) {
     .filter((item) => !options.status || item.status === options.status)
     .filter((item) => !keyword || [
       item.companyName,
+      item.shortName,
       item.taxNumber,
       item.ownerAccountId,
       ...(item.tags || [])
@@ -598,10 +689,10 @@ async function generateTenantCustomerEntryCode(identity, customerId, input = {})
   return { customer: publicCustomer(updated), entryCode: updated.entryCode };
 }
 
-async function getCustomerEntryByCode(identity, codeInput = '') {
+async function getCustomerEntryByCode(identity, codeInput = '', options = {}) {
   const code = cleanText(codeInput, 80).toUpperCase();
   if (!code) throw Object.assign(new Error('请输入客户入口码'), { statusCode: 400 });
-  const tenantId = tenantIdFor(identity);
+  const tenantId = cleanText(options.tenantId, 80) || tenantIdFor(identity);
   const store = await readBusinessState();
   const customer = (store.tenantCustomers || []).find((item) => (
     item.tenantId === tenantId && String(item.entryCode || '').toUpperCase() === code
@@ -609,7 +700,10 @@ async function getCustomerEntryByCode(identity, codeInput = '') {
   if (!customer || (customer.status || 'active') !== 'active') {
     throw Object.assign(new Error('客户入口码不存在或已停用'), { statusCode: 404 });
   }
-  return publicCustomerEntry(customer, (store.sellerProfiles || {})[tenantId] || {});
+  return {
+    ...publicCustomerEntry(customer, (store.sellerProfiles || {})[tenantId] || {}),
+    scannedTenantDiffers: Boolean(identity.tenantId && tenantId !== identity.tenantId)
+  };
 }
 
 module.exports = {

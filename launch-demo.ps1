@@ -59,6 +59,43 @@ function Ensure-ServerDependencies {
   }
 }
 
+function Ensure-LocalDemoInfrastructure {
+  param(
+    [hashtable]$EnvValues
+  )
+  if ($EnvValues['STORAGE_BACKEND'] -ne 'postgres' -or -not $EnvValues['DATABASE_URL']) {
+    return
+  }
+  try {
+    $databaseUri = [Uri]$EnvValues['DATABASE_URL']
+  } catch {
+    return
+  }
+  if (@('127.0.0.1', 'localhost', '::1') -notcontains $databaseUri.Host) {
+    return
+  }
+  if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    throw 'Local PostgreSQL is configured, but Docker was not found.'
+  }
+  $composeFile = Join-Path $projectRoot 'docker-compose.preprod.yml'
+  Write-Host '      Starting local PostgreSQL/Redis/MinIO/ClamAV...' -ForegroundColor Yellow
+  & docker compose --project-name invoice-preprod -f $composeFile up -d
+  if ($LASTEXITCODE -ne 0) {
+    throw 'Local infrastructure failed to start.'
+  }
+  for ($attempt = 1; $attempt -le 60; $attempt++) {
+    $pending = @(
+      'invoice-preprod-postgres', 'invoice-preprod-redis' |
+        Where-Object { (& docker inspect --format '{{.State.Health.Status}}' $_ 2>$null) -ne 'healthy' }
+    )
+    if ($pending.Count -eq 0) {
+      return
+    }
+    Start-Sleep -Milliseconds 500
+  }
+  throw 'Local PostgreSQL/Redis did not become healthy within 30 seconds.'
+}
+
 function Resolve-DemoPath {
   param(
     [string]$ConfiguredPath,
@@ -265,6 +302,7 @@ $sqliteFile = Resolve-DemoPath $demoEnv['SQLITE_DB_FILE'] 'data\store.sqlite'
 $localObjectDir = Resolve-DemoPath $demoEnv['LOCAL_STORAGE_DIR'] 'data\objects'
 
 Write-Host '[0/3] Checking v0.9 prerequisites...' -ForegroundColor Yellow
+Ensure-LocalDemoInfrastructure $demoEnv
 if ($storageBackend -eq 'sqlite') {
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $sqliteFile) | Out-Null
   Write-Host "      SQLite: $sqliteFile"

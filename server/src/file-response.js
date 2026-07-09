@@ -9,8 +9,7 @@ function sendAttachment(response, attachment) {
   response.writeHead(200, {
     'Content-Type': attachment.mimeType || 'application/octet-stream',
     'Content-Length': attachment.size,
-    'Content-Disposition': `attachment; filename*=UTF-8''${dispositionName}`,
-    'Access-Control-Allow-Origin': '*'
+    'Content-Disposition': `attachment; filename*=UTF-8''${dispositionName}`
   });
   return readStoredFile(attachment).then((buffer) => {
     response.end(buffer);

@@ -2,10 +2,7 @@ const MAX_BODY_BYTES = 16 * 1024 * 1024;
 
 function sendJson(response, statusCode, data) {
   response.writeHead(statusCode, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Key, X-Agent-Token',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS'
+    'Content-Type': 'application/json; charset=utf-8'
   });
   response.end(JSON.stringify(data));
 }
@@ -151,7 +148,6 @@ async function readUploadInput(request, options = {}) {
 
 function sendBuffer(response, statusCode, buffer, headers = {}) {
   response.writeHead(statusCode, {
-    'Access-Control-Allow-Origin': '*',
     'Content-Length': buffer.length,
     ...headers
   });

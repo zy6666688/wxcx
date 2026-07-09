@@ -1,0 +1,45 @@
+<view class="notice-page">
+  <view class="hero">
+    <view>
+      <view class="eyebrow">消息中心</view>
+      <view class="title">通知</view>
+      <view class="sub">开票进度、异常和系统消息</view>
+    </view>
+  </view>
+
+  <view class="notice-stats">
+    <view wx:for="{{noticeStats}}" wx:key="label">
+      <text>{{item.value}}</text>
+      <view>{{item.label}}</view>
+    </view>
+  </view>
+
+  <view class="filters">
+    <view
+      wx:for="{{filters}}"
+      wx:key="key"
+      class="{{activeType === item.key ? 'active' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="changeType"
+    >{{item.label}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">
+    <view class="empty-text">加载中...</view>
+  </view>
+  <block wx:else>
+    <view wx:for="{{notices}}" wx:key="id" class="notice-card {{item.type}}" data-id="{{item.id}}" bindtap="openNotice">
+      <view class="notice-head">
+        <view class="notice-title">{{item.title}}</view>
+        <view class="notice-type">{{item.typeText}}</view>
+      </view>
+      <view class="notice-body">{{item.body}}</view>
+      <view wx:if="{{item.detail}}" class="notice-detail">{{item.detail}}</view>
+      <view class="notice-time">{{item.time}}</view>
+    </view>
+  </block>
+  <view wx:if="{{!loading && !notices.length}}" class="empty">
+    <view class="empty-text">{{activeType === 'alert' ? '暂无异常通知' : '暂无开票通知'}}</view>
+    <view class="empty-icon"></view>
+  </view>
+</view>

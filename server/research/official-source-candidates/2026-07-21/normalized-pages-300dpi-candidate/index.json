@@ -1,0 +1,143 @@
+{
+  "artifactKind": "official_sample_normalized_page_candidate_index",
+  "candidateVersion": 1,
+  "status": "unsigned",
+  "productionEligible": false,
+  "renderProfile": {
+    "libreOfficeVersion": "26.2.4.2",
+    "popplerDpi": 300
+  },
+  "pageCount": 26,
+  "files": [
+    {
+      "file": "paper-normal-sample-1.png",
+      "bytes": 906347,
+      "sha256": "662d2cf82025824984734f075e3fc63059773129baa6f9492124d23766e9ba7d"
+    },
+    {
+      "file": "paper-special-sample-1.png",
+      "bytes": 897300,
+      "sha256": "3c643b2246d6c4e733535e920b875ef9426552d014b9a4ed7919a53a1e7d64da"
+    },
+    {
+      "file": "air-sample-1.png",
+      "bytes": 389373,
+      "sha256": "5a8ac5cb4065aa52e17278bbaf35076926aeeddb47f88353be7c90184250cbbd"
+    },
+    {
+      "file": "digital-sample-01.png",
+      "bytes": 706214,
+      "sha256": "985eb5926fc56ca2214d27d51a2c087a325054cebb450de11cbbb7909ff9d0a2"
+    },
+    {
+      "file": "digital-sample-02.png",
+      "bytes": 788466,
+      "sha256": "8c0e5a01adeb2e02b0f00bad0e2167c8d55e74169a69950f88ffc5ed567011cd"
+    },
+    {
+      "file": "digital-sample-03.png",
+      "bytes": 1205845,
+      "sha256": "66dcb84599f3ecb7c6d77f385f1b4a49f4af566e3c95e0f670c1f9a7c7a51bc3"
+    },
+    {
+      "file": "digital-sample-04.png",
+      "bytes": 811154,
+      "sha256": "3b41155558230bce368f9fb863904aebb993d8b3af0b43d6e44e5092064f870f"
+    },
+    {
+      "file": "digital-sample-05.png",
+      "bytes": 850954,
+      "sha256": "9de833d32f065d9fa989c1ef772ef4c662cac67c9d3ba8e04880db5d3f075d61"
+    },
+    {
+      "file": "digital-sample-06.png",
+      "bytes": 966443,
+      "sha256": "2e7c4f50cd0760bd4024c17957f6c4c784ea9a3dd2b25e1403bfc4c86c996e73"
+    },
+    {
+      "file": "digital-sample-07.png",
+      "bytes": 789705,
+      "sha256": "1197c932cbe4494ad2a469c1a0c1fa3da8e255a97e3a9f0878d38ac5ff975dfd"
+    },
+    {
+      "file": "digital-sample-08.png",
+      "bytes": 885925,
+      "sha256": "bae521693fa1220aa048973709d809226b74e0faaadfd777726c763cc3d19073"
+    },
+    {
+      "file": "digital-sample-09.png",
+      "bytes": 700490,
+      "sha256": "b6fd9a50fbe7955638b9421d407db9877fcd3030e6a0b471b40a914c4a746f62"
+    },
+    {
+      "file": "digital-sample-10.png",
+      "bytes": 864907,
+      "sha256": "59c0639a1ad7ba17df8541348ddd7f2e6c9f5f538697e31623520ddecaae2868"
+    },
+    {
+      "file": "digital-sample-11.png",
+      "bytes": 945785,
+      "sha256": "826b82ce18778b20dd389004f7f39d0aabe972be3629d818e525c233ccd8c715"
+    },
+    {
+      "file": "digital-sample-12.png",
+      "bytes": 650536,
+      "sha256": "3e9a04bc9a946f918b6fe61520673922c754268c79c919ba3d043f1363fe776f"
+    },
+    {
+      "file": "digital-sample-13.png",
+      "bytes": 794608,
+      "sha256": "e6fa0301d344af2fca9dbb6c7a243c4a13b5a76f968f0a25ca25eea3f65e7690"
+    },
+    {
+      "file": "digital-sample-14.png",
+      "bytes": 954994,
+      "sha256": "fc99d3e617412cfa371536a225dd3c47b10a66c74ba87e16fabc31bb3486495c"
+    },
+    {
+      "file": "digital-sample-15.png",
+      "bytes": 909184,
+      "sha256": "f95b2a0579ce0fa614b67d08d81f907a1fa66f3f1c932518dc888a058a33dcb0"
+    },
+    {
+      "file": "digital-sample-16.png",
+      "bytes": 383816,
+      "sha256": "c5488d65b84e4edfb9db6b7d0d1303c440adec7ba32fc78ff805bbab4d2d33af"
+    },
+    {
+      "file": "electronic-normal-sample-1.png",
+      "bytes": 72595,
+      "sha256": "6f8c4b93f6225553d267550f6cf4c96b8b6ef081b83af88ec005082f93ac7098"
+    },
+    {
+      "file": "electronic-normal-sample-2.png",
+      "bytes": 855400,
+      "sha256": "740e40fc16b993f38a4df22b377c03ddb90c103d81b85ae9dec1f0975b7b5e36"
+    },
+    {
+      "file": "electronic-special-sample-1.png",
+      "bytes": 319511,
+      "sha256": "fc7b3145758681358194477ad94adb7fc397166f8d17bc826d0ef45dd1232a9b"
+    },
+    {
+      "file": "motor-vehicle-sample-1.png",
+      "bytes": 699130,
+      "sha256": "88ca6384c583bf87ba6e6e3c2e121bd57650957a41e858c626c3cb4d748fc77e"
+    },
+    {
+      "file": "motor-vehicle-sample-2.png",
+      "bytes": 147410,
+      "sha256": "5847900e7f8c47a9f768dfed32be0394da081d106e4a6110b8bed8d6cae5e71e"
+    },
+    {
+      "file": "rail-sample-1.png",
+      "bytes": 903079,
+      "sha256": "a4c56f940cda2b4088ae67a41cb067b580795cdf8df81a3cd95c8a57778897fd"
+    },
+    {
+      "file": "roll-sample-1.png",
+      "bytes": 1046321,
+      "sha256": "9ae5c449bc9f7649b9436ef226ebb1b2204c07656f63602328c7a5c72f5f4b4a"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 'use strict';
 
-const SUPPORTED_TAX_RATE_LIST = ['0%', '1%', '1.5%', '2%', '3%', '5%', '6%', '9%', '13%'];
+const SUPPORTED_TAX_RATE_LIST = ['0%', '0.5%', '1%', '1.5%', '2%', '3%', '5%', '6%', '9%', '13%'];
 const SUPPORTED_TAX_RATES = new Set(SUPPORTED_TAX_RATE_LIST);
 
 function trimZeros(value) {

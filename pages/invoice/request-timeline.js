@@ -8,6 +8,32 @@ function buildRequestTimeline(request, files) {
     return entry ? entry.createdAt : '';
   };
   const status = request.status;
+  const sampleOnly = request.productMode === 'sample_only'
+    || require('../../services/product-mode-service').isSampleOnly();
+  if (sampleOnly) {
+    const verification = request.sellerVerification || {};
+    const approved = verification.status === 'approved';
+    return [
+      {
+        label: '样票草稿已保存',
+        desc: '已保留当前字段和样票快照',
+        time: createdAt,
+        done: true
+      },
+      {
+        label: approved ? '主体已核验' : '主体待核验',
+        desc: approved ? '销方来自已审核企业档案' : '当前使用待审核首次主体申请快照',
+        time: approved ? updatedAt : '',
+        done: approved
+      },
+      {
+        label: '可查看和编辑',
+        desc: '当前仅为样票，不会进入正式提交或文件回传',
+        time: updatedAt,
+        done: Boolean(request.sampleSnapshot)
+      }
+    ];
+  }
   const hasFile = Boolean((files || []).length || request.formalInvoiceUrl);
   return [
     {
@@ -47,6 +73,13 @@ function buildRequestTimeline(request, files) {
 
 function requestTrustText(request, files) {
   if (!request) return '';
+  const sampleOnly = request.productMode === 'sample_only'
+    || require('../../services/product-mode-service').isSampleOnly();
+  if (sampleOnly) {
+    return request.sellerVerification && request.sellerVerification.status === 'pending'
+      ? '销方主体尚未核验，本样票带有未核验水印，不可查验或用于报销。'
+      : '当前是免费样票版：可保存和修订样票，不会提交税局或回传正式发票。';
+  }
   if (request.status === 'issued' && ((files || []).length || request.formalInvoiceUrl)) {
     return '正式发票文件已由开票员回传，可在下方下载。';
   }

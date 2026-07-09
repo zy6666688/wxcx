@@ -3,9 +3,12 @@ const {
   findMenuItem,
   flattenMenuItems,
   mergeWithDefaultInvoiceMenu,
+  normalizeItemNameToCurrentTaxCategory,
+  normalizeMenuItem,
   normalizeInvoiceMenu
 } = require('../../utils/invoice-menu-config');
-const { applyTaxMappingToItem } = require('../../utils/tax-mapping-config');
+const XLSX = require('xlsx');
+const { applyTaxMappingToItem, MAPPING_FIELDS } = require('../../utils/tax-mapping-config');
 const {
   getBusinessScenarioConfig,
   missingScenarioFields,
@@ -14,9 +17,102 @@ const {
 const { resolveTaxPolicy } = require('../../utils/tax-policy');
 const { readStore, updateStore } = require('./store');
 const { getTaxMappingsFromStore, getTaxPolicyRulesFromStore } = require('./tax-mapping-service');
-const { searchHistoryItems } = require('./invoice-memory-service');
+const { searchHistoryItems } = require('./invoice-memory-runtime');
+const {
+  searchTaxClassificationCatalog,
+  searchTaxClassificationCatalogPage
+} = require('./tax-classification-catalog');
 
 const DEFAULT_MENU_KEY = 'default';
+const CUSTOM_CATEGORY_ID = 'custom';
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+function cleanText(value, maxLength = 200) {
+  return String(value || '').trim().slice(0, maxLength);
+}
+
+function ensureClientInvoiceMenuItems(store) {
+  store.clientInvoiceMenuItems = Array.isArray(store.clientInvoiceMenuItems)
+    ? store.clientInvoiceMenuItems
+    : [];
+  return store.clientInvoiceMenuItems;
+}
+
+function isClientItemOwner(item = {}, identity = {}) {
+  return item.tenantId === identity.tenantId && item.accountId === identity.accountId;
+}
+
+function publicClientItem(item = {}) {
+  return {
+    ...item,
+    itemName: normalizeItemNameToCurrentTaxCategory(item.itemName),
+    source: 'custom',
+    editable: true,
+    categoryName: item.categoryName || (item.categoryId === CUSTOM_CATEGORY_ID ? '自定义' : '')
+  };
+}
+
+function clientItemsForIdentity(store, identity = {}) {
+  if (!identity.accountId || !identity.tenantId) return [];
+  return ensureClientInvoiceMenuItems(store)
+    .filter((item) => isClientItemOwner(item, identity))
+    .map(publicClientItem);
+}
+
+function createClientItemId(identity = {}) {
+  return `client-menu-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}-${cleanText(identity.accountId, 20)}`;
+}
+
+function normalizeClientMenuItem(input = {}, identity = {}, current = {}) {
+  const categoryId = cleanText(input.categoryId || current.categoryId || CUSTOM_CATEGORY_ID, 80) || CUSTOM_CATEGORY_ID;
+  const normalized = normalizeMenuItem({
+    ...current,
+    ...input,
+    id: current.id || input.id || createClientItemId(identity),
+    categoryId,
+    title: input.title || input.itemName || current.title || current.itemName || '自定义项目'
+  }, 0, categoryId);
+  return {
+    ...normalized,
+    tenantId: identity.tenantId,
+    accountId: identity.accountId,
+    source: 'custom',
+    categoryName: cleanText(input.categoryName || current.categoryName || (categoryId === CUSTOM_CATEGORY_ID ? '自定义' : ''), 80),
+    createdAt: current.createdAt || nowIso(),
+    updatedAt: nowIso(),
+    updatedBy: identity.accountId || 'client'
+  };
+}
+
+function buildClientMenuWithCustom(menu, customItems = [], options = {}) {
+  const categories = buildClientMenu(menu, options).map((category) => ({
+    ...category,
+    items: (category.items || []).map((item) => ({ ...item, source: 'menu', editable: false }))
+  }));
+  const categoryById = new Map(categories.map((category) => [category.id || category.key, category]));
+  customItems
+    .filter((item) => options.includeDisabled || item.enabled !== false)
+    .sort((left, right) => Number(left.sortOrder || 0) - Number(right.sortOrder || 0))
+    .forEach((item) => {
+      const categoryId = item.categoryId || CUSTOM_CATEGORY_ID;
+      if (!categoryById.has(categoryId)) {
+        const category = {
+          id: categoryId,
+          key: categoryId,
+          name: item.categoryName || (categoryId === CUSTOM_CATEGORY_ID ? '自定义' : categoryId),
+          sortOrder: 999,
+          items: []
+        };
+        categories.push(category);
+        categoryById.set(categoryId, category);
+      }
+      categoryById.get(categoryId).items.push(publicClientItem(item));
+    });
+  return categories.filter((category) => options.includeDisabled || (category.items || []).length);
+}
 
 function ensureInvoiceMenus(store) {
   store.invoiceMenus = store.invoiceMenus && typeof store.invoiceMenus === 'object'
@@ -30,13 +126,15 @@ function ensureInvoiceMenus(store) {
   return store.invoiceMenus[DEFAULT_MENU_KEY];
 }
 
-async function getClientInvoiceMenu() {
+async function getClientInvoiceMenu(identity = {}) {
   const store = await readStore();
   const menu = ensureInvoiceMenus(store);
+  const customItems = clientItemsForIdentity(store, identity);
   return {
-    categories: buildClientMenu(menu),
+    categories: buildClientMenuWithCustom(menu, customItems),
     updatedAt: menu.updatedAt || '',
-    updatedBy: menu.updatedBy || ''
+    updatedBy: menu.updatedBy || '',
+    customItemCount: customItems.length
   };
 }
 
@@ -66,6 +164,151 @@ async function updateIssuerInvoiceMenu(input = {}) {
       categories: buildClientMenu(normalized, { includeDisabled: true })
     };
   });
+}
+
+async function listClientInvoiceMenuItems(identity = {}) {
+  const store = await readStore();
+  return { items: clientItemsForIdentity(store, identity) };
+}
+
+async function saveClientInvoiceMenuItem(identity = {}, input = {}) {
+  if (!identity.accountId || !identity.tenantId) {
+    throw Object.assign(new Error('请先登录后维护项目库'), { statusCode: 401 });
+  }
+  return updateStore((store) => {
+    const items = ensureClientInvoiceMenuItems(store);
+    const id = cleanText(input.id, 120);
+    const index = id
+      ? items.findIndex((item) => item.id === id && isClientItemOwner(item, identity))
+      : -1;
+    const current = index >= 0 ? items[index] : {};
+    const item = normalizeClientMenuItem(input, identity, current);
+    if (index >= 0) items[index] = item;
+    else items.push(item);
+    return { item: publicClientItem(item) };
+  });
+}
+
+async function deleteClientInvoiceMenuItem(identity = {}, itemId) {
+  const id = cleanText(itemId, 120);
+  return updateStore((store) => {
+    const items = ensureClientInvoiceMenuItems(store);
+    const index = items.findIndex((item) => item.id === id && isClientItemOwner(item, identity));
+    if (index < 0) throw Object.assign(new Error('客户项目不存在'), { statusCode: 404 });
+    const [item] = items.splice(index, 1);
+    return { deleted: true, item: publicClientItem(item) };
+  });
+}
+
+const IMPORT_ALIASES = {
+  categoryId: ['分类ID', '分类编码', 'categoryId'],
+  categoryName: ['分类', '分类名称', 'categoryName'],
+  title: ['项目', '项目名称', '名称', 'title'],
+  subtitle: ['副标题', '说明短语', 'subtitle'],
+  invoiceType: ['发票类型', '票种', 'invoiceType'],
+  itemName: ['票面商品服务名', '商品服务名称', '商品名称', '服务名称', 'itemName'],
+  specification: ['规格型号', '规格', 'specification'],
+  unit: ['单位', 'unit'],
+  defaultQuantity: ['数量', '默认数量', 'defaultQuantity', 'quantity'],
+  amountMode: ['金额模式', '单价模式', 'amountMode'],
+  defaultUnitPrice: ['单价', '默认单价', 'defaultUnitPrice', 'unitPrice'],
+  defaultTaxRate: ['税率', '默认税率', 'defaultTaxRate', 'taxRate'],
+  businessScenario: ['业务场景', '业务类型', 'businessScenario'],
+  taxClassificationCode: ['税收分类编码', '商品税收编码', 'taxClassificationCode'],
+  taxClassificationName: ['税收分类名称', 'taxClassificationName'],
+  accountSubjectCode: ['会计科目编码', 'accountSubjectCode'],
+  accountSubjectName: ['会计科目名称', 'accountSubjectName'],
+  taxTreatmentCode: ['税务状态编码', 'taxTreatmentCode'],
+  taxTreatmentLabel: ['税务状态', 'taxTreatmentLabel'],
+  taxTreatmentReason: ['税务状态说明', 'taxTreatmentReason'],
+  tags: ['标签', 'tags'],
+  aliases: ['别名', 'aliases'],
+  examples: ['示例', 'examples'],
+  description: ['说明', '描述', 'description'],
+  enabled: ['启用', '状态', 'enabled'],
+  sortOrder: ['排序', 'sortOrder'],
+  'requires.attachment': ['需要附件', '附件要求'],
+  'requires.buyerBank': ['需要购方开户行', '购方开户行要求'],
+  'requires.transport': ['需要运输信息', '运输信息要求']
+};
+
+function yes(value) {
+  return ['true', '1', 'yes', 'y', '启用', '是', '需要'].includes(String(value || '').trim().toLowerCase());
+}
+
+function splitList(value) {
+  return String(value || '').split(/[,，、\s]+/).map((item) => item.trim()).filter(Boolean);
+}
+
+function valueFor(row, field) {
+  const aliases = IMPORT_ALIASES[field] || [field];
+  const key = aliases.find((name) => row[name] !== undefined && row[name] !== '');
+  return key ? row[key] : '';
+}
+
+function rowToInput(row = {}) {
+  const input = {};
+  Object.keys(IMPORT_ALIASES).forEach((field) => {
+    const value = valueFor(row, field);
+    if (value === '') return;
+    if (field.startsWith('requires.')) {
+      input.requires = input.requires || {};
+      input.requires[field.split('.')[1]] = yes(value);
+    } else if (field === 'tags' || field === 'aliases' || field === 'examples') {
+      input[field] = splitList(value);
+    } else if (field === 'enabled') {
+      input.enabled = !['false', '0', '否', '停用', '禁用'].includes(String(value).trim().toLowerCase());
+    } else {
+      input[field] = String(value).trim();
+    }
+  });
+  return input;
+}
+
+function parseClientMenuImport(uploadInput = {}) {
+  const workbook = XLSX.read(uploadInput.buffer, { type: 'buffer', raw: false });
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  const rows = sheet ? XLSX.utils.sheet_to_json(sheet, { defval: '' }) : [];
+  const imported = [];
+  const errorRows = [];
+  rows.forEach((row, index) => {
+    const rowNumber = index + 2;
+    const input = rowToInput(row);
+    if (!input.title && !input.itemName) {
+      errorRows.push({ rowNumber, message: '缺少项目名称或票面商品服务名' });
+      return;
+    }
+    imported.push(input);
+  });
+  return {
+    imported,
+    report: {
+      totalRows: rows.length,
+      importedCount: imported.length,
+      errorRows,
+      unknownColumns: rows[0]
+        ? Object.keys(rows[0]).filter((key) => !Object.values(IMPORT_ALIASES).some((aliases) => aliases.includes(key)))
+        : []
+    }
+  };
+}
+
+async function importClientInvoiceMenuItems(identity = {}, uploadInput = {}) {
+  if (!uploadInput.buffer) throw Object.assign(new Error('请上传商品管理项目文件'), { statusCode: 400 });
+  const parsed = parseClientMenuImport(uploadInput);
+  const saved = await updateStore((store) => {
+    const items = ensureClientInvoiceMenuItems(store);
+    const nextItems = parsed.imported.map((input) => normalizeClientMenuItem(input, identity));
+    items.push(...nextItems);
+    return nextItems.map(publicClientItem);
+  });
+  return {
+    items: saved,
+    importReport: {
+      ...parsed.report,
+      savedCount: saved.length
+    }
+  };
 }
 
 function getInvoiceMenuFromStore(store) {
@@ -152,6 +395,7 @@ function mappingQueryMatches(mapping, queryText) {
   if (!queryText) return false;
   const keyword = searchText(mapping.keyword);
   const prefix = searchText(mapping.itemPrefix);
+  const aliases = (mapping.aliases || []).map(searchText).filter(Boolean);
   const haystack = searchText([
     mapping.keyword,
     mapping.itemPrefix,
@@ -162,6 +406,7 @@ function mappingQueryMatches(mapping, queryText) {
   ].join(' '));
   return haystack.includes(queryText)
     || (queryText.length >= 3 && fuzzyIncludes(haystack, queryText))
+    || aliases.some((alias) => queryText.includes(alias))
     || Boolean(keyword && (queryText.includes(keyword) || keyword.includes(queryText)))
     || Boolean(prefix && (queryText.includes(prefix) || prefix.includes(queryText)));
 }
@@ -236,6 +481,7 @@ function buildMappingResults(mappings, options) {
 }
 
 function resultSourcePriority(source) {
+  if (source === 'tax_catalog') return 4;
   if (source === 'template') return 3;
   if (source === 'history') return 2;
   if (source === 'menu') return 1;
@@ -259,6 +505,12 @@ function dedupeSearchResults(results) {
 
 async function searchInvoiceItems(identity = {}, options = {}) {
   const query = String(options.q || options.query || '').trim();
+  if (options.source === 'tax_catalog') {
+    return searchTaxClassificationCatalogPage(query, {
+      offset: options.offset,
+      limit: options.limit
+    });
+  }
   const queryText = searchText(query);
   const requestedScenario = options.businessScenario
     ? normalizeBusinessScenario(options.businessScenario)
@@ -268,14 +520,15 @@ async function searchInvoiceItems(identity = {}, options = {}) {
   const sellerProfile = (store.sellerProfiles || {})[identity.tenantId] || {};
   const mappings = getTaxMappingsFromStore(store);
   const policyRules = getTaxPolicyRulesFromStore(store);
-  const categories = new Map((menu.categories || []).map((category) => [category.id, category]));
+  const clientCategories = buildClientMenuWithCustom(menu, clientItemsForIdentity(store, identity), { includeDisabled: false });
+  const categories = new Map(clientCategories.map((category) => [category.id, category]));
   const historyResults = searchHistoryItems(store, identity, {
     q: query,
     businessScenario: requestedScenario,
     entryCode: options.entryCode,
     customerId: options.customerId
   });
-  const items = flattenMenuItems(buildClientMenu(menu, { includeDisabled: false }));
+  const items = flattenMenuItems(clientCategories);
   const menuResults = items
     .map((item) => {
       const businessScenario = inferScenarioFromItem(item, query);
@@ -288,24 +541,24 @@ async function searchInvoiceItems(identity = {}, options = {}) {
     .slice(0, 12)
     .map(({ item, businessScenario, score }) => {
       const category = categories.get(item.categoryId) || {};
-      const mapped = applyTaxMappingToItem(
-        {
-          name: item.itemName,
-          specification: item.specification,
-          unit: item.unit,
-          quantity: item.defaultQuantity || item.quantity || '1',
-          unitPrice: item.defaultUnitPrice || item.unitPrice || '',
-          taxRate: item.defaultTaxRate || item.taxRate,
-          sourceMenu: {
-            menuItemId: item.id,
-            menuTitle: item.title,
-            categoryId: item.categoryId,
-            categoryName: category.name || ''
-          }
+      const mappingInput = {
+        name: item.itemName,
+        specification: item.specification,
+        unit: item.unit,
+        quantity: item.defaultQuantity || item.quantity || '1',
+        unitPrice: item.defaultUnitPrice || item.unitPrice || '',
+        taxRate: item.defaultTaxRate || item.taxRate,
+        sourceMenu: {
+          menuItemId: item.id,
+          menuTitle: item.title,
+          categoryId: item.categoryId,
+          categoryName: category.name || ''
         },
-        item.invoiceType,
-        mappings
-      );
+      };
+      MAPPING_FIELDS.forEach((field) => {
+        if (item[field]) mappingInput[field] = item[field];
+      });
+      const mapped = applyTaxMappingToItem(mappingInput, item.invoiceType, mappings);
       const taxContext = buildTaxContext({
         sellerProfile,
         policyRules,
@@ -330,7 +583,7 @@ async function searchInvoiceItems(identity = {}, options = {}) {
         missingFields: taxContext.missingFields,
         riskNote: taxContext.riskNote,
         confidence: score >= 100 ? 0.92 : (score >= 80 ? 0.84 : 0.72),
-        source: 'menu',
+        source: item.source === 'custom' ? 'custom' : 'menu',
         score,
         mappingSource: mapped.mappingSource,
         mappingConfidence: mapped.mappingConfidence,
@@ -356,10 +609,12 @@ async function searchInvoiceItems(identity = {}, options = {}) {
     sellerProfile,
     policyRules
   });
+  const catalogResults = searchTaxClassificationCatalog(query);
   const results = dedupeSearchResults([
     ...historyResults,
     ...menuResults,
-    ...mappingResults
+    ...mappingResults,
+    ...catalogResults
   ].sort((left, right) => (
     Number(right.score || 0) - Number(left.score || 0)
     || resultSourcePriority(right.source) - resultSourcePriority(left.source)
@@ -369,10 +624,14 @@ async function searchInvoiceItems(identity = {}, options = {}) {
 
 module.exports = {
   DEFAULT_MENU_KEY,
+  deleteClientInvoiceMenuItem,
   findInvoiceMenuItemInStore,
   getClientInvoiceMenu,
   getInvoiceMenuFromStore,
   getIssuerInvoiceMenu,
+  importClientInvoiceMenuItems,
+  listClientInvoiceMenuItems,
+  saveClientInvoiceMenuItem,
   searchInvoiceItems,
   updateIssuerInvoiceMenu
 };

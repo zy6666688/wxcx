@@ -1,5 +1,7 @@
 {
-  "navigationBarTitleText": "开票确认",
+  "navigationBarTitleText": "手工填开",
+  "navigationStyle": "custom",
+  "backgroundColor": "#f4f4f4",
   "enablePullDownRefresh": false,
   "usingComponents": {
     "invoice-preview": "/components/invoice-preview/index"

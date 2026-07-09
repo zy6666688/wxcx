@@ -27,6 +27,8 @@ const BASE_FIELDS = [
   ['form.bankAccount', '购买方银行账号', 'warning', 'buyer', 'buyer.bankAccount'],
   ['seller.companyName', '销售方名称', 'blocking', 'seller', 'seller.companyName'],
   ['seller.taxNumber', '销售方税号', 'blocking', 'seller', 'seller.taxNumber'],
+  ['seller.addressPhone', '销售方地址电话', 'warning', 'seller', 'seller.addressPhone'],
+  ['seller.bankAccount', '销售方开户行账号', 'warning', 'seller', 'seller.bankAccount'],
   ['items.0.name', '项目名称', 'blocking', 'item', 'items.0.name'],
   ['items.0.specification', '规格型号', 'info', 'item', 'items.0.specification'],
   ['items.0.unit', '单位', 'blocking', 'item', 'items.0.unit'],
@@ -40,10 +42,40 @@ const BASE_FIELDS = [
   ['transport.departure', '起运地', 'warning', 'transport', 'transport.departure'],
   ['transport.destination', '到达地', 'warning', 'transport', 'transport.destination'],
   ['transport.cargoName', '货物名称', 'warning', 'transport', 'transport.cargoName'],
+  ['totals.amountWithoutTax', '合计金额', 'warning', 'total', 'totals.amountWithoutTax'],
+  ['totals.taxAmount', '合计税额', 'warning', 'total', 'totals.taxAmount'],
   ['totals.amountWithTax', '价税合计', 'blocking', 'total', 'totals.amountWithTax'],
   ['form.remark', '备注', 'info', 'base', 'remark']
 ];
-const TEMPLATE_ONLY_FIELD_PATHS = new Set(['form.drawer']);
+const DIGITAL_VEHICLE_BASE_FIELD_PATHS = new Set([
+  'form.companyName', 'form.taxNumber',
+  'seller.companyName', 'seller.taxNumber', 'seller.addressPhone', 'seller.bankAccount',
+  'items.0.name', 'items.0.specification', 'items.0.unit', 'items.0.quantity',
+  'items.0.unitPrice', 'items.0.amount', 'items.0.taxRate', 'items.0.taxAmount',
+  'totals.amountWithoutTax', 'totals.taxAmount', 'totals.amountWithTax', 'form.remark'
+]);
+const MOTOR_VEHICLE_BASE_FIELD_PATHS = new Set([
+  'form.companyName', 'form.taxNumber',
+  'seller.companyName', 'seller.taxNumber', 'seller.addressPhone', 'seller.bankAccount',
+  'items.0.unitPrice', 'items.0.taxRate', 'items.0.taxAmount',
+  'totals.amountWithoutTax', 'totals.taxAmount', 'totals.amountWithTax'
+]);
+const USED_VEHICLE_BASE_FIELD_PATHS = new Set([
+  'form.companyName', 'form.taxNumber', 'seller.companyName', 'seller.taxNumber',
+  'totals.amountWithTax'
+]);
+const TOLL_BASE_FIELD_PATHS = new Set([
+  'form.companyName', 'form.taxNumber', 'seller.companyName', 'seller.taxNumber',
+  'items.0.name', 'items.0.amount', 'items.0.taxRate', 'items.0.taxAmount',
+  'transport.vehicleType', 'transport.vehicleNumber',
+  'totals.amountWithoutTax', 'totals.taxAmount', 'totals.amountWithTax', 'form.remark'
+]);
+const ROLL_BASE_FIELD_PATHS = new Set([
+  'form.companyName', 'form.taxNumber', 'seller.companyName', 'seller.taxNumber',
+  'items.0.name', 'items.0.quantity', 'items.0.unitPrice', 'items.0.amount', 'items.0.taxAmount',
+  'totals.amountWithTax'
+]);
+const TEMPLATE_ONLY_FIELD_PATHS = new Set(['form.drawer', 'form.invoiceName', 'form.invoiceNumber', 'form.invoiceDate', 'totals.uppercaseAmount']);
 
 function addField(map, input) {
   if (!input.fieldPath) return;
@@ -55,6 +87,7 @@ function addField(map, input) {
     owner: input.owner || existing.owner || 'base',
     sourceIds: Array.from(new Set([...(existing.sourceIds || []), ...(input.sourceIds || [])])),
     ui: { ...(existing.ui || {}), ...(input.ui || {}) },
+    sampleVisibility: input.sampleVisibility || existing.sampleVisibility || 'printed',
     sampleTemplate: input.sampleTemplate || existing.sampleTemplate || null,
     rpaTarget: { ...(existing.rpaTarget || {}), ...(input.rpaTarget || {}) },
     appliesTo: { ...(existing.appliesTo || {}), ...(input.appliesTo || {}) }
@@ -122,9 +155,14 @@ function readInvoiceSchemaValue(input = {}, fieldPath = '') {
   if (fieldPath === 'form.bankName') return getNested(input, 'buyer.bankName');
   if (fieldPath === 'form.bankAccount') return getNested(input, 'buyer.bankAccount');
   if (fieldPath === 'form.remark') return input.remark || getNested(input, 'buyer.remark');
+  if (fieldPath === 'seller.addressPhone') return [getNested(input, 'seller.address'), getNested(input, 'seller.phone')].filter(Boolean).join(' ');
+  if (fieldPath === 'seller.bankAccount') return [getNested(input, 'seller.bankName'), getNested(input, 'seller.bankAccount')].filter(Boolean).join(' ');
   if (fieldPath.startsWith('form.special.')) return getNested(input, fieldPath.replace(/^form\./, ''));
   if (fieldPath.startsWith('form.scenarioFields.')) return getNested(input, fieldPath.replace(/^form\./, ''));
   if (fieldPath === 'items.0.amount') return getNested(input, 'items.0.amount') || getNested(input, 'items.0.amountWithTax');
+  if (fieldPath === 'totals.amountWithoutTax') return input.totalWithoutTax || getNested(input, fieldPath);
+  if (fieldPath === 'totals.taxAmount') return input.totalTax || getNested(input, fieldPath);
+  if (fieldPath === 'totals.amountWithTax') return input.totalAmount || getNested(input, fieldPath);
   return '';
 }
 
@@ -132,10 +170,21 @@ function buildInvoiceSchema(options = {}) {
   const invoiceType = String(options.invoiceType || '数电票（普通）').trim();
   const businessScenario = normalizeBusinessScenario(options.businessScenario || 'normal');
   const typeConfig = getTypeConfig(invoiceType) || {};
+  const scenarioConfig = getBusinessScenarioConfig(businessScenario);
   const scenario = specialScenarioRegistry[businessScenario] || null;
   const fields = new Map();
 
-  BASE_FIELDS.forEach(([fieldPath, label, requiredLevel, owner, rpaKey]) => addField(fields, {
+  const typeBaseFields = typeConfig.category === 'transport'
+    ? []
+    : BASE_FIELDS.filter(([fieldPath]) => {
+      if (invoiceType === '二手车销售统一发票') return USED_VEHICLE_BASE_FIELD_PATHS.has(fieldPath);
+      if (invoiceType === '数电票（通行费）') return TOLL_BASE_FIELD_PATHS.has(fieldPath);
+      if (invoiceType === '数电票（机动车）') return DIGITAL_VEHICLE_BASE_FIELD_PATHS.has(fieldPath);
+      if (invoiceType === '机动车销售统一发票') return MOTOR_VEHICLE_BASE_FIELD_PATHS.has(fieldPath);
+      if (typeConfig.group === 'roll') return ROLL_BASE_FIELD_PATHS.has(fieldPath);
+      return true;
+    });
+  typeBaseFields.forEach(([fieldPath, label, requiredLevel, owner, rpaKey]) => addField(fields, {
     fieldPath,
     label,
     requiredLevel,
@@ -143,6 +192,12 @@ function buildInvoiceSchema(options = {}) {
     sourceIds: sourceIdsForPath(fieldPath),
     rpaTarget: { fieldKey: rpaKey, label }
   }));
+  if (invoiceType === '数电票（通行费）') {
+    ['transport.vehicleType', 'transport.vehicleNumber'].forEach((fieldPath) => addField(fields, {
+      fieldPath,
+      requiredLevel: 'blocking'
+    }));
+  }
 
   (typeConfig.requiredExtraFields || []).forEach((key) => addField(fields, {
     fieldPath: `form.${key}`,
@@ -162,7 +217,8 @@ function buildInvoiceSchema(options = {}) {
     fieldPath: `form.special.${field.key}`,
     label: field.label,
     requiredLevel: field.required ? 'blocking' : 'warning',
-    owner: 'invoiceType',
+    owner: field.key === 'tollTaxTreatment' ? 'variantSelection' : 'invoiceType',
+    sampleVisibility: field.sampleVisibility || (field.key === 'tollTaxTreatment' ? 'variant_selector' : 'printed'),
     ui: { placeholder: field.placeholder || '' },
     sourceIds: sourceIdsForField(field.key),
     rpaTarget: { fieldKey: `special.${field.key}`, label: field.label },
@@ -174,6 +230,7 @@ function buildInvoiceSchema(options = {}) {
     label: field.label,
     requiredLevel: field.required ? 'blocking' : 'warning',
     owner: 'businessScenario',
+    sampleVisibility: field.sampleVisibility || 'printed',
     ui: { placeholder: field.placeholder || '' },
     sourceIds: sourceIdsForField(field.key),
     rpaTarget: { fieldKey: `scenario.${field.key}`, label: field.label },
@@ -216,10 +273,33 @@ function buildInvoiceSchema(options = {}) {
       }
     });
   });
+  Object.entries(template.fieldAliases || {}).forEach(([fieldPath, targetPath]) => {
+    const existing = fields.get(fieldPath);
+    const target = (template.fields || []).find((field) => field.fieldPath === targetPath);
+    if (!existing || !target) return;
+    addField(fields, {
+      fieldPath,
+      label: existing.label,
+      requiredLevel: existing.requiredLevel,
+      owner: existing.owner,
+      sampleTemplate: {
+        key: template.key,
+        imageUrl: template.imageUrl,
+        x: target.x,
+        y: target.y,
+        w: target.w,
+        h: target.h,
+        align: target.align || '',
+        inputType: target.inputType || 'text',
+        embeddedIn: targetPath
+      }
+    });
+  });
 
   return {
     invoiceType,
     businessScenario,
+    partyRoleMode: scenarioConfig.partyRoleMode || 'standard_sale',
     invoiceLayoutTemplate: getTypeTemplate(invoiceType),
     typeConfig: {
       category: typeConfig.category || '',
@@ -236,7 +316,7 @@ function buildInvoiceSchema(options = {}) {
       requiredEvidence: scenario.requiredEvidence || []
     } : {
       key: businessScenario,
-      label: getBusinessScenarioConfig(businessScenario).label,
+      label: scenarioConfig.label,
       riskLevel: 'low',
       sourceIds: [],
       requiredEvidence: []

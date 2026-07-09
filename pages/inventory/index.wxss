@@ -1,0 +1,219 @@
+.ops-page {
+  min-height: 100vh;
+  padding: 0 20rpx 72rpx;
+  background: #f4f6f9;
+  color: #172033;
+  box-sizing: border-box;
+}
+
+.nav {
+  display: flex;
+  height: 132rpx;
+  padding-top: 38rpx;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.back,
+.spacer {
+  width: 70rpx;
+}
+
+.back {
+  font-size: 58rpx;
+  line-height: 1;
+}
+
+.title {
+  flex: 1;
+  text-align: center;
+  font-size: 38rpx;
+  font-weight: 900;
+}
+
+.hero {
+  display: flex;
+  padding: 34rpx 30rpx;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20rpx;
+  border-radius: 12rpx;
+  color: #fff;
+  background: #14213d;
+}
+
+.eyebrow {
+  color: rgba(255, 255, 255, .68);
+  font-size: 24rpx;
+}
+
+.hero-title {
+  margin-top: 8rpx;
+  font-size: 34rpx;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.hero-sub {
+  margin-top: 12rpx;
+  color: rgba(255, 255, 255, .78);
+  font-size: 24rpx;
+  line-height: 1.4;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14rpx;
+  margin-top: 18rpx;
+}
+
+.summary-card,
+.section,
+.list {
+  border-radius: 12rpx;
+  background: #fff;
+  box-shadow: 0 10rpx 24rpx rgba(23, 32, 51, .05);
+}
+
+.summary-card {
+  padding: 24rpx;
+}
+
+.summary-num {
+  color: #ff5a0a;
+  font-size: 40rpx;
+  font-weight: 900;
+}
+
+.summary-label {
+  margin-top: 6rpx;
+  color: #778399;
+  font-size: 24rpx;
+}
+
+.list,
+.section {
+  margin-top: 18rpx;
+  padding: 24rpx;
+}
+
+.section-title {
+  margin-bottom: 12rpx;
+  color: #172033;
+  font-size: 30rpx;
+  font-weight: 900;
+}
+
+.row {
+  display: flex;
+  min-height: 94rpx;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18rpx;
+  border-bottom: 1rpx solid #edf0f5;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.name {
+  font-size: 29rpx;
+  font-weight: 900;
+}
+
+.text {
+  margin-top: 8rpx;
+  color: #778399;
+  font-size: 23rpx;
+  line-height: 1.35;
+}
+
+.arrow {
+  color: #b3bbc8;
+  font-size: 38rpx;
+}
+
+.empty {
+  padding: 58rpx 0;
+  color: #8a94a6;
+  text-align: center;
+  font-size: 26rpx;
+}
+
+.ledger-card {
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid #edf0f5;
+}
+
+.ledger-card:last-child {
+  border-bottom: 0;
+}
+
+.ledger-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 20rpx;
+  color: #172033;
+  font-size: 28rpx;
+  font-weight: 900;
+}
+
+.ledger-main {
+  margin-top: 10rpx;
+  color: #5f6e84;
+  font-size: 25rpx;
+}
+
+.ledger-meta {
+  margin-top: 8rpx;
+  color: #9aa4b5;
+  font-size: 22rpx;
+}
+
+/* UX refresh: ledger pages share status-first layout */
+.ops-page {
+  background: #f3f6fa;
+}
+
+.nav {
+  background: #fff;
+  border-bottom: 1rpx solid #e3ebf3;
+}
+
+.hero,
+.summary-card,
+.section,
+.list {
+  border: 1rpx solid #e3ebf3;
+  border-radius: 10rpx;
+  background: #fff;
+  box-shadow: 0 8rpx 22rpx rgba(23, 32, 51, .035);
+}
+
+.hero {
+  color: #172033;
+  border-left: 8rpx solid #1f5f8b;
+}
+
+.eyebrow,
+.hero-sub,
+.summary-label,
+.text,
+.ledger-main,
+.ledger-meta {
+  color: #66748a;
+}
+
+.hero-title,
+.section-title,
+.name,
+.ledger-head {
+  color: #172033;
+}
+
+.summary-num {
+  color: #1f5f8b;
+}

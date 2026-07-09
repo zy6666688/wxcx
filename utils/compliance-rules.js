@@ -15,7 +15,7 @@ const {
 const { normalizeTaxRate } = require('./tax-rate');
 const { resolveTaxPolicy } = require('./tax-policy');
 
-const COMPLIANCE_RULE_VERSION = 'cn-compliance-2026-01';
+const COMPLIANCE_RULE_VERSION = 'cn-js-suzhou-invoice-2026-01';
 const SEVERITIES = new Set(['blocking', 'accountant_review', 'warning', 'info']);
 
 const officialSources = {
@@ -28,12 +28,52 @@ const officialSources = {
     url: SOURCE_URLS.transition2026,
     effectiveDate: '2026-01-01'
   },
+  cn_vat_implementation_2026: {
+    id: 'cn_vat_implementation_2026',
+    title: '中华人民共和国增值税法实施条例',
+    issuer: '国务院',
+    sourceType: 'regulation',
+    url: SOURCE_URLS.vatImplementation2026,
+    effectiveDate: '2026-01-01'
+  },
+  cn_vat_taxable_scope_2026: {
+    id: 'cn_vat_taxable_scope_2026',
+    title: '增值税征税具体范围有关事项公告',
+    issuer: '财政部、税务总局',
+    sourceType: 'policy',
+    url: SOURCE_URLS.taxableScope2026,
+    effectiveDate: '2026-01-01'
+  },
+  cn_tax_classification_rename_2026: {
+    id: 'cn_tax_classification_rename_2026',
+    title: '现代服务、生活服务合并为生产生活服务的税收分类编码答复',
+    issuer: '国家税务总局广西壮族自治区税务局',
+    sourceType: 'operation',
+    url: SOURCE_URLS.classificationRename2026,
+    effectiveDate: '2026-06-25'
+  },
   cn_vat_law_2026: {
     id: 'cn_vat_law_2026',
     title: '中华人民共和国增值税法',
     issuer: '全国人大常委会',
     sourceType: 'law',
     url: SOURCE_URLS.vatLaw,
+    effectiveDate: '2026-01-01'
+  },
+  js_vat_transition_2026: {
+    id: 'js_vat_transition_2026',
+    title: '江苏省税务局增值税法施行后优惠政策本地公开来源',
+    issuer: '国家税务总局江苏省税务局',
+    sourceType: 'policy',
+    url: 'https://jiangsu.chinatax.gov.cn/art/2026/1/30/art_23636_12061.html',
+    effectiveDate: '2026-01-01'
+  },
+  js_vat_law_local_2026: {
+    id: 'js_vat_law_local_2026',
+    title: '江苏省税务局增值税法及实施口径本地公开来源',
+    issuer: '国家税务总局江苏省税务局',
+    sourceType: 'policy',
+    url: 'https://jiangsu.chinatax.gov.cn/art/2025/12/25/art_23636_11621.html',
     effectiveDate: '2026-01-01'
   }
 };
@@ -153,17 +193,26 @@ function buildDefaultComplianceRules() {
       label: '税率政策来源留痕',
       severity: 'accountant_review',
       fieldKeys: ['taxPolicyVersion', 'taxPolicySource'],
-      sourceIds: ['cn_vat_law_2026', 'cn_vat_transition_2026'],
+      sourceIds: ['cn_vat_law_2026', 'cn_vat_implementation_2026', 'cn_vat_taxable_scope_2026', 'cn_vat_transition_2026', 'cn_tax_classification_rename_2026'],
       message: '税率应保留政策版本和来源，真实提交前由会计复核'
+    },
+    {
+      id: 'tax-classification-mapping-required',
+      category: 'tax_classification',
+      label: '官方税收分类编码完整性',
+      severity: 'blocking',
+      fieldKeys: ['items.0.taxClassificationCode', 'items.0.taxClassificationName'],
+      sourceIds: ['sat_digital_invoice_2024_11'],
+      message: '税收分类编码、分类名称缺失或存在歧义时必须阻断真实开票'
     },
     {
       id: 'account-subject-mapping-review',
       category: 'account_subject',
-      label: '税收分类编码和会计科目复核',
+      label: '可选会计科目映射',
       severity: 'accountant_review',
-      fieldKeys: ['items.0.taxClassificationCode', 'items.0.accountSubjectCode'],
+      fieldKeys: ['items.0.accountSubjectCode'],
       sourceIds: ['sat_digital_invoice_2024_11'],
-      message: '税收分类编码和会计科目应由会计复核'
+      message: '会计科目只用于后续记账映射，缺失不得阻断开票'
     }
   ];
 
@@ -276,6 +325,7 @@ function evaluateCompliance(input = {}, catalogInput) {
     });
   checks.push(...evaluateTaxPolicyConsistency(input, catalog));
   checks.push(...evaluateMappingReview(input, catalog));
+  checks.push(...evaluateTaxTreatmentReview(input, catalog));
   const failed = checks.filter((check) => check.status !== 'passed');
   const blockingCount = failed.filter((check) => check.severity === 'blocking').length;
   const accountantReviewCount = failed.filter((check) => check.severity === 'accountant_review').length;
@@ -289,6 +339,52 @@ function evaluateCompliance(input = {}, catalogInput) {
     canProceedToAutomation: blockingCount === 0,
     canProceedToRealSubmit: blockingCount === 0 && accountantReviewCount === 0
   };
+}
+
+function hasRiskKeyword(input = {}) {
+  const text = [
+    input.businessScenario,
+    input.businessTag,
+    input.taxMethod,
+    JSON.stringify(input.scenarioFields || {}),
+    ...(Array.isArray(input.items) ? input.items.map((item) => [
+      item.name,
+      item.taxClassificationName,
+      item.taxTreatmentLabel,
+      item.taxTreatmentReason
+    ].join(' ')) : [])
+  ].join(' ');
+  return /简易计税|清包工|甲供工程|老项目|分包扣除|不动产租赁|农产品|医疗免税|技术转让免税|差额征税|混合销售|兼营|跨境零税率|跨境免税|零税率|免税|不征税/.test(text);
+}
+
+function evaluateTaxTreatmentReview(input = {}, catalog) {
+  const items = Array.isArray(input.items) ? input.items : [];
+  const reviewPaths = [];
+  const sourceIds = new Set(['cn_vat_law_2026']);
+  items.forEach((item = {}, index) => {
+    const code = String(item.taxTreatmentCode || '').trim();
+    const needsReview = Boolean(item.taxTreatmentReviewRequired)
+      || ['exempt', 'non_taxable', 'zero_rate', 'differential_taxation', 'simple_tax'].includes(code);
+    if (!needsReview) return;
+    reviewPaths.push(`items.${index}.taxTreatmentCode`);
+    (item.taxTreatmentSourceIds || []).forEach((sourceId) => sourceIds.add(sourceId));
+  });
+  if (!reviewPaths.length && hasRiskKeyword(input)) {
+    reviewPaths.push('businessScenario');
+  }
+  return [{
+    ruleId: 'tax-treatment-accountant-review',
+    category: 'tax_rate',
+    label: '税务状态适用条件复核',
+    status: reviewPaths.length ? 'review_required' : 'passed',
+    severity: 'accountant_review',
+    message: reviewPaths.length
+      ? '免税、不征税、零税率、差额征税、简易计税及相关高风险场景需会计复核；老板只确认业务事实。'
+      : '税务状态未触发专项复核。',
+    fieldPaths: reviewPaths,
+    sourceIds: Array.from(sourceIds),
+    sources: Array.from(sourceIds).map((sourceId) => catalog.sources[sourceId]).filter(Boolean)
+  }];
 }
 
 function evaluateTaxPolicyConsistency(input = {}, catalog) {
@@ -316,7 +412,9 @@ function evaluateTaxPolicyConsistency(input = {}, catalog) {
     !actualSources.some((actual) => actual.includes(source) || source.includes(actual))
   ));
   const overrideReason = String(input.taxRateOverrideReason || '').trim();
-  const failed = mismatchedRates.length
+  const policyConflict = policy.verificationStatus === 'conflict';
+  const failed = policyConflict
+    || mismatchedRates.length
     || (actualVersion && actualVersion !== policy.version)
     || (actualSources.length && missingSources.length)
     || overrideReason;
@@ -327,13 +425,14 @@ function evaluateTaxPolicyConsistency(input = {}, catalog) {
     status: failed ? 'review_required' : 'passed',
     severity: 'accountant_review',
     message: failed
-      ? `税率/政策来源需会计复核：系统命中 ${expectedRate || '未命中'}，规则 ${policy.ruleId || policy.version}`
+      ? (policyConflict ? policy.conflictMessage : `税率/政策来源需会计复核：系统命中 ${expectedRate || '未命中'}，规则 ${policy.ruleId || policy.version}`)
       : `税率政策已按 ${policy.ruleId || policy.version} 命中`,
     fieldPaths: [
       ...mismatchedRates.map((item) => `items.${item.index}.taxRate`),
       ...(actualVersion && actualVersion !== policy.version ? ['taxPolicyVersion'] : []),
       ...(actualSources.length && missingSources.length ? ['taxPolicySource'] : []),
-      ...(overrideReason ? ['taxRateOverrideReason'] : [])
+      ...(overrideReason ? ['taxRateOverrideReason'] : []),
+      ...(policyConflict ? ['taxPolicyVerificationStatus'] : [])
     ],
     sourceIds: ['cn_vat_law_2026', 'cn_vat_transition_2026'],
     sources: ['cn_vat_law_2026', 'cn_vat_transition_2026'].map((sourceId) => catalog.sources[sourceId]).filter(Boolean),
@@ -342,6 +441,7 @@ function evaluateTaxPolicyConsistency(input = {}, catalog) {
       expectedTaxRate: expectedRate,
       expectedVersion: policy.version,
       expectedSources,
+      verificationStatus: policy.verificationStatus,
       actualRates,
       actualVersion,
       actualSources

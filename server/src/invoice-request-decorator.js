@@ -8,7 +8,7 @@ const STATUS_LABELS = {
   ready_to_issue: '待开票',
   issuing: '开票中',
   issue_failed: '开票失败待处理',
-  cancelled: '已取消',
+  cancelled: '已作废',
   rejected: '已退回',
   issued: '已开票'
 };
@@ -63,11 +63,19 @@ function clientNextAction(request) {
 function decorateClientRequest(request) {
   const { auditTrail, ...item } = request;
   const next = clientNextAction(item);
+  const postIssueActionRequired = item.status === 'issued'
+    ? '已开正式发票，票面错误或业务变化请走作废、红冲或重开流程。'
+    : '';
   return {
     ...item,
     ...next,
     canSupplement: next.nextAction === 'supplement',
-    canDownloadInvoice: item.status === 'issued' && hasFormalInvoiceFile(item)
+    canDownloadInvoice: item.status === 'issued' && hasFormalInvoiceFile(item),
+    canClientWithdraw: item.status === 'pending',
+    canClientEditSample: item.status === 'draft' || ['rejected', 'needs_customer_info', 'issue_failed'].includes(item.status),
+    canIssuerEditSample: !['issued', 'cancelled'].includes(item.status),
+    canRollback: ['ready_to_issue', 'issuing', 'issue_failed', 'reviewing', 'claimed'].includes(item.status),
+    postIssueActionRequired
   };
 }
 

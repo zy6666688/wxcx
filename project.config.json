@@ -1,5 +1,5 @@
 {
-  "description": "开票确认信息小程序 Demo",
+  "description": "趣创开票小程序",
   "packOptions": {
     "ignore": [
       {
@@ -23,7 +23,19 @@
         "type": "folder"
       },
       {
+        "value": "deploy",
+        "type": "folder"
+      },
+      {
+        "value": "dist",
+        "type": "folder"
+      },
+      {
         "value": "docs",
+        "type": "folder"
+      },
+      {
+        "value": "outputs",
         "type": "folder"
       },
       {
@@ -41,12 +53,20 @@
       {
         "value": "tmp",
         "type": "folder"
+      },
+      {
+        "value": "config/api.local.generated.js",
+        "type": "file"
+      },
+      {
+        "value": "config/api.env.generated.js",
+        "type": "file"
       }
     ],
     "include": []
   },
   "setting": {
-    "urlCheck": false,
+    "urlCheck": true,
     "es6": true,
     "enhance": true,
     "postcss": true,
@@ -66,6 +86,7 @@
     "condition": false,
     "swc": false,
     "disableSWC": true,
+    "ignoreDevUnusedFiles": true,
     "babelSetting": {
       "ignore": [],
       "disablePlugins": [],
@@ -73,9 +94,10 @@
     }
   },
   "compileType": "miniprogram",
+  "miniprogramRoot": "./",
   "libVersion": "3.7.12",
-  "appid": "wx201a85bb1aeb4010",
-  "projectname": "invoice-confirm-demo",
+  "appid": "wx551407ba3da66d89",
+  "projectname": "quchuang-invoice",
   "condition": {},
   "simulatorPluginLibVersion": {},
   "editorSetting": {}

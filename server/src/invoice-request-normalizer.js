@@ -1,4 +1,5 @@
 const { normalizePriceMode } = require('../../utils/invoice-calculator');
+const { buildTaxTreatment } = require('../../utils/tax-treatment');
 
 function normalizeParty(input = {}) {
   return {
@@ -12,32 +13,46 @@ function normalizeParty(input = {}) {
   };
 }
 
+function normalizeTaxPortalLogin(input = {}) {
+  return {
+    account: String(input.account || input.username || input.mobile || '').trim(),
+    region: String(input.region || input.taxRegion || '').trim(),
+    loginMode: String(input.loginMode || 'password_sms').trim(),
+    portalUrl: String(input.portalUrl || '').trim(),
+    passwordEnvKey: String(input.passwordEnvKey || '').trim().replace(/[^A-Z0-9_]/g, '').slice(0, 80)
+  };
+}
+
 function normalizeItems(items = [], defaultPriceMode = 'tax_included') {
-  return items.map((item, index) => ({
-    sequence: index + 1,
-    name: String(item.name || '').trim(),
-    specification: String(item.specification || '').trim(),
-    unit: String(item.unit || '').trim(),
-    quantity: item.quantity,
-    unitPrice: item.unitPrice,
-    priceMode: normalizePriceMode(item.priceMode || defaultPriceMode, item.includeTax !== false),
-    enteredUnitPrice: String(item.enteredUnitPrice || item.unitPrice || '').trim(),
-    enteredAmount: String(item.enteredAmount || item.amount || '0.00'),
-    standardUnitPrice: String(item.standardUnitPrice || item.unitPrice || '').trim(),
-    amountWithoutTax: String(item.amountWithoutTax || '0.00'),
-    taxRate: String(item.taxRate || ''),
-    taxAmount: String(item.taxAmount || '0.00'),
-    amount: String(item.amount || '0.00'),
-    amountWithTax: String(item.amountWithTax || item.amount || '0.00'),
-    taxClassificationCode: String(item.taxClassificationCode || '').trim(),
-    taxClassificationName: String(item.taxClassificationName || '').trim(),
-    accountSubjectCode: String(item.accountSubjectCode || '').trim(),
-    accountSubjectName: String(item.accountSubjectName || '').trim(),
-    mappingSource: String(item.mappingSource || '').trim(),
-    mappingConfidence: Number(item.mappingConfidence || 0),
-    memoryTemplateId: String(item.memoryTemplateId || '').trim(),
-    memoryTemplateKey: String(item.memoryTemplateKey || '').trim()
-  }));
+  return items.map((item, index) => {
+    const taxTreatment = buildTaxTreatment(item);
+    return {
+      sequence: index + 1,
+      name: String(item.name || '').trim(),
+      specification: String(item.specification || '').trim(),
+      unit: String(item.unit || '').trim(),
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      priceMode: normalizePriceMode(item.priceMode || defaultPriceMode, item.includeTax !== false),
+      enteredUnitPrice: String(item.enteredUnitPrice || item.unitPrice || '').trim(),
+      enteredAmount: String(item.enteredAmount || item.amount || '0.00'),
+      standardUnitPrice: String(item.standardUnitPrice || item.unitPrice || '').trim(),
+      amountWithoutTax: String(item.amountWithoutTax || '0.00'),
+      taxRate: String(item.taxRate || ''),
+      taxAmount: String(item.taxAmount || '0.00'),
+      amount: String(item.amount || '0.00'),
+      amountWithTax: String(item.amountWithTax || item.amount || '0.00'),
+      taxClassificationCode: String(item.taxClassificationCode || '').trim(),
+      taxClassificationName: String(item.taxClassificationName || '').trim(),
+      accountSubjectCode: String(item.accountSubjectCode || '').trim(),
+      accountSubjectName: String(item.accountSubjectName || '').trim(),
+      mappingSource: String(item.mappingSource || '').trim(),
+      mappingConfidence: Number(item.mappingConfidence || 0),
+      memoryTemplateId: String(item.memoryTemplateId || '').trim(),
+      memoryTemplateKey: String(item.memoryTemplateKey || '').trim(),
+      ...taxTreatment
+    };
+  });
 }
 
 function normalizeSubmissionChecks(checks = []) {
@@ -47,8 +62,31 @@ function normalizeSubmissionChecks(checks = []) {
     title: String(item.title || '').trim().slice(0, 80),
     status: String(item.status || '').trim().slice(0, 20),
     detail: String(item.detail || '').trim().slice(0, 300),
-    blocking: Boolean(item.blocking || item.status === 'blocked')
+    blocking: Boolean(item.blocking || item.status === 'blocked'),
+    owner: String(item.owner || '').trim().slice(0, 30),
+    severity: String(item.severity || '').trim().slice(0, 30),
+    category: String(item.category || '').trim().slice(0, 40),
+    group: String(item.group || '').trim().slice(0, 40),
+    ackRequired: Boolean(item.ackRequired),
+    fieldPaths: Array.isArray(item.fieldPaths) ? item.fieldPaths.map(String).slice(0, 20) : [],
+    sourceIds: Array.isArray(item.sourceIds) ? item.sourceIds.map(String).slice(0, 10) : []
   }));
+}
+
+function normalizeSubmissionSummary(input = {}) {
+  return {
+    blockingCount: Number(input.blockingCount || 0),
+    warningCount: Number(input.warningCount || 0),
+    accountantReviewCount: Number(input.accountantReviewCount || 0),
+    infoCount: Number(input.infoCount || 0),
+    customerActionCount: Number(input.customerActionCount || 0),
+    customerAckRequiredCount: Number(input.customerAckRequiredCount || 0),
+    passedCount: Number(input.passedCount || 0),
+    allPassed: Boolean(input.allPassed),
+    canSubmit: input.canSubmit !== false,
+    canProceedToAutomation: input.canProceedToAutomation !== false,
+    canProceedToRealSubmit: Boolean(input.canProceedToRealSubmit)
+  };
 }
 
 function normalizeBuyerMeta(input = {}) {
@@ -145,6 +183,8 @@ module.exports = {
   normalizeParty,
   normalizeSourceChannel,
   normalizeSubmissionChecks,
+  normalizeSubmissionSummary,
+  normalizeTaxPortalLogin,
   normalizeTextList,
   validateRequest
 };

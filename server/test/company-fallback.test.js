@@ -48,7 +48,8 @@ async function run() {
     assert.equal(result.response.status, 200, JSON.stringify(result.data));
     assert.equal(result.data.source, 'fallback');
     assert.equal(result.data.fallbackReason, 'QCC_ERROR');
-    assert.match(result.data.fallbackReasonMessage, /^QCC_ERROR：/);
+    assert.doesNotMatch(result.data.fallbackReasonMessage, /QCC_ERROR/);
+    assert.match(result.data.fallbackReasonMessage, /企业查询服务暂时不可用/);
     assert.match(result.data.fallbackReasonMessage, /本次不扣企查查额度/);
     assert.equal(result.data.quota.qccCalls, 0);
     assert.ok(result.data.results.some((company) => company.name.includes('蓝鲸财税')));

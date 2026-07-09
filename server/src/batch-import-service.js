@@ -1,5 +1,5 @@
 const XLSX = require('xlsx');
-const { createBatch } = require('./batch-service');
+const { createBatch } = require('./batch-runtime');
 const {
   getBusinessTagConfig,
   getBusinessTags,
@@ -44,6 +44,9 @@ const BASE_COLUMN_ALIASES = {
   taxIncludedUnitPrice: ['含税单价', '含税金额'],
   taxExcludedUnitPrice: ['不含税单价', '未税单价', '不含税金额', '未税金额'],
   taxRate: ['税率', '征收率', 'taxRate'],
+  taxTreatmentCode: ['税务状态编码', '税务处理编码', 'taxTreatmentCode'],
+  taxTreatmentLabel: ['税务状态', '税务处理', 'taxTreatmentLabel'],
+  taxTreatmentReason: ['税务状态说明', '税务处理说明', 'taxTreatmentReason'],
   remark: ['备注', '说明', 'remark'],
   'transport.vehicleType': ['运输工具种类', '运输工具类型', '车辆类型'],
   'transport.vehicleNumber': ['运输工具牌号', '运输工具号码', '车牌号', '车牌号码'],
@@ -90,6 +93,76 @@ const SPECIAL_COLUMN_ALIASES = {
   'special.date': ['乘车日期'],
   'special.fare': ['车费金额']
 };
+
+const TEMPLATE_COLUMNS = [
+  '发票序号',
+  '购买方全称',
+  '信用代码',
+  '地址',
+  '电话',
+  '开户行',
+  '账号',
+  '发票类型',
+  '票据介质',
+  '专普票',
+  '业务场景',
+  '价格口径',
+  '项目名称',
+  '规格型号',
+  '单位',
+  '数量',
+  '含税单价',
+  '不含税单价',
+  '税率',
+  '税务状态',
+  '税务状态说明',
+  '备注',
+  '建筑服务发生地',
+  '建筑项目名称',
+  '起运地',
+  '到达地',
+  '运输货物名称',
+  '不动产地址',
+  '租赁期起',
+  '租赁期止'
+];
+
+const TEMPLATE_EXAMPLE = [
+  'INV-001',
+  '苏州示例客户有限公司',
+  '91320594MA21ABCD11',
+  '苏州市示例路88号',
+  '0512-88889999',
+  '中国银行苏州支行',
+  '6222000000000000000',
+  '数电票（普通）',
+  'digital',
+  'normal',
+  'normal',
+  'tax_included',
+  '*生产生活服务*咨询服务费',
+  '标准服务',
+  '项',
+  '1',
+  '1060',
+  '',
+  '6%',
+  '正常征税',
+  '示例为正常征税；免税/零税率/差额/简易计税需会计复核',
+  '示例行，可删除后导入'
+];
+
+function buildImportTemplateWorkbook() {
+  const workbook = XLSX.utils.book_new();
+  const sheet = XLSX.utils.aoa_to_sheet([
+    TEMPLATE_COLUMNS,
+    TEMPLATE_EXAMPLE,
+    ['说明：必填列为购买方全称、信用代码、项目名称、数量、单位、含税单价或不含税单价。税率会按政策库重新锁定。']
+  ]);
+  sheet['!cols'] = TEMPLATE_COLUMNS.map((header) => ({ wch: Math.max(12, header.length + 4) }));
+  XLSX.utils.book_append_sheet(workbook, sheet, '批量开票模板');
+  return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+}
 
 function text(value) {
   return String(value ?? '').trim();
@@ -303,6 +376,7 @@ function createEmptyTask(rowNumber, groupKey) {
     remark: '',
     special: {},
     transport: {},
+    customFields: [],
     items: [],
     importErrors: [],
     importWarnings: []
@@ -334,7 +408,12 @@ function rowValues(row, columnMappings) {
       values[mapping.field] = value;
       return;
     }
-    if (mapping.originalHeader) unknownValues.push(`${mapping.originalHeader}=${value}`);
+    if (mapping.originalHeader) {
+      unknownValues.push({
+        header: mapping.originalHeader,
+        value
+      });
+    }
   });
   return { values, unknownValues };
 }
@@ -409,7 +488,8 @@ function addRowToTask(task, rowNumber, values, unknownValues) {
     }
   });
   if (unknownValues.length) {
-    appendRemark(task, `导入附加信息：${unknownValues.join('；')}`);
+    const rowFields = unknownValues.map((item) => ({ ...item, rowNumber }));
+    task.customFields = (task.customFields || []).concat(rowFields);
   }
   task.items.push({
     name: values.itemName || '',
@@ -418,7 +498,11 @@ function addRowToTask(task, rowNumber, values, unknownValues) {
     quantity: values.quantity || '1',
     unitPrice: priceInput.unitPrice || '',
     taxRate: parseTaxRate(values.taxRate).normalized || values.taxRate || '',
-    priceMode: priceInput.priceMode || task.priceMode
+    taxTreatmentCode: values.taxTreatmentCode || '',
+    taxTreatmentLabel: values.taxTreatmentLabel || '',
+    taxTreatmentReason: values.taxTreatmentReason || '',
+    priceMode: priceInput.priceMode || task.priceMode,
+    customFields: unknownValues.map((item) => ({ ...item, rowNumber }))
   });
 }
 
@@ -500,6 +584,7 @@ function parseImportFile(uploadInput = {}) {
   const unknownColumns = columnMappings
     .filter((mapping) => mapping.status === 'unknown' && mapping.originalHeader)
     .map((mapping) => mapping.originalHeader);
+  const customColumns = unknownColumns.map((header) => ({ header, scope: 'item', preserved: true }));
   return {
     tasks: parsed.tasks,
     importReport: {
@@ -509,7 +594,8 @@ function parseImportFile(uploadInput = {}) {
       errorRows: parsed.errorRows,
       warningRows: parsed.warningRows,
       columnMappings,
-      unknownColumns
+      unknownColumns,
+      customColumns
     }
   };
 }
@@ -520,7 +606,7 @@ async function importBatch(accountId, tenantId, uploadInput = {}) {
     name: uploadInput.batchName || uploadInput.name || `批量导入 ${new Date().toLocaleDateString('zh-CN')}`,
     tasks: parsed.tasks,
     importReport: parsed.importReport
-  });
+  }, { source: 'import' });
   const importReport = {
     ...parsed.importReport,
     createdInvoiceCount: batch.taskCount
@@ -529,6 +615,7 @@ async function importBatch(accountId, tenantId, uploadInput = {}) {
 }
 
 module.exports = {
+  buildImportTemplateWorkbook,
   parseDelimited,
   parseImportFile,
   importBatch

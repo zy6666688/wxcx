@@ -1,5 +1,9 @@
 const config = require('../config');
 const { recordOpsReport } = require('../ops-report-service');
+const {
+  enforceCriticalReadinessPause,
+  enforceStaleUnknownResultPauses
+} = require('../automation-runtime-service');
 
 const DEFAULT_TIMEOUT_MS = 5000;
 
@@ -50,11 +54,17 @@ async function run() {
     });
   }
   const failed = checks.filter((check) => !check.ok || check.data.ok === false);
+  const unknownResultGuard = await enforceStaleUnknownResultPauses().catch((error) => ({ error: error.message }));
+  const readinessCheck = checks.find((check) => check.name === 'production_readiness');
+  const criticalPause = readinessCheck && readinessCheck.data
+    ? await enforceCriticalReadinessPause(readinessCheck.data).catch((error) => ({ error: error.message }))
+    : { paused: false, failures: [] };
   const report = {
     ok: failed.length === 0,
     generatedAt: new Date().toISOString(),
     baseUrl: baseUrl(),
     checks,
+    safetyActions: { unknownResultGuard, criticalPause },
     errors: failed.map((check) => `${check.name}: ${check.status} ${check.data.message || check.data.errors || ''}`)
   };
   await recordOpsReport({ accountId: 'monitor' }, {

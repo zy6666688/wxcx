@@ -1,0 +1,14 @@
+{
+  "sourceId": "sat_digital_invoice_2024_11",
+  "title": "国家税务总局关于推广应用全面数字化电子发票的公告",
+  "documentNo": "国家税务总局公告2024年第11号",
+  "issuedDate": "2024-11-12",
+  "effectiveDate": "2024-12-01",
+  "downloadedAt": "",
+  "sourceUrl": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5236067/content.html",
+  "attachmentUrl": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5236067/5236067/files/%E6%95%B0%E7%94%B5%E5%8F%91%E7%A5%A8%E6%A0%B7%E5%BC%8F.doc",
+  "officialFile": "数电发票样式.doc",
+  "renderedImage": "digital-invoice-template.png",
+  "sha256": "",
+  "invoiceTypes": ["digital", "electronic", "special"]
+}

@@ -1,0 +1,20 @@
+.git
+.github
+server/node_modules
+server/data
+server/logs
+server/backups
+server/.env*
+!server/.env.example
+!server/.env.production.example
+docs
+pages
+*.md
+server/test
+server/research
+server/automation
+server/ops
+server/issuer-ui/node_modules
+
+# Generated visual-only runtime assets and the read-only evidence mount are
+# intentionally included; research crops and candidate workspaces stay excluded.

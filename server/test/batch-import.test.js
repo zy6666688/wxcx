@@ -103,6 +103,17 @@ function runParserAssertions() {
   });
   assert.equal(noRateColumn.tasks[0].items[0].taxRate, '');
 
+  const taxTreatment = parseImportFile({
+    fileName: 'tax-treatment.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv([
+      ['发票序号', '购买方全称', '信用代码', '项目名称', '单位', '数量', '单价', '税率', '税务状态', '税务状态说明'],
+      ['A1', '免税客户有限公司', '91320594MA21ABCD21', '*现代服务*技术转让免税', '项', '1', '1000', '0%', '免税', '技术转让免税需会计复核']
+    ]), 'utf8')
+  });
+  assert.equal(taxTreatment.tasks[0].items[0].taxTreatmentLabel, '免税');
+  assert.equal(taxTreatment.tasks[0].items[0].taxTreatmentReason, '技术转让免税需会计复核');
+
   assert.throws(() => parseImportFile({
     fileName: 'missing-core.csv',
     mimeType: 'text/csv',
@@ -168,6 +179,20 @@ async function run() {
     const token = await login(baseUrl);
     const jsonHeaders = { Authorization: token, 'Content-Type': 'application/json' };
 
+    const templateResponse = await fetch(`${baseUrl}/v1/batches/import-template`, {
+      headers: { Authorization: token }
+    });
+    assert.equal(templateResponse.status, 200);
+    assert.match(templateResponse.headers.get('content-type') || '', /spreadsheetml/);
+    const templateWorkbook = XLSX.read(Buffer.from(await templateResponse.arrayBuffer()), { type: 'buffer' });
+    const templateRows = XLSX.utils.sheet_to_json(templateWorkbook.Sheets[templateWorkbook.SheetNames[0]], {
+      header: 1,
+      defval: ''
+    });
+    assert.ok(templateRows[0].includes('购买方全称'));
+    assert.ok(templateRows[0].includes('含税单价'));
+    assert.ok(templateRows[0].includes('税务状态'));
+
     const seller = await request(baseUrl, '/admin/api/tenant/seller-profile', {
       method: 'PUT',
       headers: { 'X-Admin-Key': 'test-admin-key', 'Content-Type': 'application/json' },
@@ -176,7 +201,19 @@ async function run() {
         companyName: '批量导入销售方有限公司',
         taxNumber: '91320594MA21TE5TA1',
         address: '苏州市工业园区导入路1号',
-        phone: '0512-88889999'
+        phone: '0512-88889999',
+        bankName: '招商银行苏州分行',
+        bankAccount: '6214830210000000000',
+        payee: '导入收款人',
+        reviewer: '导入复核人',
+        drawer: '导入开票人',
+        taxpayerType: 'general',
+        industry: '现代服务',
+        taxRegion: '江苏苏州',
+        taxMethod: 'general',
+        defaultInvoiceMedium: 'digital',
+        defaultInvoiceKind: 'normal',
+        defaultBusinessScenario: 'normal'
       })
     });
     assert.equal(seller.response.status, 200);
@@ -216,27 +253,48 @@ async function run() {
     assert.equal(repaired.response.status, 200);
     assert.equal(repaired.data.batch.invalidCount, 0);
 
-    const payment = await request(baseUrl, '/v1/payments/orders', {
-      method: 'POST',
+    const bulkPatched = await request(baseUrl, `/v1/batches/${batchId}/tasks/bulk`, {
+      method: 'PATCH',
       headers: jsonHeaders,
-      body: JSON.stringify({ batchId, riskAccepted: true })
+      body: JSON.stringify({
+        taskIds: [taskId],
+        patch: {
+          invoiceMedium: 'paper',
+          invoiceKind: 'normal',
+          priceMode: 'tax_excluded'
+        }
+      })
     });
-    assert.equal(payment.response.status, 201, JSON.stringify(payment.data));
-
-    const paid = await request(baseUrl, `/v1/payments/orders/${payment.data.order.id}/demo-pay`, {
-      method: 'POST',
-      headers: jsonHeaders
-    });
-    assert.equal(paid.response.status, 200);
+    assert.equal(bulkPatched.response.status, 200, JSON.stringify(bulkPatched.data));
+    assert.equal(bulkPatched.data.updatedCount, 1);
+    assert.equal(bulkPatched.data.batch.tasks[0].invoiceMedium, 'paper');
+    assert.equal(bulkPatched.data.batch.tasks[0].invoiceKind, 'normal');
+    assert.equal(bulkPatched.data.batch.tasks[0].priceMode, 'tax_excluded');
 
     const submitted = await request(baseUrl, `/v1/batches/${batchId}/confirm`, {
       method: 'POST',
       headers: jsonHeaders,
-      body: JSON.stringify({ paymentOrderId: payment.data.order.id })
+      body: JSON.stringify({})
     });
     assert.equal(submitted.response.status, 200, JSON.stringify(submitted.data));
+    assert.equal(submitted.data.submitted, true);
+    assert.equal(submitted.data.payment, null);
     assert.equal(submitted.data.invoiceRequests.length, 1);
     assert.equal(submitted.data.invoiceRequests[0].items[0].accountSubjectCode, '600101');
+    assert.equal(submitted.data.batch.tasks[0].invoiceRequestId, submitted.data.invoiceRequests[0].id);
+    assert.equal(submitted.data.batch.tasks[0].requestNo, submitted.data.invoiceRequests[0].requestNo);
+
+    const clientResults = await request(baseUrl, `/v1/batches/${batchId}/results`, {
+      headers: jsonHeaders
+    });
+    assert.equal(clientResults.response.status, 200, JSON.stringify(clientResults.data));
+    assert.equal(clientResults.data.results[0].invoiceRequestId, submitted.data.invoiceRequests[0].id);
+
+    const issuerResults = await request(baseUrl, `/issuer/api/batches/${batchId}/results`, {
+      headers: { 'X-Admin-Key': 'test-admin-key' }
+    });
+    assert.equal(issuerResults.response.status, 200, JSON.stringify(issuerResults.data));
+    assert.equal(issuerResults.data.results[0].requestNo, submitted.data.invoiceRequests[0].requestNo);
 
     const exported = await fetch(`${baseUrl}/issuer/api/requests/export.csv`, {
       headers: { 'X-Admin-Key': 'test-admin-key' }
@@ -247,6 +305,7 @@ async function run() {
     assert.match(exportText, /会计科目编码/);
     assert.match(exportText, /价格口径/);
     assert.match(exportText, /标准单价/);
+    assert.match(exportText, /税务状态/);
     assert.match(exportText, /3040603990000000000/);
 
     const xlsxImport = await uploadImport(
@@ -262,7 +321,12 @@ async function run() {
     assert.equal(xlsxImport.response.status, 201, JSON.stringify(xlsxImport.data));
     assert.equal(xlsxImport.data.batch.tasks[0].special.tollEntry, '苏州东');
     assert.equal(xlsxImport.data.batch.tasks[0].special.tollExit, '南京南');
-    assert.match(xlsxImport.data.batch.tasks[0].remark, /未知业务列=保留信息/);
+    assert.deepEqual(xlsxImport.data.batch.tasks[0].items[0].customFields[0], {
+      header: '未知业务列',
+      value: '保留信息',
+      rowNumber: 2
+    });
+    assert.equal(xlsxImport.data.importReport.customColumns[0].header, '未知业务列');
 
     const mappingGet = await request(baseUrl, '/issuer/api/tax-mappings', {
       headers: { 'X-Admin-Key': 'test-admin-key' }
@@ -281,7 +345,7 @@ async function run() {
     assert.equal(mappingPut.response.status, 200);
     assert.equal(mappingPut.data.updatedBy, '映射管理员');
 
-    console.log('批量导入测试通过：CSV/XLSX 上传、分组、映射、支付提交和接收端 CSV 导出均正常。');
+    console.log('批量导入测试通过：CSV/XLSX 上传、分组、映射、无支付拆单提交和接收端 CSV 导出均正常。');
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await fs.rm(temporaryDirectory, { recursive: true, force: true });

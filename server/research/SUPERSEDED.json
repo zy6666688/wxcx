@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "artifactKind": "sample_coordinate_artifact_disposition",
+  "status": "superseded",
+  "successor": "v4-generated-coordinate-review",
+  "entries": [
+    {
+      "path": "server/research/official-crop-candidates/2026-07-21-v1",
+      "kind": "failed_official_crop_candidates",
+      "status": "superseded",
+      "successor": "v4-generated-coordinate-review",
+      "counts": {
+        "variantPng": 35,
+        "missingVariantPng": 1,
+        "contactSheetPng": 1,
+        "indexJson": 1,
+        "readme": 1,
+        "totalFiles": 38
+      },
+      "reason": "裁切范围和页面定位未通过复核，且缺少出租车 variant-15；不得作为运行底图、坐标输入或正式证据。"
+    },
+    {
+      "path": "server/research/official-coordinate-review-candidates/2026-07-21-v1",
+      "kind": "failed_legacy_coordinate_projection",
+      "status": "superseded",
+      "successor": "v4-generated-coordinate-review",
+      "counts": {
+        "coordinateCandidateJson": 35,
+        "overlayPng": 35,
+        "coordinateInstances": 737,
+        "missingCoordinateInstances": 5,
+        "indexJson": 1,
+        "readme": 1,
+        "totalFiles": 72
+      },
+      "reason": "旧坐标投影到裁切候选后出现明显错位，且缺少出租车 5 个字段；坐标和叠框截图全部作废。"
+    },
+    {
+      "path": "server/research/sample-ai-candidates/2026-07-21-v2/coordinate-candidates",
+      "kind": "failed_generated_coordinate_projection",
+      "status": "superseded",
+      "successor": "v4-generated-coordinate-review",
+      "counts": {
+        "coordinateCandidateJson": 36,
+        "coordinateInstances": 742,
+        "totalFiles": 36
+      },
+      "reason": "由旧运行坐标机械投影生成，未经逐字段视觉定位；不得复用或晋级。"
+    },
+    {
+      "path": "server/research/sample-ai-candidates/2026-07-21-v2/coordinate-overlays",
+      "kind": "failed_coordinate_overlays",
+      "status": "superseded",
+      "successor": "v4-generated-coordinate-review",
+      "counts": {
+        "overlayPng": 36,
+        "totalFiles": 36
+      },
+      "reason": "叠框截图展示旧坐标错位，仅保留作负向审计，不得进入运行或证据包。"
+    },
+    {
+      "path": "server/research/sample-ai-candidates/2026-07-21-v3/coordinate-candidates",
+      "kind": "failed_generated_coordinate_projection",
+      "status": "superseded",
+      "successor": "v4-generated-coordinate-review",
+      "counts": {
+        "coordinateCandidateJson": 36,
+        "coordinateInstances": 742,
+        "totalFiles": 36
+      },
+      "reason": "与 v2 坐标候选逐文件相同，仍为旧运行坐标投影；不得复用或晋级。"
+    },
+    {
+      "path": "server/research/sample-ai-candidates/2026-07-21-v3/coordinate-overlays",
+      "kind": "failed_coordinate_overlays",
+      "status": "superseded",
+      "successor": "v4-generated-coordinate-review",
+      "counts": {
+        "overlayPng": 36,
+        "totalFiles": 36
+      },
+      "reason": "与 v2 失败叠框逐文件相同，仅保留作负向审计，不得进入运行或证据包。"
+    }
+  ],
+  "preservedRuntimeProvenance": [
+    "server/research/sample-ai-candidates/2026-07-21-v3/bases",
+    "server/research/sample-ai-candidates/2026-07-21-v3/variants",
+    "server/research/sample-ai-candidates/2026-07-21-v3/candidate-inventory.json"
+  ],
+  "retainedNegativeFixtures": [
+    {
+      "path": "server/test/fixtures/official-templates/manifest.json",
+      "reason": "保留用于 manifest_version_invalid 负向测试；server/test 已从 sample-only 生产产物排除。"
+    }
+  ]
+}

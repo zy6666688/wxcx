@@ -72,6 +72,10 @@ const attachmentMethods = {
   },
 
   chooseAttachment() {
+    if (this.data.attachmentUploading) {
+      wx.showToast({ title: '资料上传中', icon: 'none' });
+      return;
+    }
     const remaining = MAX_ATTACHMENTS - this.data.attachments.length;
     if (remaining <= 0) {
       wx.showToast({ title: `最多上传 ${MAX_ATTACHMENTS} 个附件`, icon: 'none' });

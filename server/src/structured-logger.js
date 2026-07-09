@@ -37,6 +37,7 @@ function enabled() {
 }
 
 function fileLoggingEnabled() {
+  if (process.env.LOG_TO_FILE === '0') return false;
   return enabled() || process.env.LOG_TO_FILE === '1' || config.nodeEnv === 'staging';
 }
 

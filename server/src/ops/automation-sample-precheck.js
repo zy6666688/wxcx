@@ -49,7 +49,11 @@ async function run() {
     tenantId: 'default',
     displayName: 'PDF样本预检'
   };
-  const sample = await createAutomationSampleFromPdf(identity, { pdfPath, operator: 'PDF样本预检' });
+  const sample = await createAutomationSampleFromPdf(
+    identity,
+    { pdfPath, operator: 'PDF样本预检' },
+    { allowLocalPath: true }
+  );
   if (!sample.canStartAutomation) {
     console.log(JSON.stringify({
       ok: false,

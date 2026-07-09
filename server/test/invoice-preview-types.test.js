@@ -21,7 +21,9 @@ const seller = {
   bankAccount: '6222020000000000000',
   payee: '王收款',
   reviewer: '李复核',
-  drawer: '赵开票'
+  drawer: '赵开票',
+  taxRegion: '江苏苏州',
+  regionKey: 'CN-32'
 };
 
 for (const invoiceType of getAllTypeNames()) {
@@ -49,7 +51,9 @@ for (const invoiceType of getAllTypeNames()) {
     unit: '项',
     quantity: '1',
     unitPrice: '100.00',
-    taxRate: config.defaultTaxRate
+    taxRate: config.defaultTaxRate,
+    taxClassificationCode: '3040603990000000000',
+    taxClassificationName: '生产生活服务'
   }];
 
   const result = invoicePreviewService.buildPreviewData(
@@ -68,9 +72,12 @@ for (const invoiceType of getAllTypeNames()) {
 
   assert.strictEqual(result.preview.layoutTemplate, config.group, `${invoiceType} 版式不匹配`);
   assert.strictEqual(result.preview.invoiceType, invoiceType, `${invoiceType} 类型丢失`);
+  assert.strictEqual(result.preview.seller.taxRegion, '江苏苏州', `${invoiceType} 销售方税务地区丢失`);
+  assert.strictEqual(result.preview.regionKey, 'CN-32', `${invoiceType} 样票地区键丢失`);
   assert.ok(result.preview.priceMode, `${invoiceType} 缺少价格口径`);
   assert.ok(result.preview.items[0].enteredUnitPrice, `${invoiceType} 缺少录入单价`);
   assert.ok(result.preview.items[0].standardUnitPrice, `${invoiceType} 缺少标准单价`);
+  assert.strictEqual(result.preview.items[0].taxClassificationCode, '3040603990000000000');
   if (getBusinessTags(invoiceType).length) {
     assert.strictEqual(result.preview.businessTagLabel, '建筑服务', `${invoiceType} 特定业务标签丢失`);
   }
@@ -106,7 +113,9 @@ for (const tag of getBusinessTags('数电票（普通）')) {
       unit: '项',
       quantity: '1',
       unitPrice: '106.00',
-      taxRate: '6%'
+      taxRate: '6%',
+      taxClassificationCode: '3040603990000000000',
+      taxClassificationName: '生产生活服务'
     }],
     seller,
     {},
@@ -120,6 +129,19 @@ const scenarioWxml = fs.readFileSync(
   path.join(__dirname, '../../components/invoice-preview/index.wxml'),
   'utf8'
 );
+assert.ok(scenarioWxml.includes('二维码占位'));
+assert.ok(scenarioWxml.includes('不可查验'));
+assert.ok(scenarioWxml.includes('监制标识占位'));
+assert.ok(scenarioWxml.includes('不可用'));
+assert.ok(!scenarioWxml.includes('全国统一发票监制章'));
+assert.ok(scenarioWxml.includes('preview.sampleTemplate.page.width'));
+assert.ok(scenarioWxml.includes('preview.sampleTemplate.page.height'));
+const scenarioWxss = fs.readFileSync(
+  path.join(__dirname, '../../components/invoice-preview/index.wxss'),
+  'utf8'
+);
+assert.ok(!scenarioWxss.includes('aspect-ratio: 1672 / 941'));
+assert.ok(!scenarioWxss.includes('height: 653rpx'));
 [
   '建筑服务发生地',
   '建筑项目名称',
@@ -194,7 +216,12 @@ for (const item of scenarioCases) {
       companyName: '江苏业务场景测试有限公司',
       taxNumber: '91320100MA1ABCDE34'
     },
-    [{ id: `scenario-${item.businessScenario}`, ...item.item }],
+    [{
+      id: `scenario-${item.businessScenario}`,
+      taxClassificationCode: '3040603990000000000',
+      taxClassificationName: '生产生活服务',
+      ...item.item
+    }],
     seller,
     {},
     true

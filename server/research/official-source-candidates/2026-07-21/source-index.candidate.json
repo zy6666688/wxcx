@@ -1,0 +1,139 @@
+{
+  "artifactKind": "official_sample_source_candidate_index",
+  "candidateVersion": 1,
+  "status": "unsigned",
+  "capturedAt": "2026-07-21",
+  "productionEligible": false,
+  "accepted": [
+    {
+      "file": "digital-sample.doc",
+      "sourceUrl": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5236067/content.html",
+      "bytes": 9513472,
+      "sha256": "857682705d164d03de1567bcc29b9c8330ac577dd3b1e1c177cee6474f75fc42",
+      "fileSignature": "d0cf11e0a1b11ae1"
+    },
+    {
+      "file": "rail-sample.doc",
+      "sourceUrl": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5235333/content.html",
+      "bytes": 179200,
+      "sha256": "aa55bd73aeb063c8d69fea064cf6b90277f4340e6523042e3ea74f26a94b9373",
+      "fileSignature": "d0cf11e0a1b11ae1"
+    },
+    {
+      "file": "air-sample.doc",
+      "sourceUrl": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5235729/content.html",
+      "bytes": 870912,
+      "sha256": "3dc823ca376222c40d680484d74115474752fefd089b767ac34b1555bc11802f",
+      "fileSignature": "d0cf11e0a1b11ae1"
+    },
+    {
+      "file": "roll-sample.doc",
+      "sourceUrl": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194701/content.html",
+      "bytes": 1281024,
+      "sha256": "75b7a5be822e0c488c5c1094baa7aacb291f60ed60525c4854ffe90d46955adf",
+      "fileSignature": "d0cf11e0a1b11ae1"
+    },
+    {
+      "file": "electronic-normal-sample.doc",
+      "sourceUrl": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194907/content.html",
+      "bytes": 184320,
+      "sha256": "3ca136c68e70b41730b8b47e2ad7006f3f8f1ce7987c643f2a56fb0ffc53128e",
+      "fileSignature": "d0cf11e0a1b11ae1"
+    },
+    {
+      "file": "electronic-special-sample.pdf",
+      "sourceUrl": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194955/content.html",
+      "bytes": 135362,
+      "sha256": "122543cc1bad3376dbc9e80e5f2ac1ef4566fdd8e731e6c3e6deb35e3f097212",
+      "fileSignature": "255044462d312e34"
+    },
+    {
+      "file": "motor-vehicle-sample.pdf",
+      "sourceUrl": "https://www.chinatax.gov.cn/chinatax/202012/c5205086/content.html",
+      "bytes": 1046823,
+      "sha256": "9fd2e22c9a888d4b4e8c4a54704f2149043ae320d46eb119e28016ea94aaf8b9",
+      "fileSignature": "255044462d312e35"
+    },
+    {
+      "file": "paper-special-sample.doc",
+      "sourceUrl": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/201407/P020140715345944379230.doc",
+      "sourcePageUrl": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/201407/t408959.html",
+      "bytes": 614400,
+      "sha256": "13246cff0b0d783deab3643620dbf52aa50e146dce34709226ad01242208f63d",
+      "fileSignature": "d0cf11e0a1b11ae1",
+      "applicabilityStatus": "requires_tax_owner_confirmation"
+    },
+    {
+      "file": "paper-normal-sample.doc",
+      "sourceUrl": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/201407/P020140715345944688853.doc",
+      "sourcePageUrl": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/swzsgl/201407/t408959.html",
+      "bytes": 633344,
+      "sha256": "8a44077abb13b0733c6dacb147f426a8891d6210a8f280289b2921cb0dd8cf56",
+      "fileSignature": "d0cf11e0a1b11ae1",
+      "applicabilityStatus": "requires_tax_owner_confirmation"
+    },
+    {
+      "file": "used-vehicle-sample-page1.gif",
+      "sourceUrl": "https://www.chinatax.gov.cn/n810341/n810765/n812188/n812920/c1199919/content.html",
+      "bytes": 57217,
+      "sha256": "a37bd3ca0362e3e4c49aa189c4ce4fc8b1490b18f90b14750cf9a7cb06b1eee1",
+      "fileSignature": "47494638"
+    },
+    {
+      "file": "used-vehicle-sample-page2.gif",
+      "sourceUrl": "https://www.chinatax.gov.cn/n810341/n810765/n812188/n812920/c1199919/content.html",
+      "bytes": 60044,
+      "sha256": "a4f86d0420cf203585bda2fa2e0ca99520cfb9a6fa5ae7e42259e5f4bb38eb6b",
+      "fileSignature": "47494638"
+    },
+    {
+      "file": "used-vehicle-sample-page3.gif",
+      "sourceUrl": "https://www.chinatax.gov.cn/n810341/n810765/n812188/n812920/c1199919/content.html",
+      "bytes": 56220,
+      "sha256": "6599999c2312d5ac0de704b7373cbc2b03d535894e141f80c1a19552271dafa1",
+      "fileSignature": "47494638"
+    },
+    {
+      "file": "used-vehicle-sample-page4.gif",
+      "sourceUrl": "https://www.chinatax.gov.cn/n810341/n810765/n812188/n812920/c1199919/content.html",
+      "bytes": 60363,
+      "sha256": "b49a164d0b8ddca6ca2271df787b08401be43c022eaa3338ae1a613e1bbb9ff2",
+      "fileSignature": "47494638"
+    },
+    {
+      "file": "used-vehicle-sample-page5.gif",
+      "sourceUrl": "https://www.chinatax.gov.cn/n810341/n810765/n812188/n812920/c1199919/content.html",
+      "bytes": 55601,
+      "sha256": "fa125c4e3601f2a008452db40dab0146caa1011976bc02bbd138ef0ac4a1d8d1",
+      "fileSignature": "47494638"
+    },
+    {
+      "file": "toll-vat-invoice-sample.png",
+      "sourceUrl": "https://fgk.chinatax.gov.cn/zcfgk/c100013/c5194922/content.html",
+      "bytes": 50920,
+      "sha256": "76cfce627b54142ecfbdcee7fd474f2945335c2c7a78174994c14ac519ca58e1",
+      "fileSignature": "89504e470d0a1a0a"
+    },
+    {
+      "file": "toll-fiscal-invoice-sample.jpg",
+      "sourceUrl": "https://fgk.chinatax.gov.cn/zcfgk/c100013/c5194922/content.html",
+      "bytes": 99778,
+      "sha256": "086c53f153ba250bb0aacc2c30802941e7242d3315d8931fbcc33d7c65cdc379",
+      "fileSignature": "ffd8ffe10e264578"
+    },
+    {
+      "file": "toll-aggregate-sample.jpg",
+      "sourceUrl": "https://fgk.chinatax.gov.cn/zcfgk/c100013/c5194922/content.html",
+      "bytes": 168691,
+      "sha256": "a59f742f5dde0882a595a1b41c9e1c462ed779c49394f87bac6bd06d113a5470",
+      "fileSignature": "ffd8ffe11af54578"
+    }
+  ],
+  "rejected": [
+    { "file": "rejected-air-challenge.html", "reason": "html_challenge_not_official_attachment" },
+    { "file": "rejected-electronic-normal-challenge.html", "reason": "html_challenge_not_official_attachment" },
+    { "file": "rejected-electronic-special-challenge.html", "reason": "html_challenge_not_official_attachment" },
+    { "file": "rejected-roll-challenge.html", "reason": "html_challenge_not_official_attachment" },
+    { "file": "rejected-jiangsu-page-icon.png", "reason": "page_icon_not_taxi_sample" }
+  ]
+}

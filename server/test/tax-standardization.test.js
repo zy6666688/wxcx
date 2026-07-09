@@ -217,5 +217,7 @@ assert.equal(lifecycleAction.blueInvoiceNumber, 'BLUE-001');
 assert.equal(lifecycleAction.redConfirmationNo, 'RCN-001');
 assert.equal(lifecycleAction.buyerUsageConfirmed, true);
 assert.equal(lifecycleAction.cancelConfirmationAllowed, true);
+assert.equal(lifecycleAction.status, 'confirmation_required');
+assert.equal(lifecycleAction.confirmationStatus, 'required');
 
 console.log('tax standardization test passed');

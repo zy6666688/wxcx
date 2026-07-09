@@ -1,0 +1,92 @@
+<view class="daily-page">
+  <view class="enterprise-card">
+    <view class="enterprise-main">
+      <view class="enterprise-name">{{companyName}}</view>
+      <view class="enterprise-tax">纳税人识别号：{{taxNumber || '未维护'}}</view>
+      <view class="enterprise-tags">
+        <text>{{taxpayerTypeText}}</text>
+        <text>{{profileStatusText}}</text>
+      </view>
+    </view>
+    <view class="enterprise-side">
+      <view class="ready {{profileReady ? 'ok' : 'warn'}}">{{profileReady ? '样票核对就绪' : '需补资料'}}</view>
+      <view class="machine" data-url="/pages/company-settings/index" bindtap="openModule">配置 ›</view>
+    </view>
+  </view>
+
+  <view wx:if="{{sampleOnly && onboardingStatus !== 'sample_enabled'}}" class="onboarding-banner" data-url="/pages/company-settings/index" bindtap="openModule">
+    <view>
+      <view class="onboarding-title">{{profileStatusText}}</view>
+      <view class="onboarding-desc">{{onboardingStatusText}}</view>
+    </view>
+    <text>去处理 ›</text>
+  </view>
+
+  <view class="status-panel">
+    <view class="section-head">
+      <view>今日状态</view>
+      <text>数据更新于 09:41</text>
+    </view>
+    <view class="stats">
+      <view>
+        <text>{{runningCount}}</text>
+        <view>待处理</view>
+      </view>
+      <view>
+        <text>{{doneCount}}</text>
+        <view>{{sampleOnly ? '样票总数' : '已回传'}}</view>
+      </view>
+      <view>
+        <text>{{profileReady ? '0' : '1'}}</text>
+        <view>异常</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{quickActions.length}}" class="quick-panel">
+    <view class="quick-grid">
+      <view wx:for="{{quickActions}}" wx:key="key" class="quick-card" data-url="{{item.url}}" bindtap="openModule">
+        <view class="quick-icon">{{item.key === 'manual' ? '开' : (item.key === 'batch' ? '批' : '码')}}</view>
+        <view class="quick-title">{{item.title}}</view>
+        <view class="quick-desc">{{item.desc}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="risk-panel">
+    <view class="section-head" data-url="/pages/todo/index" bindtap="openModule">
+      <view>风险摘要</view>
+      <text>查看全部 ›</text>
+    </view>
+    <view class="risk-row danger" data-url="/pages/todo/index" bindtap="openModule">
+      <text>阻断</text>
+      <view>待处理事项 {{runningCount}} 个</view>
+      <view class="row-arrow">›</view>
+    </view>
+    <view class="risk-row warn" data-url="/pages/company-settings/index" bindtap="openModule">
+      <text>确认</text>
+      <view>{{profileReady ? '暂无资料风险' : '销售方资料需补齐'}}</view>
+      <view class="row-arrow">›</view>
+    </view>
+    <view class="risk-row ok" data-url="/pages/company-settings/index" bindtap="openModule">
+      <text>正常</text>
+      <view>{{profileReady ? '销方资料已就绪，可提交样票申请' : '销方资料未就绪，禁止提交'}}</view>
+      <view class="row-arrow">›</view>
+    </view>
+  </view>
+
+  <view class="record-panel">
+    <view class="section-head">
+      <view>更多功能</view>
+      <text>按需进入</text>
+    </view>
+    <view wx:for="{{modules}}" wx:key="key" class="record-row {{item.tone}}" data-url="{{item.url}}" bindtap="openModule">
+      <view class="record-main">
+        <view class="record-title">{{item.title}}</view>
+        <view class="record-desc">{{item.desc}}</view>
+      </view>
+      <view class="record-meta">{{item.meta}}</view>
+      <view class="row-arrow">›</view>
+    </view>
+  </view>
+</view>

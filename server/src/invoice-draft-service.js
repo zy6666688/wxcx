@@ -1,5 +1,5 @@
 const { readBusinessState } = require('./repositories/business-repository');
-const { getCustomerEntryByCode } = require('./tenant-ops-service');
+const { getCustomerEntryByCode } = require('./tenant-ops-runtime');
 const {
   getBusinessScenarioConfig,
   getScenarioDefaultFields,

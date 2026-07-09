@@ -1,7 +1,7 @@
 const { calculateInvoice, normalizePriceMode, priceModeToIncludeTax } = require('../../utils/invoice-calculator');
 const { moneyToChinese } = require('../../utils/money-uppercase');
 const { auditInvoice } = require('../../utils/invoice-quality');
-const { getAllTypeNames } = require('../../utils/invoice-types-config');
+const { getAllTypeNames, getSpecialFieldDefinitions } = require('../../utils/invoice-types-config');
 const { buildDuplicateKey } = require('../../utils/invoice-submission-safety');
 const { applyTaxMappingsToItems } = require('../../utils/tax-mapping-config');
 const {
@@ -11,11 +11,15 @@ const {
   normalizeBusinessScenario,
   normalizeInvoiceKind,
   normalizeInvoiceMedium,
-  normalizeScenarioFields
+  normalizeScenarioFields,
+  resolveInvoiceTypeByMode
 } = require('../../utils/business-scenario-config');
 const { applyTaxPolicyToItems, normalizeTaxMethod, resolveTaxPolicy } = require('../../utils/tax-policy');
 const { updateStore, readStore } = require('./store');
-const { createBatchRequestsInStore } = require('./invoice-request-service');
+const { updateBusinessState } = require('./repositories/business-repository');
+const { isSampleOnly } = require('./product-mode');
+const { reserveSampleDraftsInStore } = require('./sample-draft-quota-service');
+const { createBatchRequestsInStore } = require('./invoice-request-builder-runtime');
 const { getTaxMappingsFromStore, getTaxPolicyRulesFromStore } = require('./tax-mapping-service');
 
 const MAX_BATCH_SIZE = 500;
@@ -24,28 +28,11 @@ function createId(prefix) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-function getUnitPrice(count) {
-  if (count <= 20) return 2;
-  if (count <= 100) return 1.5;
-  if (count <= 500) return 1;
-  return 0;
-}
-
 function buildQuote(invoiceCount) {
-  const unitPrice = getUnitPrice(invoiceCount);
-  const serviceFee = Math.round(invoiceCount * unitPrice * 100) / 100;
   return {
-    currency: 'CNY',
+    billingMode: 'subscription_quota',
     invoiceCount,
-    unitPrice: unitPrice.toFixed(2),
-    serviceFee: serviceFee.toFixed(2),
-    externalApiFee: '0.00',
-    totalFee: serviceFee.toFixed(2),
-    description: invoiceCount <= 20
-      ? '标准批量价'
-      : invoiceCount <= 100
-        ? '成长批量价'
-        : '规模批量价'
+    description: '批量导入不按张报价；正式蓝票按当前月度套餐额度逐张预留和核销。'
   };
 }
 
@@ -106,6 +93,10 @@ function normalizeTask(input, index, options = {}) {
     remark: String(input.remark || '').trim(),
     special: input.special && typeof input.special === 'object' ? { ...input.special } : {},
     transport: input.transport && typeof input.transport === 'object' ? { ...input.transport } : {},
+    customFields: Array.isArray(input.customFields) ? input.customFields : [],
+    invoiceRequestId: String(input.invoiceRequestId || '').trim(),
+    requestNo: String(input.requestNo || '').trim(),
+    issuerStatus: String(input.issuerStatus || '').trim(),
     menuSelections: Array.isArray(input.menuSelections) ? input.menuSelections : [],
     items: Array.isArray(input.items)
       ? input.items.map((item, itemIndex) => ({
@@ -156,7 +147,15 @@ function normalizeTask(input, index, options = {}) {
     .forEach((rate) => importWarnings.push(`原填税率 ${rate} 已按政策库锁定为 ${taxPolicy.defaultTaxRate}`));
   const scenarioErrors = missingScenarioFields(task.businessScenario, task.scenarioFields)
     .map((field) => `业务信息缺失：${field.label}`);
-  const errors = unique(importErrors.concat(quality.errors, scenarioErrors));
+  const specialErrors = getSpecialFieldDefinitions(task.invoiceType).flatMap((field) => {
+    const value = String(task.special[field.key] || '').trim();
+    if (field.required && !value) return [`票面信息缺失：${field.label}`];
+    if (value && Array.isArray(field.optionValues) && !field.optionValues.includes(value)) {
+      return [`票面信息无效：${field.label}`];
+    }
+    return [];
+  });
+  const errors = unique(importErrors.concat(quality.errors, scenarioErrors, specialErrors));
   const warnings = unique(importWarnings.concat(quality.warnings, policyWarnings));
   return {
     ...task,
@@ -255,6 +254,16 @@ function refreshBatch(batch, options = {}) {
   return batch;
 }
 
+const BULK_PATCH_FIELDS = new Set(['invoiceMedium', 'invoiceKind', 'businessScenario', 'priceMode']);
+
+function normalizeBulkPatch(input = {}) {
+  return Object.fromEntries(
+    Object.entries(input)
+      .filter(([key, value]) => BULK_PATCH_FIELDS.has(key) && value !== undefined && value !== '')
+      .map(([key, value]) => [key, String(value).trim()])
+  );
+}
+
 async function createBatch(accountId, tenantId, input) {
   return updateStore((store) => {
     const batch = buildBatch(accountId, tenantId, input, {
@@ -270,6 +279,47 @@ async function createBatch(accountId, tenantId, input) {
 
 function belongsToTenant(batch, tenantId, accountId) {
   return batch.tenantId === tenantId || (!batch.tenantId && batch.accountId === accountId);
+}
+
+function requestForTask(store, batch, task) {
+  return (store.invoiceRequests || []).find((request) => (
+    request.sourceBatchId === batch.id && request.sourceTaskId === task.id
+  ));
+}
+
+function buildBatchResults(store, batch) {
+  const sampleOnly = isSampleOnly();
+  const requests = new Map((store.invoiceRequests || [])
+    .filter((request) => request.sourceBatchId === batch.id)
+    .map((request) => [request.sourceTaskId, request]));
+  return {
+    batch: {
+      id: batch.id,
+      name: batch.name,
+      status: batch.status,
+      taskCount: batch.taskCount,
+      submittedAt: batch.submittedAt || ''
+    },
+    results: (batch.tasks || []).map((task) => {
+      const request = requests.get(task.id) || {};
+      return {
+        taskId: task.id,
+        sequence: task.sequence,
+        buyerName: task.buyerName,
+        totalAmount: task.totalAmount,
+        taskStatus: task.status,
+        invoiceRequestId: request.id || task.invoiceRequestId || '',
+        requestNo: request.requestNo || task.requestNo || '',
+        issuerStatus: request.status || task.issuerStatus || '',
+        sampleRevision: request.sampleRevision || 0,
+        samplePreview: request.samplePreview || null,
+        formalInvoiceNumber: sampleOnly ? '' : request.formalInvoiceNumber || '',
+        formalInvoiceUrl: sampleOnly ? '' : request.formalInvoiceUrl || '',
+        formalInvoiceFileId: sampleOnly ? '' : request.formalInvoiceFileId || '',
+        failureReason: request.issueFailureReason || request.rejectionReason || request.manualActionRequired || ''
+      };
+    })
+  };
 }
 
 async function getBatch(accountId, tenantId, batchId) {
@@ -327,7 +377,7 @@ async function updateBatchTask(accountId, tenantId, batchId, taskId, input) {
   });
 }
 
-async function confirmBatch(accountId, tenantId, batchId, paymentOrderId) {
+async function bulkUpdateBatchTasks(accountId, tenantId, batchId, input = {}) {
   return updateStore((store) => {
     const batch = store.batches.find(
       (item) => item.id === batchId && belongsToTenant(item, tenantId, accountId)
@@ -338,38 +388,73 @@ async function confirmBatch(accountId, tenantId, batchId, paymentOrderId) {
       throw error;
     }
     if (batch.status === 'submitted') {
-      return { batch, charged: false, message: '批次已提交，本次未重复扣费' };
+      const error = new Error('已提交批次不能修改');
+      error.statusCode = 409;
+      throw error;
+    }
+    const patch = normalizeBulkPatch(input.patch || input);
+    if (!Object.keys(patch).length) {
+      const error = new Error('没有可批量应用的字段');
+      error.statusCode = 400;
+      throw error;
+    }
+    const ids = new Set((Array.isArray(input.taskIds) ? input.taskIds : []).map(String).filter(Boolean));
+    const statuses = new Set((Array.isArray(input.statuses) ? input.statuses : []).map(String).filter(Boolean));
+    const shouldPatch = (task) => (
+      ids.size ? ids.has(task.id) : (statuses.size ? statuses.has(task.status) : true)
+    );
+    let count = 0;
+    batch.tasks = batch.tasks.map((task) => {
+      if (!shouldPatch(task)) return task;
+      count += 1;
+      const next = { ...task, ...patch };
+      if (patch.invoiceMedium || patch.invoiceKind) {
+        next.invoiceType = resolveInvoiceTypeByMode(next.invoiceMedium, next.invoiceKind);
+      }
+      return next;
+    });
+    if (!count) {
+      const error = new Error('当前筛选范围没有可更新的发票');
+      error.statusCode = 400;
+      throw error;
+    }
+    const refreshed = refreshBatch(batch, {
+      taxMappings: getTaxMappingsFromStore(store),
+      taxPolicyRules: getTaxPolicyRulesFromStore(store),
+      sellerProfile: (store.sellerProfiles || {})[tenantId] || {}
+    });
+    return { batch: refreshed, updatedCount: count };
+  });
+}
+
+async function confirmBatch(accountId, tenantId, batchId, paymentOrderId, repositoryOptions = {}) {
+  return updateBusinessState((store) => {
+    const batch = store.batches.find(
+      (item) => item.id === batchId && belongsToTenant(item, tenantId, accountId)
+    );
+    if (!batch) {
+      const error = new Error('批次不存在');
+      error.statusCode = 404;
+      throw error;
+    }
+    if (batch.status === 'submitted') {
+      return { batch, submitted: false, charged: false, message: '批次已提交，本次未重复提交' };
     }
     if (batch.invalidCount > 0) {
       const error = new Error('批次中仍有错误发票，请修正后再提交');
       error.statusCode = 409;
       throw error;
     }
-    const paymentOrder = store.paymentOrders.find(
-      (order) => order.id === paymentOrderId
-        && order.tenantId === tenantId
-        && order.batchId === batchId
-    );
-    if (!paymentOrder || paymentOrder.status !== 'PAID') {
-      const error = new Error('服务费尚未支付，不能提交开票');
-      error.statusCode = 402;
-      error.code = 'PAYMENT_REQUIRED';
-      throw error;
-    }
-    const expectedAmountFen = Math.round(Number(batch.quote.totalFee) * 100);
-    if (paymentOrder.amountFen !== expectedAmountFen) {
-      const error = new Error('支付订单金额与当前批次不一致，请重新下单');
+    if (paymentOrderId) {
+      const error = new Error('批量页面已取消按张支付；请先购买月度套餐，再提交批量样票申请');
       error.statusCode = 409;
+      error.code = 'BATCH_PER_INVOICE_PAYMENT_REMOVED';
       throw error;
     }
-    if (paymentOrder.consumedAt) {
-      const error = new Error('支付订单已被其他提交使用');
-      error.statusCode = 409;
-      throw error;
+    if (isSampleOnly()) {
+      const newRequestCount = batch.tasks.filter((task) => !requestForTask(store, batch, task)).length;
+      reserveSampleDraftsInStore(store, tenantId, newRequestCount);
     }
-    paymentOrder.status = 'CONSUMED';
-    paymentOrder.consumedAt = new Date().toISOString();
-    paymentOrder.updatedAt = paymentOrder.consumedAt;
     batch.status = 'submitted';
     batch.submittedAt = new Date().toISOString();
     batch.updatedAt = batch.submittedAt;
@@ -377,55 +462,50 @@ async function confirmBatch(accountId, tenantId, batchId, paymentOrderId) {
       task.status = 'submitted';
     });
     const invoiceRequests = createBatchRequestsInStore(store, batch);
+    batch.tasks.forEach((task) => {
+      const request = requestForTask(store, batch, task);
+      if (!request) return;
+      task.invoiceRequestId = request.id;
+      task.requestNo = request.requestNo;
+      task.issuerStatus = request.status;
+    });
     return {
       batch,
       invoiceRequests,
-      charged: true,
-      payment: {
-        orderId: paymentOrder.id,
-        amount: (paymentOrder.amountFen / 100).toFixed(2),
-        mode: paymentOrder.mode
-      },
+      submitted: true,
+      charged: false,
+      payment: null,
       message: '批量开票申请已提交'
     };
+  }, {
+    directScope: {
+      client: repositoryOptions.client,
+      tenantId,
+      batchId,
+      readCollections: ['batches', 'invoiceRequests', 'sellerProfiles', 'tenantSettings'],
+      writeCollections: [
+        'batches', 'invoiceRequests', 'tenantSettings', 'invoiceRequestEvents', 'auditEvents'
+      ]
+    }
   });
 }
 
-function createDemoTasks() {
-  return [
-    {
-      buyerName: '苏州星河信息科技有限公司',
-      buyerTaxNumber: '91320505MA27FGHJK2',
-      buyerAddress: '苏州市高新区科技城科创路18号',
-      invoiceType: '增值税电子普通发票',
-      includeTax: true,
-      items: [
-        { name: '*信息技术服务*技术服务费', specification: '标准服务', unit: '项', quantity: 1, unitPrice: 1060, taxRate: '6%' }
-      ]
-    },
-    {
-      buyerName: '江苏云帆商务服务有限公司',
-      buyerTaxNumber: '91320115MA25LMNPQ3',
-      buyerAddress: '南京市江宁区创新大道66号',
-      buyerPhone: '025-88886666',
-      buyerBankName: '中国建设银行南京江宁支行',
-      buyerBankAccount: '6217000000000000000',
-      invoiceType: '增值税专用发票',
-      includeTax: true,
-      items: [
-        { name: '*现代服务*代理记账费', specification: '年度服务', unit: '项', quantity: 1, unitPrice: 3000, taxRate: '6%' }
-      ]
-    },
-    {
-      buyerName: '待修正客户有限公司',
-      buyerTaxNumber: '123',
-      invoiceType: '增值税电子普通发票',
-      includeTax: true,
-      items: [
-        { name: '', unit: '项', quantity: 1, unitPrice: 800, taxRate: '6%' }
-      ]
-    }
-  ];
+async function getBatchResults(accountId, tenantId, batchId) {
+  const store = await readStore();
+  const batch = store.batches.find(
+    (item) => item.id === batchId && belongsToTenant(item, tenantId, accountId)
+  );
+  if (!batch) throw Object.assign(new Error('批次不存在'), { statusCode: 404 });
+  return buildBatchResults(store, batch);
+}
+
+async function getIssuerBatchResults(identity = {}, batchId) {
+  const store = await readStore();
+  const batch = store.batches.find((item) => (
+    item.id === batchId && (identity.allTenants || item.tenantId === identity.tenantId)
+  ));
+  if (!batch) throw Object.assign(new Error('批次不存在'), { statusCode: 404 });
+  return buildBatchResults(store, batch);
 }
 
 module.exports = {
@@ -434,9 +514,10 @@ module.exports = {
   buildQuote,
   confirmBatch,
   createBatch,
-  createDemoTasks,
   getBatch,
-  listBatches
-  ,
+  getBatchResults,
+  getIssuerBatchResults,
+  listBatches,
+  bulkUpdateBatchTasks,
   updateBatchTask
 };

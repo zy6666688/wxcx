@@ -1,0 +1,44 @@
+<view class="todo-page">
+  <view class="hero">
+    <view>
+      <view class="eyebrow">{{sampleOnly ? '样票处理队列' : '开票处理队列'}}</view>
+      <view class="title">{{sampleOnly ? '样票待办' : '开票待办'}}</view>
+      <view class="sub">{{sampleOnly ? '待核对、需补资料和主体审核优先处理' : '待处理、需补资料、开票失败优先处理'}}</view>
+    </view>
+  </view>
+
+  <view class="stats">
+    <view wx:for="{{stats}}" wx:key="label" class="stat">
+      <view>{{item.value}}</view>
+      <text>{{item.label}}</text>
+    </view>
+  </view>
+
+  <view class="tabs">
+    <view class="{{activeTab === 'pending' ? 'active' : ''}}" data-key="pending" bindtap="changeTab">未处理</view>
+    <view class="{{activeTab === 'returned' ? 'active' : ''}}" data-key="returned" bindtap="changeTab">已退回</view>
+    <view wx:if="{{!sampleOnly}}" class="{{activeTab === 'failed' ? 'active' : ''}}" data-key="failed" bindtap="changeTab">开票失败</view>
+    <view class="{{activeTab === 'all' ? 'active' : ''}}" data-key="all" bindtap="changeTab">全部</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">
+    <view class="empty-text">加载中...</view>
+  </view>
+
+  <block wx:else>
+    <view wx:for="{{tasks}}" wx:key="id" class="task" data-id="{{item.id}}" bindtap="openTask">
+      <view class="task-main">
+        <view class="company">{{item.company}}</view>
+        <view class="type">{{item.type}} · {{item.requestNo || '未编号'}}</view>
+        <view class="reason">{{item.reason}}</view>
+        <view class="time">{{item.time}}</view>
+      </view>
+      <view class="status {{item.tone}}">{{item.status}}</view>
+    </view>
+  </block>
+
+  <view wx:if="{{!loading && !tasks.length}}" class="empty">
+    <view class="empty-text">{{activeTab === 'pending' ? '暂无待处理任务' : '暂无已处理任务'}}</view>
+    <view class="empty-icon"></view>
+  </view>
+</view>
