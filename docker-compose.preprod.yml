@@ -86,6 +86,11 @@ services:
       - "3311:3311"
     volumes:
       - ./:/app:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3311/scan',{method:'POST',body:'healthcheck'}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
 
 volumes:
   invoice-preprod-postgres:

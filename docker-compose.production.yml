@@ -15,7 +15,7 @@ services:
       CLAMAV_URL: http://clamav-http:3311/scan
     depends_on:
       clamav-http:
-        condition: service_started
+        condition: service_healthy
     expose:
       - "8787"
     volumes:
@@ -69,6 +69,11 @@ services:
         condition: service_healthy
     expose:
       - "3311"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3311/scan',{method:'POST',body:'healthcheck'}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
     networks:
       - private
 
