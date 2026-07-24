@@ -68,9 +68,9 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: npx playwright install chromium
       - run: npm test
       - run: npm run test:runtime
-      - run: npx playwright install chromium
       - run: npm run test:stage-a
       - run: npm run test:stage-b
       - run: npm run test:red-process
@@ -112,7 +112,10 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npm run db:migrate
-      - run: npm run test:postgres
+      - name: Verify the legacy PostgreSQL Store fallback
+        run: npm run test:postgres
+        env:
+          HOT_STORE_MODE: legacy
       - run: npm run test:hot-postgres
       - run: node research/concurrency-probe.js --postgres
 

@@ -339,7 +339,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          registry="${TCR_IMAGE_REPOSITORY%%/*}"
           docker_config="$RUNNER_TEMP/sample-only-docker-config"
           install -d -m 700 "$docker_config"
           export DOCKER_CONFIG="$docker_config"
@@ -508,10 +507,12 @@ jobs:
           release_state_sha256="$(sha256sum "$state" | awk '{print $1}')"
           [[ "$runtime_env_sha256" =~ ^[a-f0-9]{64}$ ]]
           [[ "$release_state_sha256" =~ ^[a-f0-9]{64}$ ]]
-          echo "candidate_version=$candidate_version" >> "$GITHUB_OUTPUT"
-          echo "candidate_origin=$candidate_origin" >> "$GITHUB_OUTPUT"
-          echo "runtime_env_sha256=$runtime_env_sha256" >> "$GITHUB_OUTPUT"
-          echo "release_state_sha256=$release_state_sha256" >> "$GITHUB_OUTPUT"
+          {
+            echo "candidate_version=$candidate_version"
+            echo "candidate_origin=$candidate_origin"
+            echo "runtime_env_sha256=$runtime_env_sha256"
+            echo "release_state_sha256=$release_state_sha256"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Verify the version-specific candidate health after control-plane digest validation
         shell: bash
@@ -552,8 +553,9 @@ jobs:
         run: |
           set -euo pipefail
           export ADMIN_SMOKE_BASE_URL="$CANDIDATE_ORIGIN"
-          export RELEASE_SMOKE_ACCOUNT_ID="$(jq -er '.accountId' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
-          export RELEASE_SMOKE_PASSWORD="$(jq -er '.password' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          RELEASE_SMOKE_ACCOUNT_ID="$(jq -er '.accountId' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          RELEASE_SMOKE_PASSWORD="$(jq -er '.password' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          export RELEASE_SMOKE_ACCOUNT_ID RELEASE_SMOKE_PASSWORD
           npm run smoke:admin-gateway
 
       - name: Upload the sanitized zero-traffic gateway smoke evidence
@@ -736,8 +738,9 @@ jobs:
             '.ok == true and .probe == "readiness" and .modes.product == "sample_only" and .deployment.imageDigest == $digest' \
             "$body" >/dev/null
           export ADMIN_SMOKE_BASE_URL="$CANDIDATE_ORIGIN"
-          export RELEASE_SMOKE_ACCOUNT_ID="$(jq -er '.accountId' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
-          export RELEASE_SMOKE_PASSWORD="$(jq -er '.password' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          RELEASE_SMOKE_ACCOUNT_ID="$(jq -er '.accountId' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          RELEASE_SMOKE_PASSWORD="$(jq -er '.password' "$RELEASE_SMOKE_CREDENTIAL_FILE")"
+          export RELEASE_SMOKE_ACCOUNT_ID RELEASE_SMOKE_PASSWORD
           export GATEWAY_SMOKE_REPORT_FILE="$RUNNER_TEMP/promotion-candidate-gateway-smoke.json"
           node server/scripts/smoke-admin-cookie-csrf.js
 
