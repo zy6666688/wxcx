@@ -238,7 +238,7 @@ async function run() {
       new Promise((resolve) => app.close(resolve)),
       new Promise((resolve) => taxPortal.close(resolve))
     ]);
-    await fs.rm(temporaryDirectory, { recursive: true, force: true });
+    await fs.rm(temporaryDirectory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 
