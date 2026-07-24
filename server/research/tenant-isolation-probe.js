@@ -20,7 +20,7 @@ async function call(baseUrl, pathname, options = {}) {
   const response = await fetch(`${baseUrl}${pathname}`, options);
   const contentType = response.headers.get('content-type') || '';
   const data = contentType.includes('json') ? await response.json() : await response.text();
-  return { status: response.status, data };
+  return { status: response.status, data, response };
 }
 
 async function clientLogin(baseUrl, accountId) {
@@ -54,8 +54,12 @@ async function adminLogin(baseUrl, tenantId, accountId) {
     })
   });
   if (result.status !== 200) throw new Error(`admin login failed: ${JSON.stringify(result)}`);
+  const cookie = String(result.response.headers.get('set-cookie') || '').split(';', 1)[0];
+  const csrfToken = String(result.data.csrfToken || '');
+  if (!cookie || !csrfToken) throw new Error('admin login did not return cookie and CSRF credentials');
   return {
-    Authorization: `Bearer ${result.data.token}`,
+    Cookie: cookie,
+    'X-CSRF-Token': csrfToken,
     'Content-Type': 'application/json'
   };
 }
@@ -95,16 +99,14 @@ async function createRequest(baseUrl, clientHeaders, attachmentId) {
         companyName: '隔离研究购买方有限公司',
         taxNumber: '91320594MA21ABCD03'
       },
-      seller: {
-        companyName: '隔离研究销售方A有限公司',
-        taxNumber: '91320594MA21ABCD01'
-      },
       items: [{
         name: '*现代服务*隔离研究服务费',
         unit: '项',
         quantity: 1,
         unitPrice: 106,
         taxRate: '6%',
+        taxClassificationCode: '3040603990000000000',
+        taxClassificationName: '生产生活服务',
         amountWithoutTax: '100.00',
         taxAmount: '6.00',
         amount: '106.00'
@@ -147,8 +149,12 @@ async function run() {
     const tenantB = await clientLogin(baseUrl, 'research_tenant_b');
     const adminA = await adminLogin(baseUrl, tenantA.tenantId, 'owner_a');
     const adminB = await adminLogin(baseUrl, tenantB.tenantId, 'owner_b');
-    await saveSeller(baseUrl, adminA, tenantA.tenantId, 'A');
-    await saveSeller(baseUrl, adminB, tenantB.tenantId, 'B');
+    const bootstrapHeaders = {
+      'X-Admin-Key': 'research-admin-key',
+      'Content-Type': 'application/json'
+    };
+    await saveSeller(baseUrl, bootstrapHeaders, tenantA.tenantId, 'A');
+    await saveSeller(baseUrl, bootstrapHeaders, tenantB.tenantId, 'B');
 
     const attachment = await call(baseUrl, '/v1/attachments', {
       method: 'POST',
